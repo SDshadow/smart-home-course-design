@@ -44,6 +44,16 @@ docker compose up -d --build
 
 停止：`docker compose down`；清空数据：`docker compose down -v`。
 
+> 如果 `docker.io` 拉取超时（国内网络常见），可先用镜像源拉取再打回官方 tag：
+>
+> ```bash
+> docker pull docker.m.daocloud.io/library/postgres:16-alpine
+> docker tag docker.m.daocloud.io/library/postgres:16-alpine postgres:16-alpine
+> # 同理处理 python:3.12-slim / node:22-alpine / nginx:1.27-alpine
+> ```
+>
+> 镜像就绪后 `docker compose up -d --build` 不会再去 Docker Hub 拉取。
+
 ### 方式 B：本机开发（无 Docker 也能跑）
 
 ```powershell
