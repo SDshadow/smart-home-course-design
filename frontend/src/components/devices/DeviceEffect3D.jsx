@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { useDeviceStore } from '../../store/useDeviceStore';
+import { getObjectBounds3D } from '../canvas/furnitureBounds3D';
 
 export default function DeviceEffect3D({ obj }) {
   const device = useDeviceStore((state) => state.byObjectId[obj.id]);
@@ -9,59 +10,53 @@ export default function DeviceEffect3D({ obj }) {
   const state = device.state || {};
   const active = Boolean(state.power) || Number(state.opening) > 0;
   const ledColor = !device.online ? '#ef4444' : active ? '#22c55e' : '#64748b';
+  const bounds = getObjectBounds3D(obj);
+  const ledY = obj.subType === 'curtain' ? 2.56 : bounds.y + bounds.height / 2 + 0.04;
 
   return (
     <group>
-      <mesh position={[0, 0.06, (obj.height || 100) / 200]}>
-        <sphereGeometry args={[0.06, 12, 12]} />
-        <meshStandardMaterial color={ledColor} emissive={ledColor} emissiveIntensity={active ? 1.6 : 0.2} />
+      <mesh position={[0, ledY, 0]}>
+        <sphereGeometry args={[0.045, 12, 12]} />
+        <meshStandardMaterial
+          color={ledColor}
+          emissive={ledColor}
+          emissiveIntensity={active ? 1.5 : 0.25}
+        />
       </mesh>
 
       {device.typeKey === 'light' && state.power && (
-        <>
-          <pointLight
-            position={[0, 0.55, 0]}
-            color="#ffd9a0"
-            intensity={0.35 + (Number(state.brightness) || 60) / 90}
-            distance={7}
-            decay={2}
-            castShadow={false}
-          />
-          <mesh position={[0, 0.16, 0]}>
-            <sphereGeometry args={[0.16, 16, 16]} />
-            <meshStandardMaterial
-              color="#fde68a"
-              emissive="#fbbf24"
-              emissiveIntensity={0.6 + (Number(state.brightness) || 60) / 120}
-              transparent
-              opacity={0.92}
-            />
-          </mesh>
-        </>
+        <pointLight
+          position={[0, 2.28, 0]}
+          color="#ffd9a0"
+          intensity={0.5 + (Number(state.brightness) || 60) / 55}
+          distance={8}
+          decay={2}
+          castShadow={false}
+        />
       )}
 
       {device.typeKey === 'ac' && state.power && (
-        <mesh position={[0, 0.9, (obj.height || 30) / 200 + 0.02]}>
-          <boxGeometry args={[(obj.width || 90) / 100 - 0.05, 0.1, 0.012]} />
-          <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={1.1} />
+        <mesh position={[0, 2.2, (obj.height || 30) / 200 + 0.035]}>
+          <boxGeometry args={[(obj.width || 90) / 100 - 0.12, 0.035, 0.012]} />
+          <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={1.4} />
         </mesh>
       )}
 
-      {device.typeKey === 'curtain' && (
-        <mesh position={[0, 1.1, (obj.height || 10) / 200 + 0.03]}>
-          <planeGeometry args={[(obj.width || 120) / 100, 2.0]} />
-          <meshStandardMaterial
-            color="#bae6fd"
-            transparent
-            opacity={0.18 + (Number(state.opening) || 0) / 260}
-          />
-        </mesh>
+      {device.typeKey === 'tv' && state.power && (
+        <pointLight position={[0, 1.2, 0.4]} color="#3b82f6" intensity={0.35} distance={3} decay={2} />
       )}
 
       {device.typeKey === 'dehumidifier' && state.power && (
-        <mesh position={[0, 0.75, 0]}>
-          <boxGeometry args={[0.03, 0.03, 0.03]} />
-          <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={2} />
+        <mesh position={[0, 0.72, 0.22]}>
+          <boxGeometry args={[0.08, 0.02, 0.012]} />
+          <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={1.8} />
+        </mesh>
+      )}
+
+      {device.typeKey === 'humidifier' && state.power && (
+        <mesh position={[0, 0.78, 0]}>
+          <sphereGeometry args={[0.05, 10, 10]} />
+          <meshStandardMaterial color="#e0f2fe" transparent opacity={0.55} />
         </mesh>
       )}
     </group>

@@ -33,7 +33,7 @@ export default function Login() {
             <Home size={22} />
           </span>
           <div>
-            <h1>Smart Home</h1>
+            <h1>智居管家</h1>
             <p>智能家居系统 · 软件工程课程设计</p>
           </div>
         </div>

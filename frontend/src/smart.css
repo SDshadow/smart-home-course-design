@@ -1261,6 +1261,35 @@ input[type='range'] {
   gap: 2px;
 }
 
+/* 中文标签不换行，避免窄窗口下被挤成竖排 */
+.view-toggle-btn,
+.bottom-btn,
+.floor-select,
+.project-name-input {
+  white-space: nowrap;
+}
+
+.view-toggle,
+.floor-selector,
+.topbar-nav {
+  flex: none;
+}
+
+.bottom-btn {
+  flex: 0 0 auto;
+}
+
+.project-name-input {
+  max-width: 150px;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1240px) {
+  .project-name-input {
+    max-width: 96px;
+  }
+}
+
 /* ---------- login ---------- */
 .login-page {
   min-height: 100vh;

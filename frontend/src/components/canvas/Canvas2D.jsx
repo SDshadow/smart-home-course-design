@@ -244,7 +244,7 @@ export default function Canvas2D() {
         if (Math.hypot(x2 - x1, y2 - y1) > 5) {
           addObject({
             type: 'wall',
-            name: 'Wall',
+            name: '墙体',
             start: existingStart,
             end: nextPoint,
             thickness: 10,
@@ -811,8 +811,8 @@ export default function Canvas2D() {
     (length) => {
       const meters = length / 100;
       return measurementUnit === 'imperial'
-        ? `${(meters * 3.281).toFixed(2)}ft`
-        : `${meters.toFixed(2)}m`;
+        ? `${(meters * 3.281).toFixed(2)} 英尺`
+        : `${meters.toFixed(2)} 米`;
     },
     [measurementUnit],
   );
@@ -908,10 +908,10 @@ export default function Canvas2D() {
         }}
       >
         {isDrawingWall
-          ? 'Click to set start, click again to place wall'
+          ? '点击设置起点，再次点击放置墙体'
           : spaceHeld
-            ? '⎵ Drag to pan'
-            : 'Scroll to zoom • Space + drag to pan'}
+            ? '按住空格拖动画布'
+            : '滚轮缩放 · 空格 + 拖动平移'}
       </div>
 
       {/* ── Zoom Controls Overlay ── */}
@@ -920,7 +920,7 @@ export default function Canvas2D() {
           className="zoom-ctrl-btn"
           data-testid="zoom-in-btn"
           onClick={() => zoomByStep(1)}
-          title="Zoom in (Ctrl +)"
+          title="放大（Ctrl +）"
         >
           <ZoomIn size={15} strokeWidth={2} />
         </button>
@@ -928,7 +928,7 @@ export default function Canvas2D() {
         <button
           className="zoom-ctrl-percent"
           onClick={resetView}
-          title="Reset to 100% (Ctrl 0)"
+          title="重置到 100%（Ctrl 0）"
         >
           {zoomPercent}%
         </button>
@@ -937,7 +937,7 @@ export default function Canvas2D() {
           className="zoom-ctrl-btn"
           data-testid="zoom-out-btn"
           onClick={() => zoomByStep(-1)}
-          title="Zoom out (Ctrl −)"
+          title="缩小（Ctrl −）"
         >
           <ZoomOut size={15} strokeWidth={2} />
         </button>
@@ -948,7 +948,7 @@ export default function Canvas2D() {
           className="zoom-ctrl-btn"
           data-testid="fit-view-btn"
           onClick={fitToView}
-          title="Fit to view (Ctrl 1)"
+          title="适应画布（Ctrl 1）"
         >
           <Maximize size={14} strokeWidth={2} />
         </button>
@@ -1006,7 +1006,7 @@ export default function Canvas2D() {
                 marginBottom: '6px',
               }}
             >
-              Start Designing
+              开始设计你的家
             </div>
             <div
               style={{
@@ -1016,7 +1016,7 @@ export default function Canvas2D() {
                 maxWidth: '280px',
               }}
             >
-              Draw walls from the sidebar, then drag & drop furniture to build your floor plan
+              从左侧绘制墙体，再把家具拖进画布，即可搭建户型
             </div>
           </div>
           <div
@@ -1028,15 +1028,15 @@ export default function Canvas2D() {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600 }}>
               <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(124, 58, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>1</span>
-              Draw Walls
+              绘制墙体
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600 }}>
               <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(124, 58, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>2</span>
-              Add Furniture
+              摆放家具
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600 }}>
               <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(124, 58, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>3</span>
-              View in 3D
+              查看 3D 效果
             </div>
           </div>
         </div>
@@ -1156,7 +1156,7 @@ export default function Canvas2D() {
                       letterSpacing: '0.02em',
                     }}
                   >
-                    {(length / 100).toFixed(1)}m
+                    {(length / 100).toFixed(1)} 米
                   </div>
                 </div>
               </div>
@@ -1269,7 +1269,7 @@ export default function Canvas2D() {
                     zIndex: 900,
                   }}
                   title="Attached to wall">
-                  LINK
+                  贴墙
                 </div>
               )}
 
@@ -1368,7 +1368,7 @@ export default function Canvas2D() {
                   fontWeight: 600,
                 }}
               >
-                {(length / 100).toFixed(1)}m
+                {(length / 100).toFixed(1)} 米
               </div>
             </div>
           );

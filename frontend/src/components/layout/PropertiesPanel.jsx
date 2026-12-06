@@ -8,15 +8,13 @@ import {
   RotateCw,
   Maximize2,
   Palette,
-  DollarSign,
   Box,
 } from 'lucide-react';
 import { useDesignStore } from '../../store/useDesignStore';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useDeviceStore } from '../../store/useDeviceStore';
 
-const formatItemCost = (amount, currency) =>
-  currency === 'INR' ? `Rs ${amount.toLocaleString('en-IN')}` : `$${Math.round(amount / 80)}`;
+const TYPE_LABELS = { wall: '墙体', furniture: '家具', door: '门', window: '窗' };
 
 export default function PropertiesPanel() {
   const {
@@ -25,7 +23,6 @@ export default function PropertiesPanel() {
     updateObjectWithHistory,
     removeObject,
     removeObjects,
-    currency,
     bringForward,
     sendBackward,
     duplicateSelected,
@@ -55,35 +52,29 @@ export default function PropertiesPanel() {
           <div className="empty-state-icon" style={{ margin: '0 auto 16px' }}>
             <Box size={22} />
           </div>
-          <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>No Selection</div>
-          <div style={{ fontSize: '0.72rem' }}>Click an object to inspect properties</div>
+          <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>未选择对象</div>
+          <div style={{ fontSize: '0.72rem' }}>在画布中点击对象以查看和编辑属性</div>
         </div>
       </div>
     );
   }
 
   if (selectedObjects.length > 1) {
-    const totalPrice = selectedObjects.reduce((sum, obj) => sum + (obj.price || 0), 0);
-
     return (
       <div className="properties-panel animate-fade-in" style={{ background: 'var(--panel-bg)' }}>
         <h3 className="panel-title" style={{ marginBottom: '1.25rem' }}>
-          {selectedObjects.length} Objects Selected
+          已选择 {selectedObjects.length} 个对象
         </h3>
-        <div className="prop-section">
-          <div className="prop-label">Total Cost</div>
-          <div className="prop-value-large">{formatItemCost(totalPrice, currency)}</div>
-        </div>
         <div style={{ display: 'flex', gap: '8px', marginTop: '1rem' }}>
           <button className="btn btn-primary" style={{ flex: 1, borderRadius: 'var(--radius-md)' }} onClick={duplicateSelected}>
-            <Copy size={14} /> Duplicate
+            <Copy size={14} /> 复制
           </button>
           <button
             className="btn btn-danger"
             style={{ flex: 1, borderRadius: 'var(--radius-md)' }}
             onClick={() => removeObjects(selectedIds)}
           >
-            <Trash2 size={14} /> Delete
+            <Trash2 size={14} /> 删除
           </button>
         </div>
       </div>
@@ -116,18 +107,18 @@ export default function PropertiesPanel() {
             {selectedObj.name || selectedObj.type}
           </h3>
           <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 500, marginTop: '2px', display: 'block' }}>
-            {selectedObj.type}
+            {selectedObj.type === 'wall' ? '墙体' : TYPE_LABELS[selectedObj.type] || selectedObj.type}
             {selectedObj.subType ? ` | ${selectedObj.subType}` : ''}
           </span>
         </div>
         <div style={{ display: 'flex', gap: '2px' }}>
-          <button className="btn-icon tooltip-container" data-tooltip="Duplicate" onClick={duplicateSelected}>
+          <button className="btn-icon tooltip-container" data-tooltip="复制" onClick={duplicateSelected}>
             <Copy size={14} />
           </button>
-          <button className="btn-icon tooltip-container" data-tooltip="Bring Forward" onClick={() => bringForward(selectedObj.id)}>
+          <button className="btn-icon tooltip-container" data-tooltip="上移一层" onClick={() => bringForward(selectedObj.id)}>
             <ChevronUp size={14} />
           </button>
-          <button className="btn-icon tooltip-container" data-tooltip="Send Backward" onClick={() => sendBackward(selectedObj.id)}>
+          <button className="btn-icon tooltip-container" data-tooltip="下移一层" onClick={() => sendBackward(selectedObj.id)}>
             <ChevronDown size={14} />
           </button>
           <button className="btn-icon" style={{ color: 'var(--danger)' }} onClick={() => removeObject(selectedObj.id)}>
@@ -171,20 +162,20 @@ export default function PropertiesPanel() {
                 <Maximize2 size={13} />
               </div>
               <div className="prop-label" style={{ marginBottom: 0 }}>
-                Dimensions
+                尺寸
               </div>
             </div>
             <div className="prop-grid-3">
               <div>
-                <label className="prop-sub-label">Width</label>
+                <label className="prop-sub-label">宽</label>
                 <input type="number" className="prop-input" value={selectedObj.width || 0} onChange={(event) => handleNumberChange('width', event.target.value)} />
               </div>
               <div>
-                <label className="prop-sub-label">Height</label>
+                <label className="prop-sub-label">长</label>
                 <input type="number" className="prop-input" value={selectedObj.height || 0} onChange={(event) => handleNumberChange('height', event.target.value)} />
               </div>
               <div>
-                <label className="prop-sub-label">Depth</label>
+                <label className="prop-sub-label">高</label>
                 <input type="number" className="prop-input" value={selectedObj.depth || 0} onChange={(event) => handleNumberChange('depth', event.target.value)} />
               </div>
             </div>
@@ -198,7 +189,7 @@ export default function PropertiesPanel() {
                 <Box size={13} />
               </div>
               <div className="prop-label" style={{ marginBottom: 0 }}>
-                Constraints
+                约束
               </div>
             </div>
             <div
@@ -213,14 +204,14 @@ export default function PropertiesPanel() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontSize: '10px' }} aria-hidden="true">LINK</span>
-                <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#10B981' }}>Attached to wall</span>
+                <span style={{ fontSize: '10px' }} aria-hidden="true">贴墙</span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#10B981' }}>已贴墙</span>
               </div>
               <button
                 className="btn-icon"
                 style={{ padding: '4px', color: 'var(--text-muted)', fontSize: '0.65rem' }}
                 onClick={() => updateObjectWithHistory(selectedObj.id, { attachedTo: null })}
-                title="Detach from wall"
+                title="解除贴墙"
               >
                 ×
               </button>
@@ -234,7 +225,7 @@ export default function PropertiesPanel() {
               <Move size={13} />
             </div>
             <div className="prop-label" style={{ marginBottom: 0 }}>
-              Position
+              位置
             </div>
           </div>
           <div className="prop-grid-3">
@@ -249,7 +240,7 @@ export default function PropertiesPanel() {
                   <input type="number" className="prop-input" value={selectedObj.start?.[1] || 0} readOnly />
                 </div>
                 <div>
-                  <label className="prop-sub-label">Length</label>
+                  <label className="prop-sub-label">长度</label>
                   <input
                     type="number"
                     className="prop-input"
@@ -293,7 +284,7 @@ export default function PropertiesPanel() {
                 <RotateCw size={13} />
               </div>
               <div className="prop-label" style={{ marginBottom: 0 }}>
-                Rotation
+                旋转
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -319,7 +310,7 @@ export default function PropertiesPanel() {
                   borderRadius: 'var(--radius-xs)',
                 }}
               >
-                {selectedObj.rotation || 0} deg
+                {selectedObj.rotation || 0} °
               </div>
             </div>
           </div>
@@ -332,7 +323,7 @@ export default function PropertiesPanel() {
                 <Palette size={13} />
               </div>
               <div className="prop-label" style={{ marginBottom: 0 }}>
-                Material
+                颜色
               </div>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -355,22 +346,6 @@ export default function PropertiesPanel() {
           </div>
         )}
 
-        <div className="prop-section" style={{ borderBottom: 'none' }}>
-          <div className="prop-section-header">
-            <div className="prop-section-icon">
-              <DollarSign size={13} />
-            </div>
-            <div className="prop-label" style={{ marginBottom: 0 }}>
-              Cost
-            </div>
-          </div>
-          <div className="cost-card">
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '6px', fontWeight: 500 }}>
-              Estimated Cost
-            </div>
-            <div className="prop-value-large">{formatItemCost(selectedObj.price || 0, currency)}</div>
-          </div>
-        </div>
       </div>
     </div>
   );

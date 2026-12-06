@@ -157,7 +157,7 @@ export default function Editor() {
                   fontWeight: 600,
                 }}
               >
-                Wall drawing happens in 2D plan view
+                请在 2D 平面视图中绘制墙体
               </div>
             )}
 

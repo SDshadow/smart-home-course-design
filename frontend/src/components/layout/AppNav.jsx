@@ -31,9 +31,9 @@ export default function AppNav() {
   return (
     <header className="app-nav">
       <NavLink to="/editor" className="app-nav-brand">
-        <span className="app-nav-logo">SH</span>
+        <span className="app-nav-logo">智</span>
         <span>
-          Smart Home
+          智居管家
           <small>智能家居控制台</small>
         </span>
       </NavLink>

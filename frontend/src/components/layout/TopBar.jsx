@@ -67,9 +67,9 @@ export default function TopBar() {
       const data = JSON.parse(raw);
       importDesign(data);
       if (data.projectName) setProjectName(data.projectName);
-      setStatusText('Project loaded');
+      setStatusText('户型已导入');
     } catch {
-      setStatusText('Invalid project file');
+      setStatusText('文件格式不正确');
     } finally {
       event.target.value = '';
     }
@@ -86,7 +86,7 @@ export default function TopBar() {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const safeName = projectName.trim().replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '') || 'home3d-project';
+    const safeName = projectName.trim().replace(/[^a-z0-9\u4e00-\u9fa5-_]+/gi, '-').replace(/^-+|-+$/g, '') || '我的家';
 
     link.href = url;
     link.download = `${safeName}.json`;
@@ -94,7 +94,7 @@ export default function TopBar() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    setStatusText('Project exported');
+    setStatusText('户型已导出');
   };
 
   return (
@@ -134,7 +134,7 @@ export default function TopBar() {
               backgroundClip: 'text',
             }}
           >
-            Smart Home
+            智居管家
           </span>
         </div>
 
@@ -154,14 +154,14 @@ export default function TopBar() {
           onClick={() => setViewMode('2D')}
           data-testid="view-toggle-2d"
         >
-          2D Plan
+          2D 平面
         </button>
         <button
           className={`view-toggle-btn ${viewMode === '3D' ? 'active' : ''}`}
           onClick={() => setViewMode('3D')}
           data-testid="view-toggle-3d"
         >
-          3D View
+          3D 视图
         </button>
       </div>
 
@@ -195,7 +195,7 @@ export default function TopBar() {
       <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
         <button
           className="btn-icon tooltip-container"
-          data-tooltip="Undo"
+          data-tooltip="撤销"
           onClick={undo}
           disabled={!canUndo}
           style={{ opacity: canUndo ? 1 : 0.25, cursor: canUndo ? 'pointer' : 'not-allowed' }}
@@ -204,7 +204,7 @@ export default function TopBar() {
         </button>
         <button
           className="btn-icon tooltip-container"
-          data-tooltip="Redo"
+          data-tooltip="重做"
           onClick={redo}
           disabled={!canRedo}
           style={{ opacity: canRedo ? 1 : 0.25, cursor: canRedo ? 'pointer' : 'not-allowed' }}
@@ -217,16 +217,16 @@ export default function TopBar() {
         <button
           id="save-btn"
           className="btn-icon tooltip-container"
-          data-tooltip="Save"
+          data-tooltip="保存"
           onClick={handleSave}
           data-testid="save-project"
         >
           <Save size={15} />
         </button>
-        <button className="btn-icon tooltip-container" data-tooltip="Open Project File" onClick={handleOpenClick}>
+        <button className="btn-icon tooltip-container" data-tooltip="导入户型 JSON" onClick={handleOpenClick}>
           <FolderOpen size={15} />
         </button>
-        <button className="btn-icon tooltip-container" data-tooltip="Export JSON" onClick={handleExport}>
+        <button className="btn-icon tooltip-container" data-tooltip="导出户型 JSON" onClick={handleExport}>
           <Download size={15} />
         </button>
 

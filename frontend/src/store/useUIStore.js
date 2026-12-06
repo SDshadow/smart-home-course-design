@@ -10,7 +10,7 @@ export const useUIStore = create((set) => ({
   activeTab: 'walls',
   setActiveTab: (tab) => set({ activeTab: tab }),
 
-  projectName: 'Untitled Project',
+  projectName: '我的家',
   setProjectName: (name) => set({ projectName: name }),
 
   pan: { x: 0, y: 0 },
@@ -79,6 +79,9 @@ export const useUIStore = create((set) => ({
 
   activeRoomId: null,
   setActiveRoomId: (activeRoomId) => set({ activeRoomId }),
+
+  xrayWalls: true,
+  toggleXrayWalls: () => set((state) => ({ xrayWalls: !state.xrayWalls })),
 
   cancelActiveTool: () =>
     set({

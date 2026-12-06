@@ -1,34 +1,37 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Clapperboard, Play, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import {
+  Clapperboard,
+  Film,
+  Home,
+  LogOut,
+  Moon,
+  Play,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Sunrise,
+} from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
 import { formatTime } from '../api/client';
 import { sceneApi } from '../api/endpoints';
+import { CAPABILITY_LABELS, TYPE_LABELS, formatCapabilityValue } from '../constants/labels';
 import { useDeviceStore } from '../store/useDeviceStore';
 
-const TYPE_LABELS = {
-  ac: '空调',
-  light: '灯',
-  curtain: '窗帘',
-  dehumidifier: '除湿机',
-  humidifier: '加湿器',
-  tv: '电视',
-  socket: '插座',
+const SCENE_ICONS = {
+  home: Home,
+  away: LogOut,
+  sleep: Moon,
+  movie: Film,
+  morning: Sunrise,
 };
 
 function actionText(action) {
   const target = action.target || {};
   const room = target.room ? `${target.room} ` : '';
   const type = TYPE_LABELS[target.type] || target.type || '设备';
-  const value =
-    action.value === 'auto'
-      ? '按舒适模型自动计算'
-      : action.capability === 'power'
-        ? action.value
-          ? '打开'
-          : '关闭'
-        : `${action.value}`;
-  return `${room}${type} · ${action.capability} → ${value}`;
+  const value = formatCapabilityValue(action.capability, action.value);
+  return `${room}${type} · ${CAPABILITY_LABELS[action.capability] || action.capability} → ${value}`;
 }
 
 export default function Scenes() {
@@ -202,11 +205,13 @@ export default function Scenes() {
         <div className="scene-layout">
           <div className="scene-grid">
             {loading && <div className="empty-state">加载中…</div>}
-            {scenes.map((scene) => (
+            {scenes.map((scene) => {
+              const SceneIcon = SCENE_ICONS[scene.key] || Sparkles;
+              return (
               <article key={scene.id} className={`scene-card ${scene.enabled ? '' : 'disabled'}`}>
                 <header>
                   <span className="scene-icon">
-                    <Sparkles size={18} />
+                    <SceneIcon size={18} />
                   </span>
                   <div>
                     <h3>{scene.name}</h3>
@@ -231,7 +236,8 @@ export default function Scenes() {
                   </button>
                 </footer>
               </article>
-            ))}
+              );
+            })}
             {!loading && scenes.length === 0 && (
               <div className="empty-state">
                 <Clapperboard size={28} />

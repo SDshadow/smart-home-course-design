@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Send, Sparkles } from 'lucide-react';
 
 import { nlApi } from '../../api/endpoints';
+import { CAPABILITY_LABELS, TYPE_LABELS, formatCapabilityValue } from '../../constants/labels';
 
 const EXAMPLES = ['把客厅空调调到26度', '打开主卧灯', '关闭所有灯', '把客厅湿度设到55'];
 
@@ -71,8 +72,9 @@ export default function NLBar() {
             {result.parsed?.source === 'llm' ? '大模型解析' : '关键词降级解析'}
           </span>
           <code>
-            {result.parsed?.intent?.room || '全部房间'} / {result.parsed?.intent?.type || '全部设备'} /{' '}
-            {result.parsed?.intent?.capability} = {String(result.parsed?.intent?.value)}
+            {result.parsed?.intent?.room || '全部房间'} / {TYPE_LABELS[result.parsed?.intent?.type] || result.parsed?.intent?.type || '全部设备'} /{' '}
+            {CAPABILITY_LABELS[result.parsed?.intent?.capability] || result.parsed?.intent?.capability} ={' '}
+            {formatCapabilityValue(result.parsed?.intent?.capability, result.parsed?.intent?.value)}
           </code>
           <span className={result.ok ? 'ok' : 'warn'}>
             {result.ok ? `已执行 ${result.results?.length || 0} 个设备` : result.message || '部分失败'}

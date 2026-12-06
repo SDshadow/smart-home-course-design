@@ -2,183 +2,77 @@ import React, { Suspense, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { ContactShadows, Grid, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
+
 import { useDesignStore } from '../../store/useDesignStore';
 import { useUIStore } from '../../store/useUIStore';
+import { propagateWallMove } from '../../engine/dependencyEngine';
 import DeviceEffect3D from '../devices/DeviceEffect3D';
+import FurnitureModel3D from './FurnitureModels3D';
+import { getObjectBounds3D } from './furnitureBounds3D';
 
 const SCALE = 100;
+const WALL_HEIGHT = 2.7;
 
-function Sofa3D({ w, d, h, color }) {
-  const seatHeight = 0.4;
-  const backHeight = h / SCALE - seatHeight;
+function Wall3D({ obj, isSelected, onClick }) {
+  const xray = useUIStore((state) => state.xrayWalls);
+  const [x1, y1] = obj.start;
+  const [x2, y2] = obj.end;
+  const length = Math.hypot(x2 - x1, y2 - y1) / SCALE;
+  const angle = -Math.atan2(y2 - y1, x2 - x1);
+  const midX = (x1 + x2) / 2 / SCALE;
+  const midZ = (y1 + y2) / 2 / SCALE;
+  const thickness = Math.max(0.1, (obj.depth || 15) / SCALE);
 
   return (
     <group>
-      <mesh position={[0, seatHeight / 2, 0]} castShadow>
-        <boxGeometry args={[w / SCALE, seatHeight, d / SCALE]} />
-        <meshStandardMaterial color={color} roughness={0.6} />
+      <mesh
+        position={[midX, WALL_HEIGHT / 2, midZ]}
+        rotation={[0, angle, 0]}
+        onClick={(event) => {
+          event.stopPropagation();
+          onClick(obj.id);
+        }}
+        castShadow
+        receiveShadow
+      >
+        <boxGeometry args={[length, WALL_HEIGHT, thickness]} />
+        <meshStandardMaterial
+          color={isSelected ? '#8b5cf6' : '#e7e5e4'}
+          roughness={0.88}
+          metalness={0.02}
+          transparent={xray}
+          opacity={xray ? 0.3 : 1}
+          depthWrite={!xray}
+          side={THREE.DoubleSide}
+        />
       </mesh>
-      <mesh position={[0, seatHeight + backHeight / 2, -(d / SCALE) / 2 + 0.08]} castShadow>
-        <boxGeometry args={[w / SCALE, backHeight, 0.15]} />
-        <meshStandardMaterial color={color} roughness={0.6} />
+      <mesh position={[midX, 0.04, midZ]} rotation={[0, angle, 0]} receiveShadow>
+        <boxGeometry args={[length + 0.02, 0.08, thickness + 0.04]} />
+        <meshStandardMaterial color="#d6d3d1" roughness={0.9} transparent={xray} opacity={xray ? 0.35 : 1} depthWrite={!xray} />
+      </mesh>
+      <mesh position={[midX, WALL_HEIGHT + 0.02, midZ]} rotation={[0, angle, 0]} castShadow>
+        <boxGeometry args={[length + 0.02, 0.04, thickness + 0.03]} />
+        <meshStandardMaterial color="#cbd5e1" roughness={0.8} transparent={xray} opacity={xray ? 0.4 : 1} depthWrite={!xray} />
       </mesh>
     </group>
   );
 }
 
-function Bed3D({ w, d }) {
-  return (
-    <group>
-      <mesh position={[0, 0.15, 0]} castShadow>
-        <boxGeometry args={[w / SCALE, 0.3, d / SCALE]} />
-        <meshStandardMaterial color="#78350F" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 0.35, 0]} castShadow>
-        <boxGeometry args={[w / SCALE - 0.05, 0.2, d / SCALE - 0.05]} />
-        <meshStandardMaterial color="#F5F5F4" roughness={0.4} />
-      </mesh>
-    </group>
-  );
-}
-
-function Table3D({ w, d, h, color }) {
-  const tableHeight = h / SCALE;
-  const legSize = 0.06;
-
-  return (
-    <group>
-      <mesh position={[0, tableHeight, 0]} castShadow>
-        <boxGeometry args={[w / SCALE, 0.05, d / SCALE]} />
-        <meshStandardMaterial color={color} roughness={0.5} />
-      </mesh>
-      {[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sx, sz], index) => (
-        <mesh key={index} position={[sx * (w / SCALE / 2 - legSize), tableHeight / 2, sz * (d / SCALE / 2 - legSize)]} castShadow>
-          <boxGeometry args={[legSize, tableHeight, legSize]} />
-          <meshStandardMaterial color={color} roughness={0.7} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function Chair3D({ w, d, color }) {
-  const seatHeight = 0.45;
-  const legSize = 0.04;
-
-  return (
-    <group>
-      <mesh position={[0, seatHeight, 0]} castShadow>
-        <boxGeometry args={[w / SCALE, 0.05, d / SCALE]} />
-        <meshStandardMaterial color={color} roughness={0.5} />
-      </mesh>
-      {[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sx, sz], index) => (
-        <mesh key={index} position={[sx * (w / SCALE / 2 - legSize), seatHeight / 2, sz * (d / SCALE / 2 - legSize)]} castShadow>
-          <boxGeometry args={[legSize, seatHeight, legSize]} />
-          <meshStandardMaterial color={color} roughness={0.7} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function BoxObj3D({ w, d, h, color }) {
-  return (
-    <mesh position={[0, (h / SCALE) / 2, 0]} castShadow>
-      <boxGeometry args={[w / SCALE, h / SCALE, d / SCALE]} />
-      <meshStandardMaterial color={color} roughness={0.5} metalness={0.05} />
-    </mesh>
-  );
-}
-
-function Door3D({ w, h, color }) {
-  return (
-    <mesh position={[0, (h / SCALE) / 2, 0]} castShadow>
-      <boxGeometry args={[w / SCALE, h / SCALE, 0.06]} />
-      <meshStandardMaterial color={color} roughness={0.7} />
-    </mesh>
-  );
-}
-
-function Window3D({ w, h }) {
-  return (
-    <mesh position={[0, (h / SCALE) / 2, 0]}>
-      <boxGeometry args={[w / SCALE, h / SCALE, 0.04]} />
-      <meshStandardMaterial color="#BAE6FD" transparent opacity={0.4} roughness={0.1} metalness={0.3} />
-    </mesh>
-  );
-}
-
-function Bathtub3D({ w, d, h }) {
-  return (
-    <mesh position={[0, (h / SCALE) / 2, 0]} castShadow>
-      <boxGeometry args={[w / SCALE, h / SCALE, d / SCALE]} />
-      <meshStandardMaterial color="#E5E7EB" roughness={0.3} metalness={0.1} />
-    </mesh>
-  );
-}
-
-function Toilet3D({ w, d }) {
-  return (
-    <mesh position={[0, 0.2, 0.05]} castShadow>
-      <boxGeometry args={[w / SCALE, 0.4, d / SCALE * 0.7]} />
-      <meshStandardMaterial color="#F3F4F6" roughness={0.2} />
-    </mesh>
-  );
-}
-
-function DraggableObject({ obj, isSelected, onClick, onGrabStart, onDragStart, onDrag, onDragEnd }) {
+function DraggableObject({ obj, objects, isSelected, onClick, onGrabStart, onDragStart, onDrag, onDragEnd }) {
   const { camera, gl } = useThree();
   const [isDragging, setIsDragging] = useState(false);
   const floorPlane = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
   const raycaster = useRef(new THREE.Raycaster());
   const dragOffset = useRef(new THREE.Vector3());
   const dragHistoryStarted = useRef(false);
-
-  if (obj.type === 'wall') {
-    const [x1, y1] = obj.start;
-    const [x2, y2] = obj.end;
-    const length = Math.hypot(x2 - x1, y2 - y1) / SCALE;
-    const angle = -Math.atan2(y2 - y1, x2 - x1);
-    const midX = (x1 + x2) / 2 / SCALE;
-    const midZ = (y1 + y2) / 2 / SCALE;
-
-    return (
-      <mesh position={[midX, 1.5, midZ]} rotation={[0, angle, 0]} onClick={(event) => { event.stopPropagation(); onClick(obj.id); }} castShadow>
-        <boxGeometry args={[length, 3, 0.15]} />
-        <meshStandardMaterial color={isSelected ? '#7C3AED' : '#E2E8F0'} roughness={0.9} />
-      </mesh>
-    );
-  }
+  const wallDrag = useRef(null);
+  const isWall = obj.type === 'wall';
 
   const width = obj.width || 100;
   const height = obj.height || 100;
-  const depth = obj.depth || 80;
   const x = (obj.x || 0) / SCALE;
   const z = (obj.y || 0) / SCALE;
-  const color = obj.color || '#94A3B8';
-
-  const getModel = () => {
-    switch (obj.subType) {
-      case 'sofa':
-        return <Sofa3D w={width} d={height} h={depth} color={color} />;
-      case 'bed':
-        return <Bed3D w={width} d={height} />;
-      case 'table':
-        return <Table3D w={width} d={height} h={depth} color={color} />;
-      case 'chair':
-        return <Chair3D w={width} d={height} color={color} />;
-      case 'door':
-        return <Door3D w={width} h={depth} color={color} />;
-      case 'window':
-        return <Window3D w={width} h={depth} />;
-      case 'bathtub':
-        return <Bathtub3D w={width} d={height} h={depth} />;
-      case 'toilet':
-        return <Toilet3D w={width} d={height} />;
-      default:
-        return <BoxObj3D w={width} d={height} h={depth} color={color} />;
-    }
-  };
+  const bounds = getObjectBounds3D(obj);
 
   const getNormalizedPointer = (event) => {
     const rect = gl.domElement.getBoundingClientRect();
@@ -197,7 +91,17 @@ function DraggableObject({ obj, isSelected, onClick, onGrabStart, onDragStart, o
     const intersection = new THREE.Vector3();
     raycaster.current.setFromCamera(pointer, camera);
     raycaster.current.ray.intersectPlane(floorPlane.current, intersection);
-    dragOffset.current.set(intersection.x - x, 0, intersection.z - z);
+
+    if (isWall) {
+      wallDrag.current = {
+        start: [...obj.start],
+        end: [...obj.end],
+        midX: (obj.start[0] + obj.end[0]) / 2,
+        midY: (obj.start[1] + obj.end[1]) / 2,
+      };
+    } else {
+      dragOffset.current.set(intersection.x - x, 0, intersection.z - z);
+    }
 
     dragHistoryStarted.current = false;
     setIsDragging(true);
@@ -217,6 +121,24 @@ function DraggableObject({ obj, isSelected, onClick, onGrabStart, onDragStart, o
       dragHistoryStarted.current = true;
     }
 
+    if (isWall && wallDrag.current) {
+      const dx = Math.round(((intersection.x * SCALE - wallDrag.current.midX) / 20)) * 20;
+      const dy = Math.round(((intersection.z * SCALE - wallDrag.current.midY) / 20)) * 20;
+      if (dx === 0 && dy === 0) return;
+
+      const oldWall = { start: wallDrag.current.start, end: wallDrag.current.end };
+      const newWall = {
+        start: [oldWall.start[0] + dx, oldWall.start[1] + dy],
+        end: [oldWall.end[0] + dx, oldWall.end[1] + dy],
+      };
+      onDrag(obj.id, newWall);
+      for (const update of propagateWallMove(obj.id, oldWall, newWall, objects)) {
+        onDrag(update.id, update.updates);
+      }
+      wallDrag.current = { ...wallDrag.current, ...newWall, midX: (newWall.start[0] + newWall.end[0]) / 2, midY: (newWall.start[1] + newWall.end[1]) / 2 };
+      return;
+    }
+
     const nextX = Math.round(((intersection.x - dragOffset.current.x) * SCALE) / 20) * 20;
     const nextY = Math.round(((intersection.z - dragOffset.current.z) * SCALE) / 20) * 20;
     onDrag(obj.id, { x: nextX, y: nextY });
@@ -226,26 +148,33 @@ function DraggableObject({ obj, isSelected, onClick, onGrabStart, onDragStart, o
     if (!isDragging) return;
     setIsDragging(false);
     dragHistoryStarted.current = false;
+    wallDrag.current = null;
     onDragEnd();
     event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   return (
     <group
-      position={[x, 0, z]}
-      rotation={[0, -(obj.rotation || 0) * Math.PI / 180, 0]}
+      position={isWall ? [0, 0, 0] : [x, 0, z]}
+      rotation={isWall ? [0, 0, 0] : [0, -((obj.rotation || 0) * Math.PI) / 180, 0]}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      {getModel()}
-      <DeviceEffect3D obj={obj} />
-      {isSelected && (
-        <mesh position={[0, (depth / SCALE) / 2, 0]}>
-          <boxGeometry args={[width / SCALE + 0.06, depth / SCALE + 0.06, height / SCALE + 0.06]} />
-          <meshBasicMaterial color="#7C3AED" wireframe transparent opacity={0.35} />
-        </mesh>
+      {isWall ? (
+        <Wall3D obj={obj} isSelected={isSelected} onClick={onClick} />
+      ) : (
+        <>
+          <FurnitureModel3D obj={obj} />
+          <DeviceEffect3D obj={obj} />
+          {isSelected && (
+            <mesh position={[0, bounds.y, 0]}>
+              <boxGeometry args={[width / SCALE + 0.1, bounds.height + 0.1, height / SCALE + 0.1]} />
+              <meshBasicMaterial color="#8b5cf6" wireframe transparent opacity={0.5} />
+            </mesh>
+          )}
+        </>
       )}
     </group>
   );
@@ -253,30 +182,33 @@ function DraggableObject({ obj, isSelected, onClick, onGrabStart, onDragStart, o
 
 function SceneContent({ objects, selectedIds, selectObject, clearSelection, updateObject, startDragHistory, viewMode }) {
   const [isDragging, setIsDragging] = useState(false);
+  const hasObjects = objects.length > 0;
 
   return (
     <>
-      <ambientLight intensity={0.45} />
+      <ambientLight intensity={0.58} />
       <directionalLight
-        position={[10, 15, 10]}
-        intensity={1.6}
+        position={[9, 13, 8]}
+        intensity={1.5}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-far={50}
-        shadow-camera-left={-20}
-        shadow-camera-right={20}
-        shadow-camera-top={20}
-        shadow-camera-bottom={-20}
+        shadow-camera-far={60}
+        shadow-camera-left={-16}
+        shadow-camera-right={16}
+        shadow-camera-top={16}
+        shadow-camera-bottom={-16}
+        shadow-bias={-0.0004}
       />
-      <directionalLight position={[-5, 8, -5]} intensity={0.3} />
-      <hemisphereLight args={['#b1e1ff', '#b97a20', 0.25]} />
+      <directionalLight position={[-7, 8, -6]} intensity={0.35} />
+      <hemisphereLight args={['#c7e6ff', '#b98b5f', 0.32]} />
 
       <Suspense fallback={null}>
         {objects.map((obj) => (
           <DraggableObject
             key={obj.id}
             obj={obj}
+            objects={objects}
             isSelected={selectedIds.includes(obj.id)}
             onClick={selectObject}
             onGrabStart={() => setIsDragging(true)}
@@ -289,44 +221,45 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
         ))}
       </Suspense>
 
-      {/* Ground Plane (Massive to feel infinite) */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.01, 0]}
+        position={[0, -0.012, 0]}
         receiveShadow
-        onClick={(e) => {
+        onClick={(event) => {
           if (viewMode === '3D') {
-            e.stopPropagation();
+            event.stopPropagation();
             clearSelection();
           }
         }}
       >
-        <planeGeometry args={[1000, 1000]} />
-        <meshStandardMaterial color="#F1F5F9" roughness={0.95} />
+        <planeGeometry args={[400, 400]} />
+        <meshStandardMaterial color="#f5f5f4" roughness={0.96} />
       </mesh>
 
       <Grid
         infiniteGrid
-        fadeDistance={150}
-        fadeStrength={1.5}
-        sectionColor="#CBD5E1"
-        cellColor="#E2E8F0"
+        fadeDistance={60}
+        fadeStrength={2}
+        sectionColor="#d6d3d1"
+        cellColor="#e7e5e4"
         sectionSize={1}
         cellSize={0.2}
         position={[0, 0.001, 0]}
       />
 
-      <ContactShadows position={[0, 0.01, 0]} opacity={0.3} scale={200} blur={2.5} far={10} />
+      {hasObjects && (
+        <ContactShadows position={[0, 0.002, 0]} opacity={0.22} scale={45} blur={2.4} far={8} />
+      )}
 
       <OrbitControls
         makeDefault
         enableDamping
         dampingFactor={0.08}
-        minDistance={2}
-        maxDistance={40}
-        minPolarAngle={0.1}
-        maxPolarAngle={Math.PI / 2 - 0.05}
-        target={[3, 0, 3]}
+        minDistance={2.5}
+        maxDistance={38}
+        minPolarAngle={0.15}
+        maxPolarAngle={Math.PI / 2 - 0.06}
+        target={[4, 0.75, 3]}
         enabled={!isDragging}
       />
     </>
@@ -339,9 +272,9 @@ export default function Canvas3D() {
 
   return (
     <div className="absolute inset-0 w-full h-full" data-testid="canvas-3d">
-      <Canvas shadows camera={{ position: [10, 10, 10], fov: 45 }}>
-        <color attach="background" args={['#0B0F1A']} />
-        <fog attach="fog" args={['#0B0F1A', 30, 60]} />
+      <Canvas shadows dpr={[1, 1.75]} camera={{ position: [10, 12, 13.5], fov: 45 }}>
+        <color attach="background" args={['#0b0f1a']} />
+        <fog attach="fog" args={['#0b0f1a', 38, 70]} />
         <SceneContent
           objects={objects}
           selectedIds={selectedIds}

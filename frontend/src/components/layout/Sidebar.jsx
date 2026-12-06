@@ -1,61 +1,57 @@
 import React, { useState } from 'react';
 import { useUIStore } from '../../store/useUIStore';
-import { useDesignStore } from '../../store/useDesignStore';
 import { Search, Square, DoorOpen, BedDouble, ChefHat, Bath, Palette, Cpu, Lightbulb } from 'lucide-react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 
 const categories = [
-  { id: 'walls', icon: Square, label: 'Walls' },
-  { id: 'doors', icon: DoorOpen, label: 'Doors & Windows' },
-  { id: 'furniture', icon: BedDouble, label: 'Furniture' },
-  { id: 'devices', icon: Cpu, label: 'Smart Devices' },
-  { id: 'lighting', icon: Lightbulb, label: 'Lighting' },
-  { id: 'kitchen', icon: ChefHat, label: 'Kitchen' },
-  { id: 'bathroom', icon: Bath, label: 'Bathroom' },
-  { id: 'materials', icon: Palette, label: 'Materials' },
+  { id: 'walls', icon: Square, label: '墙体' },
+  { id: 'doors', icon: DoorOpen, label: '门窗' },
+  { id: 'furniture', icon: BedDouble, label: '家具' },
+  { id: 'devices', icon: Cpu, label: '智能设备' },
+  { id: 'lighting', icon: Lightbulb, label: '照明' },
+  { id: 'kitchen', icon: ChefHat, label: '厨房' },
+  { id: 'bathroom', icon: Bath, label: '卫浴' },
+  { id: 'materials', icon: Palette, label: '地面与软装' },
 ];
 
 const catalogItems = {
   furniture: [
-    { name: 'Sofa', price: 45000, type: 'furniture', subType: 'sofa', width: 200, height: 80, depth: 85, color: '#6366F1', icon: 'SOFA' },
-    { name: 'Queen Bed', price: 35000, type: 'furniture', subType: 'bed', width: 160, height: 200, depth: 50, color: '#8B5CF6', icon: 'BED' },
-    { name: 'Dining Table', price: 25000, type: 'furniture', subType: 'table', width: 160, height: 90, depth: 75, color: '#A16207', icon: 'TBL' },
-    { name: 'Wardrobe', price: 28000, type: 'furniture', subType: 'wardrobe', width: 180, height: 60, depth: 200, color: '#7C3AED', icon: 'WRD' },
-    { name: 'TV Unit', price: 18000, type: 'furniture', subType: 'tvunit', width: 180, height: 40, depth: 55, color: '#374151', icon: 'TV' },
-    { name: 'Study Desk', price: 15000, type: 'furniture', subType: 'desk', width: 120, height: 60, depth: 75, color: '#92400E', icon: 'DSK' },
-    { name: 'Chair', price: 8000, type: 'furniture', subType: 'chair', width: 50, height: 50, depth: 90, color: '#0D9488', icon: 'CHR' },
-    { name: 'Bookshelf', price: 12000, type: 'furniture', subType: 'bookshelf', width: 120, height: 35, depth: 180, color: '#78350F', icon: 'BKS' },
+    { name: '沙发', price: 45000, type: 'furniture', subType: 'sofa', width: 200, height: 80, depth: 85, color: '#6366F1', icon: 'SOFA' },
+    { name: '双人床', price: 35000, type: 'furniture', subType: 'bed', width: 160, height: 200, depth: 50, color: '#8B5CF6', icon: 'BED' },
+    { name: '餐桌', price: 25000, type: 'furniture', subType: 'table', width: 160, height: 90, depth: 75, color: '#A16207', icon: 'TBL' },
+    { name: '衣柜', price: 28000, type: 'furniture', subType: 'wardrobe', width: 180, height: 60, depth: 200, color: '#7C3AED', icon: 'WRD' },
+    { name: '电视柜', price: 18000, type: 'furniture', subType: 'tvunit', width: 180, height: 40, depth: 55, color: '#374151', icon: 'TV' },
+    { name: '书桌', price: 15000, type: 'furniture', subType: 'desk', width: 120, height: 60, depth: 75, color: '#92400E', icon: 'DSK' },
+    { name: '椅子', price: 8000, type: 'furniture', subType: 'chair', width: 50, height: 50, depth: 90, color: '#0D9488', icon: 'CHR' },
+    { name: '书架', price: 12000, type: 'furniture', subType: 'bookshelf', width: 120, height: 35, depth: 180, color: '#78350F', icon: 'BKS' },
   ],
   doors: [
-    { name: 'Single Door', price: 15000, type: 'door', subType: 'door', width: 90, height: 15, depth: 210, color: '#92400E', icon: 'DR' },
-    { name: 'Double Door', price: 22000, type: 'door', subType: 'door', width: 160, height: 15, depth: 210, color: '#78350F', icon: 'DDR' },
-    { name: 'Window', price: 12000, type: 'window', subType: 'window', width: 120, height: 10, depth: 120, color: '#0EA5E9', icon: 'WIN' },
-    { name: 'Sliding Window', price: 18000, type: 'window', subType: 'window', width: 180, height: 10, depth: 150, color: '#0284C7', icon: 'SLD' },
+    { name: '单开门', price: 15000, type: 'door', subType: 'door', width: 90, height: 15, depth: 210, color: '#92400E', icon: 'DR' },
+    { name: '双开门', price: 22000, type: 'door', subType: 'door', width: 160, height: 15, depth: 210, color: '#78350F', icon: 'DDR' },
+    { name: '窗户', price: 12000, type: 'window', subType: 'window', width: 120, height: 10, depth: 120, color: '#0EA5E9', icon: 'WIN' },
+    { name: '落地窗', price: 18000, type: 'window', subType: 'window', width: 180, height: 10, depth: 150, color: '#0284C7', icon: 'SLD' },
   ],
   kitchen: [
-    { name: 'Counter Top', price: 35000, type: 'furniture', subType: 'counter', width: 240, height: 60, depth: 90, color: '#57534E', icon: 'CTR' },
-    { name: 'Refrigerator', price: 45000, type: 'furniture', subType: 'fridge', width: 70, height: 70, depth: 180, color: '#E5E7EB', icon: 'FRG' },
-    { name: 'Stove', price: 20000, type: 'furniture', subType: 'stove', width: 60, height: 60, depth: 90, color: '#1F2937', icon: 'STV' },
-    { name: 'Sink', price: 10000, type: 'furniture', subType: 'sink', width: 60, height: 50, depth: 85, color: '#9CA3AF', icon: 'SNK' },
+    { name: '橱柜台面', price: 35000, type: 'furniture', subType: 'counter', width: 240, height: 60, depth: 90, color: '#57534E', icon: 'CTR' },
+    { name: '冰箱', price: 45000, type: 'furniture', subType: 'fridge', width: 70, height: 70, depth: 180, color: '#E5E7EB', icon: 'FRG' },
+    { name: '灶台', price: 20000, type: 'furniture', subType: 'stove', width: 60, height: 60, depth: 90, color: '#1F2937', icon: 'STV' },
+    { name: '水槽', price: 10000, type: 'furniture', subType: 'sink', width: 60, height: 50, depth: 85, color: '#9CA3AF', icon: 'SNK' },
   ],
   bathroom: [
-    { name: 'Bathtub', price: 25000, type: 'furniture', subType: 'bathtub', width: 170, height: 75, depth: 60, color: '#E0F2FE', icon: 'BTH' },
-    { name: 'Toilet', price: 8000, type: 'furniture', subType: 'toilet', width: 40, height: 65, depth: 40, color: '#F3F4F6', icon: 'WC' },
-    { name: 'Wash Basin', price: 12000, type: 'furniture', subType: 'basin', width: 55, height: 45, depth: 85, color: '#DBEAFE', icon: 'BSN' },
-    { name: 'Shower', price: 15000, type: 'furniture', subType: 'shower', width: 90, height: 90, depth: 210, color: '#BAE6FD', icon: 'SHR' },
+    { name: '浴缸', price: 25000, type: 'furniture', subType: 'bathtub', width: 170, height: 75, depth: 60, color: '#E0F2FE', icon: 'BTH' },
+    { name: '马桶', price: 8000, type: 'furniture', subType: 'toilet', width: 40, height: 65, depth: 40, color: '#F3F4F6', icon: 'WC' },
+    { name: '洗手台', price: 12000, type: 'furniture', subType: 'basin', width: 55, height: 45, depth: 85, color: '#DBEAFE', icon: 'BSN' },
+    { name: '淋浴房', price: 15000, type: 'furniture', subType: 'shower', width: 90, height: 90, depth: 210, color: '#BAE6FD', icon: 'SHR' },
   ],
   materials: [
-    { name: 'Marble Floor', price: 8000, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#E2E8F0', icon: 'MRB' },
-    { name: 'Wood Floor', price: 6000, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#92400E', icon: 'WD' },
-    { name: 'Ceramic Tiles', price: 3500, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#CBD5E1', icon: 'TIL' },
-    { name: 'Carpet', price: 4500, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 3, color: '#7C3AED', icon: 'RUG' },
-    { name: 'Granite Slab', price: 12000, type: 'furniture', subType: 'counter', width: 180, height: 60, depth: 5, color: '#1E293B', icon: 'GRT' },
-    { name: 'Planter Box', price: 5000, type: 'furniture', subType: 'planter', width: 60, height: 60, depth: 80, color: '#166534', icon: 'PLNT' },
+    { name: '大理石地面', price: 8000, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#E2E8F0', icon: 'MRB' },
+    { name: '木地板', price: 6000, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#92400E', icon: 'WD' },
+    { name: '瓷砖', price: 3500, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#CBD5E1', icon: 'TIL' },
+    { name: '地毯', price: 4500, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 3, color: '#7C3AED', icon: 'RUG' },
+    { name: '石材台面', price: 12000, type: 'furniture', subType: 'counter', width: 180, height: 60, depth: 5, color: '#1E293B', icon: 'GRT' },
+    { name: '绿植', price: 5000, type: 'furniture', subType: 'planter', width: 60, height: 60, depth: 80, color: '#166534', icon: 'PLNT' },
   ],
 };
-
-const formatPrice = (price, currency) =>
-  currency === 'INR' ? `Rs ${price.toLocaleString('en-IN')}` : `$${Math.round(price / 80)}`;
 
 export default function Sidebar() {
   const {
@@ -70,7 +66,6 @@ export default function Sidebar() {
     activeRoomId,
     setActiveRoomId,
   } = useUIStore();
-  const { currency } = useDesignStore();
   const { types, rooms, load: loadCatalog } = useCatalogStore();
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -130,7 +125,7 @@ export default function Sidebar() {
             marginBottom: '10px',
           }}
         >
-          Components
+          组件库
         </div>
 
         <div style={{ position: 'relative' }}>
@@ -146,7 +141,7 @@ export default function Sidebar() {
           />
           <input
             type="text"
-            placeholder="Search items..."
+            placeholder="搜索家具或设备…"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             style={{
@@ -184,7 +179,7 @@ export default function Sidebar() {
               marginBottom: '5px',
             }}
           >
-            Current Room
+            当前房间
           </div>
           <select
             value={activeRoomId || ''}
@@ -329,10 +324,10 @@ export default function Sidebar() {
                   transition: 'color 0.2s',
                 }}
               >
-                {isDrawingWall ? 'Drawing Mode Active' : 'Draw Wall'}
+                {isDrawingWall ? '正在绘制墙体' : '绘制墙体'}
               </span>
               <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.4 }}>
-                {isDrawingWall ? 'Click on canvas to draw. Click here to exit.' : 'Click to enter wall drawing mode'}
+                {isDrawingWall ? '在画布上点击起点和终点，再次点击此处退出。' : '点击进入墙体绘制模式'}
               </span>
             </div>
           )}
@@ -397,15 +392,12 @@ export default function Sidebar() {
                 <span
                   style={{
                     fontSize: '0.68rem',
-                    fontWeight: 700,
+                    fontWeight: 600,
+                    color: 'var(--text-muted)',
                     letterSpacing: '-0.01em',
-                    background: 'var(--primary-gradient)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
                   }}
                 >
-                  {formatPrice(item.price, currency)}
+                  {Math.round(item.width)}×{Math.round(item.height)} cm
                 </span>
               </div>
             </div>
@@ -427,7 +419,7 @@ export default function Sidebar() {
               <div className="empty-state-icon">
                 <Search size={20} />
               </div>
-              {searchQuery ? 'No items found' : 'Coming soon'}
+              {searchQuery ? '没有匹配的条目' : '暂未开放'}
             </div>
           )}
         </div>
