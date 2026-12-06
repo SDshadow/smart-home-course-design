@@ -1,0 +1,102 @@
+import React, { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+
+import Editor from './pages/Editor';
+import Devices from './pages/Devices';
+import Environment from './pages/Environment';
+import Login from './pages/Login';
+import Scenes from './pages/Scenes';
+import Settings from './pages/Settings';
+import { connectStateSocket, disconnectStateSocket } from './api/ws';
+import { useAuthStore } from './store/useAuthStore';
+import { useDeviceStore } from './store/useDeviceStore';
+import './smart.css';
+
+function RequireAuth({ children }) {
+  const token = useAuthStore((state) => state.token);
+  const location = useLocation();
+  if (!token) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  return children;
+}
+
+function AppSync() {
+  const token = useAuthStore((state) => state.token);
+  const logout = useAuthStore((state) => state.logout);
+  const refreshMe = useAuthStore((state) => state.refreshMe);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      logout();
+      navigate('/login', { replace: true });
+    };
+    window.addEventListener('smarthome:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('smarthome:unauthorized', onUnauthorized);
+  }, [logout, navigate]);
+
+  useEffect(() => {
+    if (!token) {
+      disconnectStateSocket();
+      return undefined;
+    }
+    refreshMe();
+    connectStateSocket();
+    useDeviceStore.getState().fetchAll();
+  }, [token, refreshMe]);
+
+  return null;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppSync />
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="/editor"
+          element={
+            <RequireAuth>
+              <Editor />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/devices"
+          element={
+            <RequireAuth>
+              <Devices />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/scenes"
+          element={
+            <RequireAuth>
+              <Scenes />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/environment"
+          element={
+            <RequireAuth>
+              <Environment />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <RequireAuth>
+              <Settings />
+            </RequireAuth>
+          }
+        />
+        <Route path="*" element={<Navigate to="/editor" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

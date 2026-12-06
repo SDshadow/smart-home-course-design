@@ -1,0 +1,75 @@
+import asyncio
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.routes import auth, automation, catalog, devices, env, floorplan, furniture, nl, scenes, ws
+from app.core.config import settings
+from app.core.errors import DomainError
+from app.core.ws import manager
+from app.data.db import dispose_db, init_db
+from app.device.simulator import simulator_loop
+from app.strategy.automation_service import automation_loop
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    await init_db()
+
+    tasks: list[asyncio.Task[None]] = []
+    if settings.simulator_enabled:
+        tasks.append(asyncio.create_task(simulator_loop()))
+    if settings.automation_enabled:
+        tasks.append(asyncio.create_task(automation_loop()))
+
+    try:
+        yield
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await dispose_db()
+
+
+app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.exception_handler(DomainError)
+async def domain_error_handler(_, exc: DomainError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.message, "code": exc.code},
+    )
+
+
+@app.get("/api/health", tags=["health"])
+async def health() -> dict[str, object]:
+    return {"status": "ok", "app": settings.app_name, "wsClients": len(manager._connections)}
+
+
+@app.get("/", include_in_schema=False)
+async def root() -> dict[str, str]:
+    return {"name": settings.app_name, "docs": "/docs", "api": settings.api_prefix}
+
+
+app.include_router(auth.router, prefix=settings.api_prefix)
+app.include_router(catalog.router, prefix=settings.api_prefix)
+app.include_router(floorplan.router, prefix=settings.api_prefix)
+app.include_router(furniture.router, prefix=settings.api_prefix)
+app.include_router(devices.router, prefix=settings.api_prefix)
+app.include_router(scenes.router, prefix=settings.api_prefix)
+app.include_router(env.router, prefix=settings.api_prefix)
+app.include_router(automation.router, prefix=settings.api_prefix)
+app.include_router(nl.router, prefix=settings.api_prefix)
+app.include_router(ws.router)

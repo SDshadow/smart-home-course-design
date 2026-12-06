@@ -1,0 +1,35 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+def test_health_login_and_core_reads():
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200
+
+        login = client.post(
+            "/api/auth/login", json={"username": "admin", "password": "admin123"}
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        floorplan = client.get("/api/floorplan", headers=headers)
+        assert floorplan.status_code == 200
+        assert floorplan.json()["revision"] >= 1
+        assert len(floorplan.json()["data"]["objects"]) >= 10
+
+        devices = client.get("/api/devices", headers=headers)
+        assert devices.status_code == 200
+        assert devices.json()["total"] >= 6
+
+        scenes = client.get("/api/scenes", headers=headers)
+        assert scenes.status_code == 200
+        keys = {scene["key"] for scene in scenes.json()}
+        assert {"home", "away", "sleep"}.issubset(keys)
+
+        types = client.get("/api/furniture-types")
+        assert types.status_code == 200
+        ac = next(item for item in types.json() if item["key"] == "ac")
+        assert "target_temp" in ac["capabilities"]
+        assert ac["isDevice"] is True

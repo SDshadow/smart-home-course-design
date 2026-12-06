@@ -1,0 +1,45 @@
+name: smart-home
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: smart-home-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-smarthome}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smarthome}
+      POSTGRES_DB: ${POSTGRES_DB:-smarthome}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smarthome -d smarthome"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    ports:
+      - "5432:5432"
+
+  backend:
+    build: ./backend
+    container_name: smart-home-backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-smarthome}:${POSTGRES_PASSWORD:-smarthome}@db:5432/${POSTGRES_DB:-smarthome}
+      JWT_SECRET: ${JWT_SECRET:-change-this-secret-in-production-0123456789abcdef}
+      CORS_ORIGINS: '["http://localhost:8080","http://localhost:5173"]'
+      SIMULATOR_ENABLED: "true"
+      SIMULATOR_FAILURE_RATE: "0.02"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: smart-home-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:

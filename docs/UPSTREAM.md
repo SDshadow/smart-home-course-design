@@ -1,0 +1,35 @@
+# 上游来源说明（Home3D）
+
+- 项目：Home3D — Open-Source 3D Home Designer
+- 仓库：https://github.com/lohith9/Home_View
+- 锁定 commit：`392bb92cbb5cf13a673795193aadb5e9c62b5bfe`
+- 获取方式：`codeload.github.com` 下载该 commit 的 zip，取 `frontend/` 目录
+- 上游文档备份：`docs/upstream/Home3D-README.md`、`docs/upstream/Home3D-ARCHITECTURE.md`
+
+## 许可证状态
+
+上游仓库的 GitHub `license` 字段为空，仓库中未发现 LICENSE 文件。本项目仅将其用于课程设计学习，并在 README、文档与答辩中明确标注来源；不主张上游引擎/编辑器的原创性。若需商用或再分发，应先联系上游作者确认授权。
+
+## 我们做了什么（相对上游）
+
+### 保留
+- `src/engine/`（约束、碰撞、依赖引擎）与 2D/3D 画布核心交互
+- 撤销/重做、网格吸附、门窗贴墙、参数化依赖
+- 原有 Playwright 测试与构建配置
+
+### 新增/改造
+1. **服务端持久化适配器**：`src/hooks/useFloorplanPersistence.js`
+   - 启动加载 `GET /api/floorplan`
+   - 设计 store 变更防抖 `PUT /api/floorplan`（revision 乐观锁，409 自动重载）
+   - localStorage 仅保留为导入/导出与本地备份
+2. **动态类型库**：`Sidebar` 从 `GET /api/furniture-types` 读取，新增类型无需改前端
+3. **设备状态层**：`useDeviceStore` + WebSocket；2D 徽标 `DeviceBadge2D`、3D 效果 `DeviceEffect3D`
+4. **设备绑定**：后端按图元 `objectId` 自动创建/删除设备投影，平面图 JSON 保持 Home3D 原生结构
+5. **应用壳**：React Router + 登录 + 设备中心 / 场景 / 环境 / 设置页面
+6. **房间维度**：图元增加 `roomId`（上游无房间概念），属性面板可切换
+7. **离线可靠性**：移除 drei `Environment` 的 CDN HDR 依赖，避免答辩断网白屏
+8. **窄屏适配**：小窗口下隐藏属性面板、压缩侧边栏，保证画布可用
+
+### 单位约定
+- Home3D 对象坐标单位为 **厘米**；`Canvas3D` 内 `SCALE = 100` 换算为米。
+- 后端 `floorplans.data` 原样存厘米，不做二次换算。

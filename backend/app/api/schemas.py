@@ -1,0 +1,74 @@
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    id: int
+    username: str
+    display_name: str
+    role: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+class FloorplanSaveRequest(BaseModel):
+    revision: int = Field(ge=0)
+    data: dict[str, Any]
+
+
+class ObjectPatchRequest(BaseModel):
+    updates: dict[str, Any]
+
+
+class CommandRequest(BaseModel):
+    capability: str
+    value: Any
+    requestId: str | None = None
+
+
+class SceneCreateRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=64)
+    icon: str = "sparkles"
+    description: str = ""
+    priority: int = 50
+    cooldown_s: int = 0
+    actions: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class SceneToggleRequest(BaseModel):
+    enabled: bool
+
+
+class RuleToggleRequest(BaseModel):
+    enabled: bool
+
+
+class SettingUpdateRequest(BaseModel):
+    value: Any
+
+
+class NLRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+    execute: bool = True
+    confirm: bool = False
+    room: str | None = None
+
+
+class EnvOverrideRequest(BaseModel):
+    temperature: float | None = None
+    humidity: float | None = None
+    illuminance: float | None = None
+    occupancy: bool | None = None
+    outdoor_temp: float | None = None
+    month: int | None = None
