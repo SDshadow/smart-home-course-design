@@ -50,7 +50,7 @@
 - [x] H5.1 用户与角色：管理员/成员/访客权限矩阵
 - [x] H5.2 API Token / 长期访问令牌
 - [x] H5.3 登录限流、失败锁定、审计
-- [ ] H5.4 配置备份/恢复（导出 JSON、定时快照）
+- [x] H5.4 配置备份/恢复（导出 JSON、定时快照）
 - [ ] H5.5 健康检查与指标：`/api/health` 扩展、队列/WS/MQTT 指标
 
 ## H6 Assist / 语音
@@ -91,13 +91,14 @@
 - 用户与角色权限矩阵：admin/member/guest 权限数据化、写接口 `require_permission` 强制校验、登录/me 返回 permissions、访客只读 UI 与角色徽标
 - 长期 API Token：`api_tokens` 表仅存哈希、创建仅返回一次明文、列表/撤销接口、过期/最近使用时间、按创建者继承角色权限
 - 登录防护：用户名+IP 失败锁定、IP 滑动窗口限流、`429 Retry-After`、成功清零，失败/锁定/拦截写入审计
-- 66 个后端测试、17 个前端单元测试、23 个 Playwright 用例、前端 lint/build 通过
+- 配置备份/恢复：`GET /api/backup/export` 导出脱敏 JSON、`POST /api/backup/restore` 覆盖恢复、手动/定时 `config_snapshots` 快照与保留策略、设置页管理员备份面板
+- 69 个后端测试、17 个前端单元测试、24 个 Playwright 用例（新增备份用例通过）、前端 lint/build 通过
 
 下一批（按顺序）：
 
-1. H5.4 配置备份/恢复
-2. H5.5 健康检查与指标
-3. H6.1 意图注册表
+1. H5.5 健康检查与指标
+2. H6.1 意图注册表
+3. H6.2 对话 API 与多轮上下文
 
 ## 验收口径
 

@@ -133,6 +133,18 @@ export const dashboardApi = {
   saveLayout: (data) => api('/dashboard/layout', { method: 'PUT', body: { data } }),
 };
 
+export const backupApi = {
+  export: () => api('/backup/export'),
+  restore: (data) => api('/backup/restore', { method: 'POST', body: { data } }),
+  snapshots: () => api('/backup/snapshots'),
+  createSnapshot: (label = '手动快照') =>
+    api('/backup/snapshots', { method: 'POST', body: { label } }),
+  restoreSnapshot: (snapshotId) =>
+    api(`/backup/snapshots/${snapshotId}/restore`, { method: 'POST' }),
+  removeSnapshot: (snapshotId) =>
+    api(`/backup/snapshots/${snapshotId}`, { method: 'DELETE' }),
+};
+
 export const auditApi = {
   actions: () => api('/audit/actions'),
   list: ({ hours = 24, actor = '', action = '', target = '', limit = 50, offset = 0 } = {}) => {

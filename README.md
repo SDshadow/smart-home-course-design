@@ -453,6 +453,15 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 可通过 `LOGIN_MAX_ATTEMPTS`、`LOGIN_WINDOW_SECONDS`、`LOGIN_LOCKOUT_SECONDS`、`LOGIN_IP_MAX_ATTEMPTS`、`LOGIN_IP_WINDOW_SECONDS` 调整
 - 限流状态保存在进程内存中，多 worker 各自计数；审计表是持久记录。登录锁定按用户名生效，不依赖反向代理传递的客户端 IP
 
+### 4.16 配置备份与恢复
+
+- `GET /api/backup/export` 导出当前家庭的房间、户型、家具、设备、场景、自动化、设置与 Dashboard 布局；备份文件带 `version/exportedAt/home/summary/tables`
+- 备份不包含用户、密码哈希、API Token、审计日志、通知、命令与状态历史，可安全用于演示与迁移
+- `POST /api/backup/restore` 用上传的 JSON 覆盖当前配置；恢复时重新分配主键、重映射房间/家具引用，并根据设备状态重建实体
+- `GET/POST /api/backup/snapshots` 列出/创建手动快照，`POST .../{id}/restore` 恢复快照，`DELETE .../{id}` 删除快照
+- 后端定时任务默认每 24 小时生成一份 `scheduled` 自动快照，只保留最近 10 份；可用 `BACKUP_SNAPSHOT_ENABLED`、`BACKUP_SNAPSHOT_INTERVAL_S`、`BACKUP_SNAPSHOT_RETENTION` 调整
+- 设置页「配置备份与恢复」面板仅管理员可见，支持立即快照、导出 JSON、上传恢复、快照恢复与删除
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -507,6 +516,10 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | GET | `/api/audit` | 审计日志查询（仅 `admin`） |
 | GET | `/api/audit/actions` | 审计动作下拉选项（仅 `admin`） |
 | GET/PUT | `/api/dashboard/layout` | 读取/保存概览区块顺序与显隐（保存需 `edit`） |
+| GET | `/api/backup/export` | 导出当前配置 JSON（仅 `admin`） |
+| POST | `/api/backup/restore` | 从 JSON 覆盖恢复配置（仅 `admin`） |
+| GET/POST | `/api/backup/snapshots` | 列出/创建配置快照（仅 `admin`） |
+| POST/DELETE | `/api/backup/snapshots/{id}/restore`、`/api/backup/snapshots/{id}` | 恢复/删除快照（仅 `admin`） |
 | GET | `/api/devices/{id}/state-logs` | 状态日志 |
 | GET | `/api/devices/{id}/history?capability=` | 能力历史曲线 |
 | GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行（需 `control`） |
@@ -535,6 +548,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 10. 「自动化」手动运行“傍晚自动合帘”，查看 trace；等待高温规则触发，观察空调自动开启。
 11. 「环境」注入湿度 80%，等待高湿自动除湿规则触发；再手动关掉除湿机，说明接管让位。
 12. 「设置」修改夏季舒适区间 → 立即生效；注册一个“加湿器”类型 → 侧边栏自动出现，无需改前端代码。
+13. 管理员在「设置 → 配置备份与恢复」创建快照、导出 JSON，再上传恢复，观察设备/场景/自动化恢复。
 
 ---
 
@@ -560,6 +574,7 @@ cd backend
 - `tests/test_permissions.py`：admin/member/guest 权限矩阵、访客只读、成员编辑与管理员专属审计/MQTT 操作
 - `tests/test_api_tokens.py`：长期 Token 创建/列表/撤销、最近使用时间、越权隔离、角色继承与失效后 401
 - `tests/test_login_guard.py`：失败计数/锁定/自动解锁、滑动窗口、IP 限流、429 + Retry-After 与审计记录
+- `tests/test_backup.py`：配置导出脱敏、快照创建/恢复/删除、无效备份校验与快照保留策略
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 
@@ -578,6 +593,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/dashboard-layout.spec.ts`：模拟 API，验证布局读取、区块显隐/箭头排序、拖拽手柄排序与保存载荷
 - `tests/mobile-layout.spec.ts`：390×844 手机视口模拟 API，验证两列指标、单列实体卡、无横向溢出与布局面板可用
 - `tests/role-access.spec.ts`：模拟 API，验证访客只读/成员可控制/管理员审计导航与角色徽标
+- `tests/settings-backup.spec.ts`：模拟 API，验证管理员导出下载、创建/恢复/删除快照与上传 JSON 恢复
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 

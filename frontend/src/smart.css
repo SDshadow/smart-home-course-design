@@ -1137,6 +1137,35 @@ input[type='range'] {
   gap: 12px;
 }
 
+.backup-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-actions input[type='text'] {
+  min-width: 180px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-panel-solid);
+  color: var(--sh-text);
+  font-size: 0.76rem;
+}
+
+.backup-upload {
+  position: relative;
+  overflow: hidden;
+}
+
+.backup-upload input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .range-inputs {
   display: flex;
   gap: 8px;

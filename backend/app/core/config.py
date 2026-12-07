@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     history_retention_days: int = 30
     history_cleanup_interval_s: int = 21600
 
+    backup_snapshot_enabled: bool = True
+    backup_snapshot_interval_s: int = 86400
+    backup_snapshot_retention: int = 10
+
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883

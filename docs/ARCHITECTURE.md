@@ -214,3 +214,24 @@ flowchart LR
 - 实体详情页展示最小值、最大值、平均值和每 5 分钟均值曲线。
 - `GET /api/logbook`：聚合实体状态、场景执行、自动化执行三类事件，按时间倒序返回。
 - 前端 `/logbook` 支持时间范围、类型筛选和关键字搜索。
+
+## 12. 配置备份与恢复
+
+```mermaid
+flowchart LR
+    E[GET /api/backup/export] --> X[脱敏 JSON 文档]
+    X --> S[(config_snapshots)]
+    X --> F[浏览器下载 .json]
+    F --> R[POST /api/backup/restore]
+    S --> R
+    R --> C[清空当前家庭配置]
+    C --> M[重新分配主键并重映射 room/furniture 引用]
+    M --> Y[sync_all_entities 重建实体]
+```
+
+- `app/data/backup.py` 维护 `BACKUP_MODELS`：rooms、furniture_types、floorplans、furniture、devices、scenes、automation_rules、automations、app_settings、dashboard_layouts。
+- 导出只包含可迁移配置；用户、密码哈希、API Token、审计、通知、命令与状态历史不在备份中。
+- 恢复是覆盖式事务：先删除当前家庭的设备/家具/房间/场景/自动化等依赖，再按外键顺序插入；主键重新分配，`room_id` / `furniture_id` 通过映射表转换，避免跨数据库序列差异。
+- 恢复末尾调用 `sync_all_entities`，保证实体与恢复后的设备状态一致。
+- `config_snapshots` 保存 `payload/label/kind/created_at`；`snapshot_loop` 按 `BACKUP_SNAPSHOT_INTERVAL_S` 生成 `scheduled` 快照并保留 `BACKUP_SNAPSHOT_RETENTION` 份。
+- 所有备份接口仅管理员可调用，导出/恢复/快照增删都会写入审计日志。

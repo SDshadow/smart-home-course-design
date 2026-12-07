@@ -399,6 +399,20 @@ class AuditLog(Base):
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
+class ConfigSnapshot(Base):
+    """Point-in-time configuration backup used by manual and scheduled snapshots."""
+
+    __tablename__ = "config_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    label: Mapped[str] = mapped_column(String(128), default="配置快照")
+    kind: Mapped[str] = mapped_column(String(16), default="manual")  # manual | scheduled
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True
+    )
+
+
 class ApiToken(Base):
     """Long-lived bearer token. Only the SHA-256 hash is stored."""
 

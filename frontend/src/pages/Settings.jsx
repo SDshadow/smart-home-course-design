@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Save, Settings as SettingsIcon } from 'lucide-react';
+import { Download, Save, Settings as SettingsIcon, Trash2, Upload } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
-import { automationApi, catalogApi } from '../api/endpoints';
+import { automationApi, backupApi, catalogApi } from '../api/endpoints';
+import { formatTime } from '../api/client';
+import { useAuthStore } from '../store/useAuthStore';
 import { useCatalogStore } from '../store/useCatalogStore';
+import { can } from '../utils/permissions';
 
 const EMPTY_TYPE = {
   key: 'humidifier',
@@ -41,7 +44,12 @@ export default function Settings() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [typeForm, setTypeForm] = useState(EMPTY_TYPE);
+  const [snapshots, setSnapshots] = useState([]);
+  const [snapshotLabel, setSnapshotLabel] = useState('手动快照');
+  const [backupBusy, setBackupBusy] = useState(false);
   const loadCatalog = useCatalogStore((state) => state.load);
+  const user = useAuthStore((state) => state.user);
+  const isAdmin = can(user, 'admin');
 
   const load = async () => {
     try {
@@ -55,9 +63,103 @@ export default function Settings() {
     }
   };
 
+  const loadSnapshots = async () => {
+    try {
+      const data = await backupApi.snapshots();
+      setSnapshots(data.items || []);
+    } catch (err) {
+      setError(err.detail || '快照列表加载失败');
+    }
+  };
+
   useEffect(() => {
     load();
   }, []);
+
+  useEffect(() => {
+    if (isAdmin) loadSnapshots();
+  }, [isAdmin]);
+
+  const createSnapshot = async () => {
+    setBackupBusy(true);
+    try {
+      const snapshot = await backupApi.createSnapshot(snapshotLabel.trim() || '手动快照');
+      setMessage(`快照「${snapshot.label}」已创建`);
+      setError('');
+      await loadSnapshots();
+    } catch (err) {
+      setError(err.detail || '创建快照失败');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const exportBackup = async () => {
+    try {
+      const data = await backupApi.export();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `smart-home-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setMessage('配置已导出为 JSON，文件不包含用户密码、API Token 与历史日志');
+      setError('');
+    } catch (err) {
+      setError(err.detail || '导出配置失败');
+    }
+  };
+
+  const restoreFromFile = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const payload = JSON.parse(await file.text());
+      if (!window.confirm('恢复会覆盖当前房间、设备、场景、自动化和设置，确定继续？')) {
+        return;
+      }
+      const result = await backupApi.restore(payload);
+      setMessage(
+        `配置已恢复：${result.restored.devices} 台设备、${result.restored.scenes} 个场景、${result.restored.automations} 条自动化`,
+      );
+      setError('');
+      await load();
+      await loadSnapshots();
+    } catch (err) {
+      setError(err.detail || err.message || '恢复配置失败');
+    } finally {
+      event.target.value = '';
+    }
+  };
+
+  const restoreSnapshot = async (snapshot) => {
+    if (!window.confirm(`恢复快照「${snapshot.label}」会覆盖当前配置，确定继续？`)) {
+      return;
+    }
+    try {
+      const result = await backupApi.restoreSnapshot(snapshot.id);
+      setMessage(`已从快照「${snapshot.label}」恢复 ${result.restored.devices} 台设备`);
+      setError('');
+      await load();
+      await loadSnapshots();
+    } catch (err) {
+      setError(err.detail || '恢复快照失败');
+    }
+  };
+
+  const removeSnapshot = async (snapshotId) => {
+    try {
+      await backupApi.removeSnapshot(snapshotId);
+      setMessage('快照已删除');
+      setError('');
+      await loadSnapshots();
+    } catch (err) {
+      setError(err.detail || '删除快照失败');
+    }
+  };
 
   const saveComfort = async () => {
     try {
@@ -225,6 +327,90 @@ export default function Settings() {
             )}
           </section>
         </div>
+
+        {isAdmin && (
+          <section className="panel" data-testid="backup-panel">
+            <h3>配置备份与恢复</h3>
+            <p className="hint">
+              导出房间、户型、设备、场景、自动化和设置；不包含用户密码、API Token、审计与历史日志。
+              自动快照由后端定时任务生成，默认保留最近 10 份。
+            </p>
+            <div className="backup-actions">
+              <input
+                type="text"
+                value={snapshotLabel}
+                onChange={(event) => setSnapshotLabel(event.target.value)}
+                aria-label="快照名称"
+                data-testid="snapshot-label"
+              />
+              <button
+                className="btn-primary"
+                onClick={createSnapshot}
+                disabled={backupBusy}
+                data-testid="create-snapshot"
+              >
+                <Save size={14} /> 立即快照
+              </button>
+              <button className="btn-ghost" onClick={exportBackup} data-testid="export-backup">
+                <Download size={14} /> 导出 JSON
+              </button>
+              <label className="btn-ghost backup-upload">
+                <Upload size={14} /> 导入并恢复
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={restoreFromFile}
+                  data-testid="restore-file"
+                />
+              </label>
+            </div>
+
+            {snapshots.length === 0 && <div className="muted">暂无配置快照</div>}
+            {snapshots.length > 0 && (
+              <div className="rule-list">
+                {snapshots.map((snapshot) => (
+                  <div
+                    className="rule-row"
+                    key={snapshot.id}
+                    data-testid={`snapshot-${snapshot.id}`}
+                  >
+                    <div>
+                      <strong>{snapshot.label}</strong>
+                      <span>
+                        {snapshot.kind === 'scheduled' ? '自动快照' : '手动快照'} ·{' '}
+                        {new Date(snapshot.createdAt).toLocaleString('zh-CN')} ·{' '}
+                        {snapshot.summary?.devices ?? 0} 台设备
+                      </span>
+                    </div>
+                    <div className="heading-actions">
+                      <button
+                        className="btn-ghost"
+                        onClick={() => restoreSnapshot(snapshot)}
+                        data-testid={`restore-snapshot-${snapshot.id}`}
+                      >
+                        恢复
+                      </button>
+                      <button
+                        className="btn-icon"
+                        title="删除快照"
+                        onClick={() => removeSnapshot(snapshot.id)}
+                        data-testid={`delete-snapshot-${snapshot.id}`}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {snapshots[0]?.createdAt && (
+              <p className="hint">
+                最近快照：{formatTime(snapshots[0].createdAt)} · 保留策略由
+                BACKUP_SNAPSHOT_RETENTION 控制
+              </p>
+            )}
+          </section>
+        )}
 
         <section className="panel">
           <h3>注册新的设备类型（扩展性演示）</h3>

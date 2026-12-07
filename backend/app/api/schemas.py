@@ -109,3 +109,11 @@ class AutomationUpdateRequest(BaseModel):
 
 class DashboardLayoutRequest(BaseModel):
     data: dict[str, Any] = Field(default_factory=dict)
+
+
+class BackupRestoreRequest(BaseModel):
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+class BackupSnapshotCreateRequest(BaseModel):
+    label: str = Field(default="手动快照", min_length=1, max_length=128)
