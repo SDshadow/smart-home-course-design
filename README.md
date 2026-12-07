@@ -25,7 +25,7 @@
 ### 选做（E1 / E3）
 
 - **E1 环境感知与自适应**：模拟温度、湿度、光照、人体存在；高湿自动除湿、光线不足且有人自动开灯、无人自动关灯；规则带优先级、冷却时间；用户手动操作后自动策略进入 **接管 TTL**（默认 30 分钟）让位。
-- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关操作需要二次确认。
+- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关操作需要二次确认。
 
 ---
 
@@ -470,6 +470,13 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - `queues` 暴露自动化待触发队列、MQTT 待处理触发器与 WebSocket 连接数，便于容器探针和排障
 - 数据库检查失败、已启用但未连接的 MQTT、或自动化引擎最近一次 tick 失败时返回 `degraded` 并列出原因；HTTP 仍为 `200`，探针可读取 JSON 决定告警策略
 
+### 4.18 Assist 意图注册表
+
+- `backend/app/strategy/intents.py` 维护稳定的 HA 风格意图：`HassTurnOn`、`HassTurnOff`、`HassToggle`、`HassSetTemperature`、`HassSetBrightness`、`HassSetColorTemperature`、`HassSetHumidity`、`HassSetFanSpeed`、`HassSetVolume`、`HassSetPosition`、`HassGetState`
+- `GET /api/nl/intents` 返回意图名称、说明、服务、支持领域、`valueKey` 与 `dangerous` 标记，供前端/外部客户端发现能力
+- `parse_intent()` 与 LLM 解析结果都会附带 `hassIntent`：包含 `name/service/domain/serviceData/slots`；例如“把客厅空调调到26度”返回 `HassSetTemperature` 与 `{"temperature": 26}`
+- 所有设备/全部关闭等需要确认的指令会把 `hassIntent.dangerous` 置为 `true`，为后续 H6.5 危险操作确认提供统一入口
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -536,7 +543,8 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | POST | `/api/env/simulate` | 注入环境（需 `edit`，演示 E1） |
 | GET/PUT | `/api/automations` | 自动规则与开关（切换需 `edit`） |
 | GET/PUT | `/api/settings` | 温控/环境配置，热更新（修改需 `edit`） |
-| POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行（执行需 `control`） |
+| GET | `/api/nl/intents` | HA 风格意图注册表（名称/服务/领域/valueKey） |
+| POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行（执行需 `control`，解析结果附 `hassIntent`） |
 | WS | `/ws/state?token=` | 设备状态、环境、场景进度推送 |
 
 完整 Schema 见 `http://localhost:8000/docs`。
@@ -585,6 +593,7 @@ cd backend
 - `tests/test_login_guard.py`：失败计数/锁定/自动解锁、滑动窗口、IP 限流、429 + Retry-After 与审计记录
 - `tests/test_backup.py`：配置导出脱敏、快照创建/恢复/删除、无效备份校验与快照保留策略
 - `tests/test_health.py`：`/api/health` 数据库/WS/MQTT/自动化指标、队列计数与 degraded 原因汇总
+- `tests/test_intents.py`：意图注册表接口、HA 服务映射、关键词解析 `hassIntent` 注记与 serviceData
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 

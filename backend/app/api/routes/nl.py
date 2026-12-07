@@ -15,8 +15,14 @@ from app.data.repositories import (
     RoomRepository,
 )
 from app.strategy import nl
+from app.strategy.intents import list_intents
 
 router = APIRouter(prefix="/nl", tags=["natural-language"])
+
+
+@router.get("/intents")
+async def intents() -> dict[str, Any]:
+    return {"intents": list_intents()}
 
 
 @router.post("/parse")

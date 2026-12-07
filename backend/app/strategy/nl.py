@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from app.core.config import settings
+from app.strategy.intents import resolve_intent
 
 ROOM_ALIASES = {
     "客厅": ["客厅", "起居室", "客堂"],
@@ -132,6 +133,9 @@ def parse_intent(text: str, room_hint: str | None = None) -> dict[str, Any]:
     type_text = type_key or "全部设备"
     explanation = f"解析结果：{room_text} / {type_text} / {label} → {value}"
 
+    hass_intent = resolve_intent(capability, value, type_key, room)
+    hass_intent["dangerous"] = bool(needs_confirmation)
+
     return {
         "intent": {
             "room": room,
@@ -139,6 +143,7 @@ def parse_intent(text: str, room_hint: str | None = None) -> dict[str, Any]:
             "capability": capability,
             "value": value,
         },
+        "hassIntent": hass_intent,
         "confidence": confidence,
         "needsConfirmation": needs_confirmation,
         "explanation": explanation,
@@ -171,15 +176,23 @@ async def _llm_parse(text: str) -> dict[str, Any] | None:
             response.raise_for_status()
             content = response.json()["choices"][0]["message"]["content"]
             data = json.loads(content)
+            room = data.get("room")
+            type_key = data.get("type")
+            capability = data.get("capability", "power")
+            value = data.get("value")
+            needs_confirmation = type_key is None and value is False
+            hass_intent = resolve_intent(capability, value, type_key, room)
+            hass_intent["dangerous"] = bool(needs_confirmation)
             return {
                 "intent": {
-                    "room": data.get("room"),
-                    "type": data.get("type"),
-                    "capability": data.get("capability", "power"),
-                    "value": data.get("value"),
+                    "room": room,
+                    "type": type_key,
+                    "capability": capability,
+                    "value": value,
                 },
+                "hassIntent": hass_intent,
                 "confidence": 0.95,
-                "needsConfirmation": data.get("type") is None and data.get("value") is False,
+                "needsConfirmation": needs_confirmation,
                 "explanation": "由大模型解析",
                 "source": "llm",
             }

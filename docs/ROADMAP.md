@@ -55,7 +55,7 @@
 
 ## H6 Assist / 语音
 
-- [ ] H6.1 意图注册表：`HassTurnOn`、`HassTurnOff`、`HassSetTemperature` 等
+- [x] H6.1 意图注册表：`HassTurnOn`、`HassTurnOff`、`HassSetTemperature` 等
 - [ ] H6.2 对话 API 与多轮上下文
 - [ ] H6.3 实体别名与房间/设备消歧
 - [ ] H6.4 语音前端（浏览器 Web Speech / 可选 Whisper）
@@ -93,13 +93,14 @@
 - 登录防护：用户名+IP 失败锁定、IP 滑动窗口限流、`429 Retry-After`、成功清零，失败/锁定/拦截写入审计
 - 配置备份/恢复：`GET /api/backup/export` 导出脱敏 JSON、`POST /api/backup/restore` 覆盖恢复、手动/定时 `config_snapshots` 快照与保留策略、设置页管理员备份面板
 - 健康检查与指标：`/api/health` 返回数据库延迟、WS 客户端、MQTT 发布/重连、自动化运行/待触发队列与 degraded 原因
-- 71 个后端测试、17 个前端单元测试、24 个 Playwright 用例（新增备份用例通过）、前端 lint/build 通过
+- Assist 意图注册表：`HassTurnOn/HassTurnOff/HassSetTemperature` 等 11 个意图、`/api/nl/intents` 发现接口、解析结果 `hassIntent` 注记
+- 74 个后端测试、17 个前端单元测试、24 个 Playwright 用例（新增备份用例通过）、前端 lint/build 通过
 
 下一批（按顺序）：
 
-1. H6.1 意图注册表
-2. H6.2 对话 API 与多轮上下文
-3. H6.3 实体别名与房间/设备消歧
+1. H6.2 对话 API 与多轮上下文
+2. H6.3 实体别名与房间/设备消歧
+3. H6.4 语音前端
 
 ## 验收口径
 

@@ -124,6 +124,10 @@ LLM（可选，OpenAI 兼容） → 结构化校验 → 白名单 → 危险操�
 
 解析结果统一为 `{room, type, capability, value}`，执行前按房间/类型查设备；`所有/全部` 指令返回 `requiresConfirmation`，前端二次确认后再执行。
 
+- `app/strategy/intents.py` 是 Assist 意图注册表：`HassTurnOn` / `HassTurnOff` / `HassSetTemperature` / `HassSetBrightness` / `HassSetHumidity` / `HassSetVolume` / `HassSetPosition` 等，定义 HA 服务、支持领域与 `valueKey`。
+- `resolve_intent(capability, value, type, room)` 把现有四元组映射为 `hassIntent`，包含 `name/service/domain/serviceData/slots`；关键词与 LLM 两条解析路径都会注记。
+- `GET /api/nl/intents` 返回注册表，供前端或外部客户端发现能力；`dangerous` 标记为后续危险操作确认（H6.5）预留统一入口。
+
 ## 7. 事务边界
 
 - `FloorplanService.save`：校验 → 同步投影 → 更新 revision → 审计 → commit。
