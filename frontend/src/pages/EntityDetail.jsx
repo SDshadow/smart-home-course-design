@@ -19,6 +19,8 @@ export default function EntityDetail() {
   const entityId = decodeURIComponent(rawId || '');
   const [entity, setEntity] = useState(null);
   const [history, setHistory] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [range, setRange] = useState(24);
   const [mqtt, setMqtt] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,13 +28,15 @@ export default function EntityDetail() {
 
   const load = async () => {
     try {
-      const [detail, rows, status] = await Promise.all([
+      const [detail, rows, statistics, status] = await Promise.all([
         entityApi.get(entityId),
         entityApi.history(entityId, 200),
+        entityApi.statistics(entityId, range, 5),
         entityApi.mqttStatus(),
       ]);
       setEntity(detail);
       setHistory(rows);
+      setStats(statistics);
       setMqtt(status);
       setError('');
     } catch (err) {
@@ -44,7 +48,7 @@ export default function EntityDetail() {
     load();
     const timer = window.setInterval(load, 12000);
     return () => window.clearInterval(timer);
-  }, [entityId]);
+  }, [entityId, range]);
 
   const send = async (service, data = {}) => {
     setBusy(true);
@@ -52,8 +56,7 @@ export default function EntityDetail() {
     try {
       const result = await entityApi.command(entityId, service, data);
       setEntity(result.entity);
-      const rows = await entityApi.history(entityId, 200);
-      setHistory(rows);
+      await load();
     } catch (err) {
       setError(err.detail || '服务调用失败');
     } finally {
@@ -217,6 +220,54 @@ export default function EntityDetail() {
               ))}
               {history.length === 0 && <div className="muted">暂无历史记录</div>}
             </div>
+          )}
+        </section>
+
+        <section className="panel">
+          <div className="panel-heading-inline">
+            <h3>统计</h3>
+            <select value={range} onChange={(event) => setRange(Number(event.target.value))}>
+              <option value={1}>最近 1 小时</option>
+              <option value={6}>最近 6 小时</option>
+              <option value={24}>最近 24 小时</option>
+              <option value={168}>最近 7 天</option>
+            </select>
+          </div>
+          {stats?.numeric ? (
+            <>
+              <div className="stat-row">
+                <div className="stat-card">
+                  <div>
+                    <strong>{stats.stats.min}{stats.unit || ''}</strong>
+                    <span>最小值</span>
+                  </div>
+                </div>
+                <div className="stat-card">
+                  <div>
+                    <strong>{stats.stats.max}{stats.unit || ''}</strong>
+                    <span>最大值</span>
+                  </div>
+                </div>
+                <div className="stat-card">
+                  <div>
+                    <strong>{stats.stats.mean}{stats.unit || ''}</strong>
+                    <span>平均值</span>
+                  </div>
+                </div>
+              </div>
+              <div className="chart-block">
+                <span>每 {stats.bucketMinutes} 分钟平均值</span>
+                <Sparkline
+                  points={stats.points.map((point) => point.mean)}
+                  unit={stats.unit || ''}
+                  color="#38bdf8"
+                  width={560}
+                  height={90}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="muted">该实体不是数值型，暂无统计聚合。</div>
           )}
         </section>
       </main>

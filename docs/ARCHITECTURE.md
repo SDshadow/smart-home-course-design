@@ -189,3 +189,10 @@ flowchart LR
 - 执行动作时调用 `EntityService`，逐动作写入 trace；失败标记 `partial`
 - `mode=single` 时同一自动化不会并发执行
 - `/api/automation/status` 暴露 lastTick、pending、running，便于排障
+
+## 11. 统计与 Logbook
+
+- `GET /api/entities/{id}/statistics`：从 `entity_state_logs` 读取数值状态，按 1–60 分钟分桶，返回 min/max/mean/last/count。
+- 实体详情页展示最小值、最大值、平均值和每 5 分钟均值曲线。
+- `GET /api/logbook`：聚合实体状态、场景执行、自动化执行三类事件，按时间倒序返回。
+- 前端 `/logbook` 支持时间范围、类型筛选和关键字搜索。

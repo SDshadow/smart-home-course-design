@@ -90,6 +90,10 @@ export const entityApi = {
     }),
   history: (entityId, limit = 200) =>
     api(`/entities/${encodeURIComponent(entityId)}/history?limit=${limit}`),
+  statistics: (entityId, hours = 24, bucketMinutes = 5) =>
+    api(
+      `/entities/${encodeURIComponent(entityId)}/statistics?hours=${hours}&bucket_minutes=${bucketMinutes}`,
+    ),
   mqttStatus: () => api('/integrations/mqtt/status'),
 };
 
@@ -102,6 +106,10 @@ export const automationV2Api = {
   run: (automationId) => api(`/automation/${automationId}/run`, { method: 'POST' }),
   runs: (automationId) => api(`/automation/${automationId}/runs`),
   runDetail: (runId) => api(`/automation/runs/${runId}`),
+};
+
+export const logbookApi = {
+  list: (hours = 24, limit = 200) => api(`/logbook?hours=${hours}&limit=${limit}`),
 };
 
 export const nlApi = {

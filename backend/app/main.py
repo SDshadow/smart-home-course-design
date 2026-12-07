@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, automation, automation_v2, catalog, devices, entities, env, floorplan, furniture, integrations, nl, scenes, ws
+from app.api.routes import auth, automation, automation_v2, catalog, devices, entities, env, floorplan, furniture, integrations, logbook, nl, scenes, ws
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.core.ws import manager
@@ -77,6 +77,7 @@ app.include_router(furniture.router, prefix=settings.api_prefix)
 app.include_router(devices.router, prefix=settings.api_prefix)
 app.include_router(entities.router, prefix=settings.api_prefix)
 app.include_router(integrations.router, prefix=settings.api_prefix)
+app.include_router(logbook.router, prefix=settings.api_prefix)
 app.include_router(scenes.router, prefix=settings.api_prefix)
 app.include_router(env.router, prefix=settings.api_prefix)
 app.include_router(automation.router, prefix=settings.api_prefix)

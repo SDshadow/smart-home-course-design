@@ -52,6 +52,18 @@ def test_health_login_and_core_reads():
         assert history.status_code == 200
         assert len(history.json()) >= 1
 
+        sensor = next(
+            item for item in entities.json()["items"] if item["entityId"] == "sensor.ac_1_current_temp"
+        )
+        stats = client.get(f"/api/entities/{sensor['entityId']}/statistics", headers=headers)
+        assert stats.status_code == 200
+        assert stats.json()["numeric"] is True
+        assert stats.json()["stats"]["count"] >= 1
+
+        logbook = client.get("/api/logbook", headers=headers)
+        assert logbook.status_code == 200
+        assert len(logbook.json()) >= 1
+
         automations = client.get("/api/automation", headers=headers)
         assert automations.status_code == 200
         assert len(automations.json()) >= 2

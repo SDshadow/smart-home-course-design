@@ -9,7 +9,7 @@ from app.api.serializers import iso, serialize_entity
 from app.control.entities import EntityService
 from app.data.db import get_session
 from app.data.models import Home, User
-from app.data.repositories import DeviceRepository, FurnitureTypeRepository, RoomRepository
+from app.data.repositories import DeviceRepository, EntityRepository, FurnitureTypeRepository, RoomRepository
 
 router = APIRouter(prefix="/entities", tags=["entities"])
 
@@ -75,6 +75,74 @@ async def entity_history(
         }
         for row in reversed(rows)
     ]
+
+
+@router.get("/{entity_id}/statistics")
+async def entity_statistics(
+    entity_id: str,
+    hours: int = Query(default=24, ge=1, le=168),
+    bucket_minutes: int = Query(default=5, ge=1, le=60),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    from datetime import datetime, timedelta, timezone
+
+    entity = await EntityService(session).get(entity_id)
+    since = datetime.now(timezone.utc) - timedelta(hours=hours)
+    rows = await EntityRepository(session).history_since(entity_id, since)
+    numeric: list[tuple[datetime, float]] = []
+    for row in rows:
+        try:
+            numeric.append((row.ts, float(row.state)))
+        except (TypeError, ValueError):
+            continue
+
+    if not numeric:
+        return {
+            "entityId": entity_id,
+            "unit": entity.unit,
+            "numeric": False,
+            "bucketMinutes": bucket_minutes,
+            "stats": None,
+            "points": [],
+        }
+
+    values = [value for _, value in numeric]
+    buckets: dict[int, list[float]] = {}
+    for ts, value in numeric:
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        stamp = int(ts.timestamp())
+        key = stamp - (stamp % (bucket_minutes * 60))
+        buckets.setdefault(key, []).append(value)
+
+    points = []
+    for key in sorted(buckets):
+        bucket = buckets[key]
+        points.append(
+            {
+                "ts": datetime.fromtimestamp(key, tz=timezone.utc).isoformat(),
+                "min": round(min(bucket), 2),
+                "max": round(max(bucket), 2),
+                "mean": round(sum(bucket) / len(bucket), 2),
+                "last": round(bucket[-1], 2),
+                "count": len(bucket),
+            }
+        )
+
+    return {
+        "entityId": entity_id,
+        "unit": entity.unit,
+        "numeric": True,
+        "bucketMinutes": bucket_minutes,
+        "stats": {
+            "min": round(min(values), 2),
+            "max": round(max(values), 2),
+            "mean": round(sum(values) / len(values), 2),
+            "last": round(values[-1], 2),
+            "count": len(values),
+        },
+        "points": points,
+    }
 
 
 @router.post("/{entity_id}/commands")

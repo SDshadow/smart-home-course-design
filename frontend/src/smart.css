@@ -1692,6 +1692,118 @@ input[type='range'] {
   font-weight: 600;
 }
 
+.panel-heading-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-heading-inline select {
+  background: var(--sh-panel-solid);
+  border: 1px solid var(--sh-border);
+  border-radius: 9px;
+  padding: 7px 9px;
+  color: var(--sh-text);
+  font-size: 0.72rem;
+  outline: none;
+}
+
+.logbook-day {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.logbook-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--sh-border);
+}
+
+.logbook-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 56px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--sh-panel);
+}
+
+.logbook-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.logbook-item.scene .logbook-icon {
+  color: #67e8f9;
+  background: rgba(34, 211, 238, 0.12);
+}
+
+.logbook-item.automation .logbook-icon {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.logbook-main {
+  min-width: 0;
+}
+
+.logbook-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.logbook-head strong {
+  font-size: 0.8rem;
+}
+
+.logbook-time {
+  font-size: 0.64rem;
+  color: var(--sh-muted);
+  white-space: nowrap;
+}
+
+.logbook-message {
+  margin-top: 3px;
+  font-size: 0.68rem;
+  color: var(--sh-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.logbook-message code {
+  color: #a5b4fc;
+  font-size: 0.62rem;
+}
+
+.logbook-type {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-align: right;
+  color: #c4b5fd;
+}
+
+.logbook-type.scene {
+  color: #67e8f9;
+}
+
+.logbook-type.automation {
+  color: #fbbf24;
+}
+
 @media (max-width: 900px) {
   .automation-form {
     grid-template-columns: 1fr;

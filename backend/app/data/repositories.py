@@ -333,6 +333,31 @@ class EntityRepository:
             )
         )
 
+    async def history_since(
+        self, entity_id: str, since: datetime, limit: int = 5000
+    ) -> list[EntityStateLog]:
+        return list(
+            await self.session.scalars(
+                select(EntityStateLog)
+                .where(EntityStateLog.entity_id == entity_id, EntityStateLog.ts >= since)
+                .order_by(EntityStateLog.ts.asc())
+                .limit(limit)
+            )
+        )
+
+    async def recent_logs_since(
+        self, home_id: int, since: datetime, limit: int = 200
+    ) -> list[tuple[EntityStateLog, Entity, Device]]:
+        rows = await self.session.execute(
+            select(EntityStateLog, Entity, Device)
+            .join(Entity, EntityStateLog.entity_pk == Entity.id)
+            .join(Device, Entity.device_id == Device.id)
+            .where(Device.home_id == home_id, EntityStateLog.ts >= since)
+            .order_by(EntityStateLog.ts.desc())
+            .limit(limit)
+        )
+        return [(log, entity, device) for log, entity, device in rows]
+
 
 class CommandRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -396,6 +421,16 @@ class SceneRepository:
 
     async def get_run(self, run_id: int) -> SceneRun | None:
         return await self.session.get(SceneRun, run_id)
+
+    async def recent_runs_since(self, home_id: int, since: datetime, limit: int = 100) -> list[tuple[SceneRun, Scene]]:
+        rows = await self.session.execute(
+            select(SceneRun, Scene)
+            .join(Scene, SceneRun.scene_id == Scene.id)
+            .where(Scene.home_id == home_id, SceneRun.started_at >= since)
+            .order_by(SceneRun.started_at.desc())
+            .limit(limit)
+        )
+        return [(run, scene) for run, scene in rows]
 
 
 class EnvRepository:
@@ -520,6 +555,18 @@ class AutomationRepository:
                 .limit(limit)
             )
         )
+
+    async def recent_runs_since(
+        self, home_id: int, since: datetime, limit: int = 100
+    ) -> list[tuple[AutomationRun, Automation]]:
+        rows = await self.session.execute(
+            select(AutomationRun, Automation)
+            .join(Automation, AutomationRun.automation_id == Automation.id)
+            .where(Automation.home_id == home_id, AutomationRun.started_at >= since)
+            .order_by(AutomationRun.started_at.desc())
+            .limit(limit)
+        )
+        return [(run, automation) for run, automation in rows]
 
 
 class AuditRepository:

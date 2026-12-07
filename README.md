@@ -294,6 +294,8 @@ homeassistant/<domain>/smart_home/<entity_id>/config
 | GET | `/api/entities/{entity_id}` | 实体详情、属性、MQTT 主题 |
 | POST | `/api/entities/{entity_id}/commands` | HA 风格服务调用（`service` + `data`） |
 | GET | `/api/entities/{entity_id}/history` | 实体状态历史 |
+| GET | `/api/entities/{entity_id}/statistics` | 数值实体统计（min/max/mean/分桶） |
+| GET | `/api/logbook` | 实体/场景/自动化统一时间线 |
 | GET | `/api/integrations/mqtt/status` | MQTT 连接状态 |
 | GET/POST | `/api/automation` | 自动化列表、新建 |
 | PUT/DELETE | `/api/automation/{id}` | 修改、删除自动化 |
@@ -322,11 +324,12 @@ homeassistant/<domain>/smart_home/<entity_id>/config
 3. 「设备中心」：开关灯、调亮度/目标温度，观察状态与最近上报时间变化；点击「查看历史曲线」。
 4. 自然语言输入“把客厅空调调到26度”，展示解析结果与执行。
 5. 「场景」执行“回家模式”，展示逐步骤进度与温控依据；再演示“观影模式”“晨起模式”。
-6. 「实体」查看 `climate.ac_1`、`sensor.ac_1_current_temp` 等实体，进入详情页切换灯/调温度，观察属性、历史与 MQTT 主题。
-7. 用 `mosquitto_pub` 向 `smarthome/light.light_1/set` 发布命令，页面与 MQTT 状态同步变化。
-8. 「自动化」手动运行“傍晚自动合帘”，查看 trace；等待高温规则触发，观察空调自动开启。
-9. 「环境」注入湿度 80%，等待高湿自动除湿规则触发；再手动关掉除湿机，说明接管让位。
-10. 「设置」修改夏季舒适区间 → 立即生效；注册一个“加湿器”类型 → 侧边栏自动出现，无需改前端代码。
+6. 「实体」查看 `climate.ac_1`、`sensor.ac_1_current_temp` 等实体，进入详情页切换灯/调温度，观察属性、历史、统计与 MQTT 主题。
+7. 「日志」查看实体状态、场景和自动化的统一时间线。
+8. 用 `mosquitto_pub` 向 `smarthome/light.light_1/set` 发布命令，页面与 MQTT 状态同步变化。
+9. 「自动化」手动运行“傍晚自动合帘”，查看 trace；等待高温规则触发，观察空调自动开启。
+10. 「环境」注入湿度 80%，等待高湿自动除湿规则触发；再手动关掉除湿机，说明接管让位。
+11. 「设置」修改夏季舒适区间 → 立即生效；注册一个“加湿器”类型 → 侧边栏自动出现，无需改前端代码。
 
 ---
 

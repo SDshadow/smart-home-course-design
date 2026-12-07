@@ -6,6 +6,7 @@ import {
   Clapperboard,
   LayoutDashboard,
   LogOut,
+  ScrollText,
   Settings,
   SlidersHorizontal,
   Thermometer,
@@ -22,6 +23,7 @@ const links = [
   { to: '/entities', label: '实体', icon: Boxes },
   { to: '/scenes', label: '场景', icon: Clapperboard },
   { to: '/automations', label: '自动化', icon: Bolt },
+  { to: '/logbook', label: '日志', icon: ScrollText },
   { to: '/environment', label: '环境', icon: Thermometer },
   { to: '/settings', label: '设置', icon: Settings },
 ];

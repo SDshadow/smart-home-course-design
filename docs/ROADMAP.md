@@ -29,8 +29,8 @@
 
 ## H3 可观测性 / 历史
 
-- [ ] H3.1 实体统计 API：min/max/mean/last、5 分钟/小时/天分桶
-- [ ] H3.2 Logbook：按时间聚合实体/设备/场景/自动化事件
+- [x] H3.1 实体统计 API：min/max/mean/last、5 分钟/小时/天分桶
+- [x] H3.2 Logbook：按时间聚合实体/设备/场景/自动化事件
 - [ ] H3.3 历史保留策略：降采样、清理任务、长期统计表
 - [ ] H3.4 通知中心：站内通知、Webhook、邮件/企业微信（可选）
 - [ ] H3.5 审计日志查询页
@@ -67,15 +67,17 @@
 - 实体详情页、设备实体标签、实体历史
 - Mosquitto + 自定义 MQTT 主题 + HA Discovery（22 个 discovery 主题）
 - 自动化引擎 v1：trigger/condition/action + trace + 手动运行
+- 实体统计 API + 详情页统计卡片
+- Logbook 统一时间线
 - 30 个后端测试、前端 lint/build 通过
 
 下一批（按顺序）：
 
-1. H3.1 实体统计 API + 详情页统计卡片
-2. H3.2 Logbook API + 页面
-3. H1.3 MQTT 认证/TLS
-4. H2.7 高级动作（choose/repeat/scene/notification）
-5. H4.1/H4.2 Dashboard 卡片
+1. H1.3 MQTT 认证/TLS
+2. H2.7 高级动作（choose/repeat/scene/notification）
+3. H3.3 历史保留与降采样
+4. H4.1/H4.2 Dashboard 卡片
+5. H1.4 外部 MQTT 发现导入
 
 ## 验收口径
 
