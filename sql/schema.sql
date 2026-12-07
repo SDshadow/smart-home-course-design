@@ -7,6 +7,28 @@ CREATE TABLE app_settings (
 	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
 	PRIMARY KEY (key)
 );
+CREATE TABLE conversations (
+	id SERIAL NOT NULL, 
+	home_id INTEGER NOT NULL, 
+	user_id INTEGER, 
+	title VARCHAR(128) NOT NULL, 
+	context JSONB NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(home_id) REFERENCES homes (id) ON DELETE CASCADE, 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE TABLE conversation_messages (
+	id SERIAL NOT NULL, 
+	conversation_id INTEGER NOT NULL, 
+	role VARCHAR(16) NOT NULL, 
+	text TEXT NOT NULL, 
+	payload JSONB NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(conversation_id) REFERENCES conversations (id) ON DELETE CASCADE
+);
 CREATE TABLE config_snapshots (
 	id SERIAL NOT NULL, 
 	label VARCHAR(128) NOT NULL, 
@@ -271,6 +293,10 @@ CREATE TABLE entity_state_logs (
 	FOREIGN KEY(entity_pk) REFERENCES entities (id) ON DELETE CASCADE
 );
 
+CREATE INDEX ix_conversations_home_id ON conversations (home_id);
+CREATE INDEX ix_conversations_user_id ON conversations (user_id);
+CREATE INDEX ix_conversation_messages_conversation_id ON conversation_messages (conversation_id);
+CREATE INDEX ix_conversation_messages_created_at ON conversation_messages (created_at);
 CREATE INDEX ix_config_snapshots_created_at ON config_snapshots (created_at);
 CREATE INDEX ix_audit_logs_action ON audit_logs (action);
 CREATE INDEX ix_audit_logs_ts ON audit_logs (ts);

@@ -25,7 +25,7 @@
 ### 选做（E1 / E3）
 
 - **E1 环境感知与自适应**：模拟温度、湿度、光照、人体存在；高湿自动除湿、光线不足且有人自动开灯、无人自动关灯；规则带优先级、冷却时间；用户手动操作后自动策略进入 **接管 TTL**（默认 30 分钟）让位。
-- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关操作需要二次确认。
+- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关操作需要二次确认；`/api/assist` 对话接口支持多轮上下文复用。
 
 ---
 
@@ -477,6 +477,14 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - `parse_intent()` 与 LLM 解析结果都会附带 `hassIntent`：包含 `name/service/domain/serviceData/slots`；例如“把客厅空调调到26度”返回 `HassSetTemperature` 与 `{"temperature": 26}`
 - 所有设备/全部关闭等需要确认的指令会把 `hassIntent.dangerous` 置为 `true`，为后续 H6.5 危险操作确认提供统一入口
 
+### 4.19 Assist 对话 API 与多轮上下文
+
+- `POST /api/assist/conversations` 创建对话，`GET /api/assist/conversations` 列出当前用户对话，`GET /api/assist/conversations/{id}` 返回消息历史
+- `POST /api/assist/conversations/{id}/messages` 追加一条用户消息，返回助手回复、解析结果、`hassIntent` 与更新后的上下文；消息持久化在 `conversations` / `conversation_messages`
+- 多轮上下文记住最近一次明确的房间与设备类型：先“把客厅空调调到26度”，再说“调到24度”会自动复用 `客厅 / ac`，并返回 `usedContext`、`followUp`
+- “所有/全部”指令不会继承房间上下文，仍按全局目标解析并返回 `needsConfirmation`，避免把“关闭所有灯”误缩窄到上一个房间
+- 对话按家庭与用户隔离，其他用户访问返回 `404`；空白消息返回 `422`
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -545,6 +553,9 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | GET/PUT | `/api/settings` | 温控/环境配置，热更新（修改需 `edit`） |
 | GET | `/api/nl/intents` | HA 风格意图注册表（名称/服务/领域/valueKey） |
 | POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行（执行需 `control`，解析结果附 `hassIntent`） |
+| GET/POST | `/api/assist/conversations` | 列出/创建 Assist 对话 |
+| GET | `/api/assist/conversations/{id}` | 对话详情与消息历史 |
+| POST | `/api/assist/conversations/{id}/messages` | 追加消息并使用多轮上下文解析 |
 | WS | `/ws/state?token=` | 设备状态、环境、场景进度推送 |
 
 完整 Schema 见 `http://localhost:8000/docs`。
@@ -594,6 +605,7 @@ cd backend
 - `tests/test_backup.py`：配置导出脱敏、快照创建/恢复/删除、无效备份校验与快照保留策略
 - `tests/test_health.py`：`/api/health` 数据库/WS/MQTT/自动化指标、队列计数与 degraded 原因汇总
 - `tests/test_intents.py`：意图注册表接口、HA 服务映射、关键词解析 `hassIntent` 注记与 serviceData
+- `tests/test_assist.py`：对话创建/列表/消息历史、多轮房间/设备上下文复用、全局指令不继承上下文与用户隔离
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 

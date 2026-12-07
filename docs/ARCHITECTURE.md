@@ -127,6 +127,9 @@ LLM（可选，OpenAI 兼容） → 结构化校验 → 白名单 → 危险操�
 - `app/strategy/intents.py` 是 Assist 意图注册表：`HassTurnOn` / `HassTurnOff` / `HassSetTemperature` / `HassSetBrightness` / `HassSetHumidity` / `HassSetVolume` / `HassSetPosition` 等，定义 HA 服务、支持领域与 `valueKey`。
 - `resolve_intent(capability, value, type, room)` 把现有四元组映射为 `hassIntent`，包含 `name/service/domain/serviceData/slots`；关键词与 LLM 两条解析路径都会注记。
 - `GET /api/nl/intents` 返回注册表，供前端或外部客户端发现能力；`dangerous` 标记为后续危险操作确认（H6.5）预留统一入口。
+- `app/strategy/dialogue.py` 提供 Assist 对话：`conversations.context` 保存最近的 `room/type/capability/value/intent`，`conversation_messages` 保存 user/assistant 消息与解析 payload。
+- 上下文合并只补全缺失的 `room/type`；文本包含“所有/全部”时跳过继承，保持多设备确认语义。
+- `POST /api/assist/conversations/{id}/messages` 返回 `reply/parsed/usedContext/followUp/context`，对话按 `home_id + user_id` 隔离；消息记录复用现有 `iso` 序列化风格。
 
 ## 7. 事务边界
 

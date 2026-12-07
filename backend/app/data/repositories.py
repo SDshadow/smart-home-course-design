@@ -14,6 +14,8 @@ from app.data.models import (
     AutomationRule,
     AutomationRun,
     Command,
+    Conversation,
+    ConversationMessage,
     DashboardLayout,
     Device,
     DeviceOverride,
@@ -741,6 +743,64 @@ class AuditRepository:
             select(AuditLog.action).distinct().order_by(AuditLog.action)
         )
         return [str(item) for item in rows if item]
+
+
+class ConversationRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create(
+        self, *, home_id: int, user_id: int | None, title: str
+    ) -> Conversation:
+        conversation = Conversation(home_id=home_id, user_id=user_id, title=title, context={})
+        self.session.add(conversation)
+        await self.session.flush()
+        return conversation
+
+    async def list_by_home_user(
+        self, home_id: int, user_id: int | None, limit: int = 50
+    ) -> list[Conversation]:
+        return list(
+            await self.session.scalars(
+                select(Conversation)
+                .where(Conversation.home_id == home_id, Conversation.user_id == user_id)
+                .order_by(Conversation.updated_at.desc(), Conversation.id.desc())
+                .limit(limit)
+            )
+        )
+
+    async def get(self, conversation_id: int) -> Conversation | None:
+        return await self.session.get(Conversation, conversation_id)
+
+    async def list_messages(
+        self, conversation_id: int, limit: int = 200
+    ) -> list[ConversationMessage]:
+        return list(
+            await self.session.scalars(
+                select(ConversationMessage)
+                .where(ConversationMessage.conversation_id == conversation_id)
+                .order_by(ConversationMessage.created_at.asc(), ConversationMessage.id.asc())
+                .limit(limit)
+            )
+        )
+
+    async def add_message(
+        self,
+        conversation_id: int,
+        *,
+        role: str,
+        text: str,
+        payload: dict[str, Any] | None = None,
+    ) -> ConversationMessage:
+        message = ConversationMessage(
+            conversation_id=conversation_id,
+            role=role,
+            text=text,
+            payload=payload or {},
+        )
+        self.session.add(message)
+        await self.session.flush()
+        return message
 
 
 async def count_rows(session: AsyncSession, model: Any) -> int:

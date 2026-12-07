@@ -119,8 +119,7 @@ def parse_intent(text: str, room_hint: str | None = None) -> dict[str, Any]:
     if type_key == "light" and capability == "power" and "亮度" in raw:
         capability = "brightness"
 
-    if type_key is None:
-        capability = "power"
+    if type_key is None and capability == "power":
         value = any(word in raw for word in ("打开", "开启", "启动", "开"))
 
     needs_confirmation = (type_key is None and value is False) or (
