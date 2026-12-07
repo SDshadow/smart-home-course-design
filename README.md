@@ -25,7 +25,7 @@
 ### 选做（E1 / E3）
 
 - **E1 环境感知与自适应**：模拟温度、湿度、光照、人体存在；高湿自动除湿、光线不足且有人自动开灯、无人自动关灯；规则带优先级、冷却时间；用户手动操作后自动策略进入 **接管 TTL**（默认 30 分钟）让位。
-- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关操作需要二次确认；`/api/assist` 对话接口支持多轮上下文复用；设备短名别名（如“主灯”）与房间/设备消歧由 `/api/nl/execute` 统一处理；`/assist` 语音前端用浏览器 Web Speech 识别中文并可选播报回复。
+- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关等危险操作需要 HMAC 确认令牌，设备类型可通过 `ASSIST_ALLOWED_TYPES` 白名单收紧；`/api/assist` 对话接口支持多轮上下文复用；设备短名别名（如“主灯”）与房间/设备消歧由 `/api/nl/execute` 统一处理；`/assist` 语音前端用浏览器 Web Speech 识别中文并可选播报回复。
 
 ---
 
@@ -499,8 +499,16 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 话筒按钮使用 `window.SpeechRecognition || window.webkitSpeechRecognition`，语言固定 `zh-CN`；`interimResults` 实时显示“识别中”，最终结果去除尾部标点后自动发送
 - 不支持 Web Speech 的浏览器自动降级为文字输入并禁用话筒；`not-allowed`、`no-speech`、`audio-capture` 等错误码转换为中文提示
 - 助手回复可用 `speechSynthesis` 播报，默认开启、可一键关闭；气泡展示 `hassIntent` 服务名与“沿用了上一轮上下文”标记
-- 可选 Whisper 暂未启用：当前实现不依赖外部语音服务；本任务只负责语音输入与回复展示，危险操作确认与白名单留给 H6.5
+- 可选 Whisper 暂未启用：当前实现不依赖外部语音服务；语音页只负责识别与对话展示，真正的设备执行统一走 `/api/nl/execute` 的白名单与确认令牌
 - 页面与导航独立于 F1–F5 演示路径，不改变原有户型编辑、设备、场景与自然语言执行流程
+
+### 4.22 危险操作确认与白名单
+
+- 安全策略集中在 `backend/app/strategy/safety.py`：`ASSIST_ALLOWED_TYPES` 非空时只允许列出的设备类型，空列表表示不限制；`ASSIST_CONFIRM_TYPES`（默认 `socket`）中的类型即使只命中一台设备也视为高危
+- 全局/多设备指令（如“关闭所有灯”）与高危类型动作返回 `requiresConfirmation`、`dangerousReasons`、`targets`，以及绑定本次请求的 `confirmationToken` 和 `confirmationExpiresAt`
+- 令牌使用 HMAC 签名，绑定操作者、规范化文本与解析出的设备 ID，默认 120 秒过期（`ASSIST_CONFIRM_TTL_S`）；只发 `confirm: true` 不再放行，缺失、篡改、过期、换文本或换设备均返回 `422`
+- 白名单命中时返回 `blockedByWhitelist`、`blocked` 设备清单与中文提示，并写入 `assist.blocked` 审计；成功确认写入 `assist.confirmed` 审计，设备命令本身仍保留原有审计
+- 设备中心自然语言条展示危险原因、目标设备与“确认执行”按钮；修改输入会清除旧令牌，白名单拦截时展示被拦截设备且不显示执行结果
 
 ### 4.12 概览 Dashboard
 
@@ -569,7 +577,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | GET/PUT | `/api/automations` | 自动规则与开关（切换需 `edit`） |
 | GET/PUT | `/api/settings` | 温控/环境配置，热更新（修改需 `edit`） |
 | GET | `/api/nl/intents` | HA 风格意图注册表（名称/服务/领域/valueKey） |
-| POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行（执行需 `control`，解析结果附 `hassIntent`，多目标返回 `requiresDisambiguation`） |
+| POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行（执行需 `control`，危险操作返回 `confirmationToken`，白名单见 `ASSIST_ALLOWED_TYPES`） |
 | GET | `/api/assist/aliases` | 设备完整名/短名别名、房间、类型与实体 ID |
 | GET/POST | `/api/assist/conversations` | 列出/创建 Assist 对话 |
 | GET | `/api/assist/conversations/{id}` | 对话详情与消息历史 |
@@ -608,6 +616,7 @@ cd backend
 - `tests/test_comfort.py`：夏/冬/过渡季、湿度修正、滞回边界
 - `tests/test_capabilities.py`：能力校验（类型、范围、只读）
 - `tests/test_nl.py`：关键词降级解析、模糊指令确认
+- `tests/test_nl_safety.py`：危险操作确认令牌（绑定用户/文本/设备、篡改与过期）、白名单拦截与 `assist.blocked/confirmed` 审计
 - `tests/test_entities.py`：设备→实体映射、服务调用转换
 - `tests/test_mqtt_discovery.py`：HA Discovery 报文
 - `tests/test_discovery_import.py`：外部 discovery 主题解析、模板状态提取、导入幂等
@@ -640,6 +649,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/unit/speech.test.js`：语音识别构造器探测、final/interim 结果合并、ASR 标点归一化与错误码文案
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
 - `tests/assist-voice.spec.ts`：模拟 Web Speech 与 Assist API，验证识别后自动发送、TTS 播报、多轮上下文与不支持时的文字降级
+- `tests/nl-safety.spec.ts`：模拟 API，验证危险指令确认面板、令牌随文本失效、确认后执行以及白名单拦截提示
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 - `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
 - `tests/dashboard-layout.spec.ts`：模拟 API，验证布局读取、区块显隐/箭头排序、拖拽手柄排序与保存载荷

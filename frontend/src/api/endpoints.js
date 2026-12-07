@@ -175,6 +175,15 @@ export const assistApi = {
 
 export const nlApi = {
   parse: (text, room) => api('/nl/parse', { method: 'POST', body: { text, room } }),
-  execute: (text, confirm = false, room) =>
-    api('/nl/execute', { method: 'POST', body: { text, execute: true, confirm, room } }),
+  execute: (text, confirm = false, room, confirmToken) =>
+    api('/nl/execute', {
+      method: 'POST',
+      body: {
+        text,
+        execute: true,
+        confirm,
+        room,
+        ...(confirmToken ? { confirmToken } : {}),
+      },
+    }),
 };

@@ -133,7 +133,8 @@ LLM（可选，OpenAI 兼容） → 结构化校验 → 白名单 → 危险操�
 - `app/strategy/disambiguation.py` 派生实体别名：完整设备名 + 去掉房间前缀的短名（至少 2 字），匹配时最长别名优先，避免“客厅主灯”与“主灯”互相误伤。
 - `resolve_targets()` 先按别名匹配，再回退到 `room/type` 过滤；多个目标且未说“所有/全部”时返回 `requiresDisambiguation`、`candidates`、`rooms`，由 `/api/nl/execute` 与对话 `resolution` 共同使用。
 - `GET /api/assist/aliases` 暴露别名清单，便于语音前端展示可操作设备。
-- 语音前端 `pages/Assist.jsx` 通过 `hooks/useSpeechRecognition.js` 调用浏览器 Web Speech，`utils/speech.js` 负责构造器探测、final/interim 结果合并、标点归一化与错误码文案；识别结果写入对话消息，回复可用 speechSynthesis 播报。语音页面只做输入与对话展示，执行确认由 H6.5 的白名单/二次确认接管。
+- 语音前端 `pages/Assist.jsx` 通过 `hooks/useSpeechRecognition.js` 调用浏览器 Web Speech，`utils/speech.js` 负责构造器探测、final/interim 结果合并、标点归一化与错误码文案；识别结果写入对话消息，回复可用 speechSynthesis 播报。语音页面只做输入与对话展示，设备执行统一走 `/api/nl/execute` 的白名单与确认令牌。
+- `app/strategy/safety.py` 实现 Assist 安全策略：`evaluate_targets()` 依据 `ASSIST_ALLOWED_TYPES` 过滤设备类型，并对全局指令与 `ASSIST_CONFIRM_TYPES` 标注危险原因；`issue_confirmation()` / `verify_confirmation()` 使用 HMAC 令牌绑定操作者、规范化文本和设备 ID，默认 120 秒过期。`POST /api/nl/execute` 在解析与消歧后先查白名单，再校验令牌，拦截与确认分别写入 `assist.blocked` / `assist.confirmed` 审计。
 
 ## 7. 事务边界
 

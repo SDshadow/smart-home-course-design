@@ -59,7 +59,7 @@
 - [x] H6.2 对话 API 与多轮上下文
 - [x] H6.3 实体别名与房间/设备消歧
 - [x] H6.4 语音前端（浏览器 Web Speech / 可选 Whisper）
-- [ ] H6.5 危险操作确认与白名单
+- [x] H6.5 危险操作确认与白名单
 
 ## 当前迭代
 
@@ -97,12 +97,12 @@
 - Assist 对话 API：`conversations` / `conversation_messages` 持久化、`POST /api/assist/conversations/{id}/messages` 多轮上下文复用、全局指令上下文隔离、按用户隔离
 - 实体别名与消歧：`/api/assist/aliases` 派生完整名/房间前缀短名、最长别名优先、多目标返回候选房间/设备、`/api/nl/execute` 与对话 resolution 统一复用
 - 语音前端：`/assist` 页面接入浏览器 Web Speech（`zh-CN`、实时 interim、final 自动发送）、文字降级与错误提示、`speechSynthesis` 回复播报、对话多轮上下文与 `hassIntent` 展示
-- 80 个后端测试、21 个前端单元测试、27 个 Playwright 用例（新增语音用例通过）、前端 lint/build 通过
+- 危险操作确认与白名单：HMAC 确认令牌绑定用户/文本/设备、`ASSIST_ALLOWED_TYPES` 设备类型白名单、`ASSIST_CONFIRM_TYPES` 高危类型、`assist.blocked/confirmed` 审计、设备中心确认面板与拦截提示
+- 84 个后端测试、21 个前端单元测试、29 个 Playwright 用例（新增安全用例通过）、前端 lint/build 通过
 
 下一批（按顺序）：
 
-1. H6.5 危险操作确认与白名单
-2. 下一轮验收与文档整理
+1. 下一轮验收与文档整理
 
 ## 验收口径
 

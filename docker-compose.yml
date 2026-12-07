@@ -79,6 +79,9 @@ services:
       SUN_LATITUDE: "39.9042"
       SUN_LONGITUDE: "116.4074"
       SUN_TIMEZONE_OFFSET: "8"
+      ASSIST_ALLOWED_TYPES: '${ASSIST_ALLOWED_TYPES:-[]}'
+      ASSIST_CONFIRM_TYPES: '${ASSIST_CONFIRM_TYPES:-["socket"]}'
+      ASSIST_CONFIRM_TTL_S: ${ASSIST_CONFIRM_TTL_S:-120}
     volumes:
       - mqtt-certs:/certs:ro
     depends_on:

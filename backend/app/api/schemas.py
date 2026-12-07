@@ -68,6 +68,7 @@ class NLRequest(BaseModel):
     text: str = Field(min_length=1, max_length=200)
     execute: bool = True
     confirm: bool = False
+    confirmToken: str | None = Field(default=None, max_length=512)
     room: str | None = None
 
 

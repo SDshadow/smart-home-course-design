@@ -76,6 +76,11 @@ class Settings(BaseSettings):
     llm_api_key: str | None = None
     llm_model: str = "gpt-4o-mini"
 
+    # H6.5 Assist safety policy. Empty allow-list = allow every device type.
+    assist_allowed_types: list[str] = []
+    assist_confirm_types: list[str] = ["socket"]
+    assist_confirm_ttl_s: int = 120
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 
