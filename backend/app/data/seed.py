@@ -1,7 +1,7 @@
 """Idempotent demo seed data.
 
 Creates one household, four rooms, smart device types + furniture templates,
-a small demo floor plan, three scenes, three automation rules and settings.
+a 158㎡ demo floor plan, three scenes, three automation rules and settings.
 """
 
 from datetime import datetime, timezone
@@ -226,134 +226,148 @@ PLAIN_TYPES: list[dict[str, Any]] = [
 def _demo_floorplan(rooms: dict[str, int]) -> dict[str, Any]:
     r = rooms
     objects: list[dict[str, Any]] = [
-        # 墙体：8m x 6m，左侧厨房 + 客厅，右侧主卧 + 书房
-        {"id": "w1", "type": "wall", "start": [0, 0], "end": [800, 0], "depth": 15, "zIndex": 0},
-        {"id": "w2", "type": "wall", "start": [800, 0], "end": [800, 600], "depth": 15, "zIndex": 1},
-        {"id": "w3", "type": "wall", "start": [800, 600], "end": [0, 600], "depth": 15, "zIndex": 2},
-        {"id": "w4", "type": "wall", "start": [0, 600], "end": [0, 0], "depth": 15, "zIndex": 3},
-        {"id": "w5", "type": "wall", "start": [500, 0], "end": [500, 600], "depth": 15, "zIndex": 4},
-        {"id": "w6", "type": "wall", "start": [500, 300], "end": [800, 300], "depth": 15, "zIndex": 5},
-        {"id": "w7", "type": "wall", "start": [240, 0], "end": [240, 260], "depth": 15, "zIndex": 6},
-        {"id": "w8", "type": "wall", "start": [240, 260], "end": [0, 260], "depth": 15, "zIndex": 7},
+        # 外轮廓 15m x 10.5m，约 157.5 ㎡；左侧客厅+餐厅+厨房，右侧主卧+书房
+        {"id": "w1", "type": "wall", "start": [0, 0], "end": [1500, 0], "depth": 15, "zIndex": 0},
+        {"id": "w2", "type": "wall", "start": [1500, 0], "end": [1500, 1050], "depth": 15, "zIndex": 1},
+        {"id": "w3", "type": "wall", "start": [1500, 1050], "end": [0, 1050], "depth": 15, "zIndex": 2},
+        {"id": "w4", "type": "wall", "start": [0, 1050], "end": [0, 0], "depth": 15, "zIndex": 3},
+        {"id": "w5", "type": "wall", "start": [900, 0], "end": [900, 1050], "depth": 15, "zIndex": 4},
+        {"id": "w6", "type": "wall", "start": [900, 600], "end": [1500, 600], "depth": 15, "zIndex": 5},
+        {"id": "w7", "type": "wall", "start": [430, 0], "end": [430, 380], "depth": 15, "zIndex": 6},
+        {"id": "w8", "type": "wall", "start": [0, 380], "end": [430, 380], "depth": 15, "zIndex": 7},
         # 门窗
-        {"id": "door-1", "type": "door", "subType": "door", "name": "厨房门", "x": 240, "y": 180,
-         "width": 90, "height": 15, "depth": 210, "rotation": 90, "color": "#92400E",
-         "attachedTo": "w7", "roomId": r["厨房"], "zIndex": 8},
-        {"id": "door-2", "type": "door", "subType": "door", "name": "书房门", "x": 500, "y": 450,
-         "width": 90, "height": 15, "depth": 210, "rotation": 90, "color": "#92400E",
+        {"id": "door-1", "type": "door", "subType": "door", "name": "厨房门", "x": 215, "y": 380,
+         "width": 90, "height": 15, "depth": 210, "rotation": 0, "color": "#8a6a4a",
+         "attachedTo": "w8", "roomId": r["厨房"], "zIndex": 8},
+        {"id": "door-2", "type": "door", "subType": "door", "name": "书房门", "x": 900, "y": 820,
+         "width": 90, "height": 15, "depth": 210, "rotation": 90, "color": "#8a6a4a",
          "attachedTo": "w5", "roomId": r["书房"], "zIndex": 9},
-        {"id": "door-3", "type": "door", "subType": "door", "name": "主卧门", "x": 650, "y": 300,
-         "width": 90, "height": 15, "depth": 210, "rotation": 0, "color": "#92400E",
-         "attachedTo": "w6", "roomId": r["主卧"], "zIndex": 10},
-        {"id": "door-4", "type": "door", "subType": "door", "name": "入户门", "x": 120, "y": 600,
-         "width": 100, "height": 15, "depth": 210, "rotation": 0, "color": "#78350F",
+        {"id": "door-3", "type": "door", "subType": "door", "name": "主卧门", "x": 900, "y": 300,
+         "width": 90, "height": 15, "depth": 210, "rotation": 90, "color": "#8a6a4a",
+         "attachedTo": "w5", "roomId": r["主卧"], "zIndex": 10},
+        {"id": "door-4", "type": "door", "subType": "door", "name": "入户门", "x": 560, "y": 1050,
+         "width": 110, "height": 15, "depth": 210, "rotation": 0, "color": "#6b4f3a",
          "attachedTo": "w3", "roomId": r["客厅"], "zIndex": 11},
-        {"id": "window-1", "type": "window", "subType": "window", "name": "客厅窗", "x": 370, "y": 0,
-         "width": 180, "height": 10, "depth": 150, "rotation": 0, "color": "#0EA5E9",
+        {"id": "window-1", "type": "window", "subType": "window", "name": "客厅落地窗", "x": 760, "y": 1050,
+         "width": 260, "height": 10, "depth": 150, "rotation": 0, "color": "#bae6fd",
          "roomId": r["客厅"], "zIndex": 12},
-        {"id": "window-2", "type": "window", "subType": "window", "name": "主卧窗", "x": 800, "y": 80,
-         "width": 120, "height": 10, "depth": 140, "rotation": 90, "color": "#0EA5E9",
+        {"id": "window-2", "type": "window", "subType": "window", "name": "主卧窗", "x": 1500, "y": 300,
+         "width": 240, "height": 10, "depth": 140, "rotation": 90, "color": "#bae6fd",
          "roomId": r["主卧"], "zIndex": 13},
-        {"id": "window-3", "type": "window", "subType": "window", "name": "书房窗", "x": 800, "y": 380,
-         "width": 120, "height": 10, "depth": 140, "rotation": 90, "color": "#0EA5E9",
+        {"id": "window-3", "type": "window", "subType": "window", "name": "书房窗", "x": 1200, "y": 1050,
+         "width": 200, "height": 10, "depth": 140, "rotation": 0, "color": "#bae6fd",
          "roomId": r["书房"], "zIndex": 14},
-        # 客厅 + 餐厅
-        {"id": "rug-1", "type": "furniture", "subType": "floor", "name": "客厅地毯", "x": 180, "y": 430,
-         "width": 330, "height": 250, "depth": 2, "rotation": 0, "color": "#e9d5ff",
-         "roomId": r["客厅"], "zIndex": 15},
-        {"id": "sofa-1", "type": "furniture", "subType": "sofa", "name": "布艺沙发", "x": 180, "y": 500,
-         "width": 240, "height": 90, "depth": 82, "rotation": 0, "color": "#6366F1",
+        {"id": "window-4", "type": "window", "subType": "window", "name": "厨房窗", "x": 215, "y": 0,
+         "width": 180, "height": 10, "depth": 130, "rotation": 0, "color": "#bae6fd",
+         "roomId": r["厨房"], "zIndex": 15},
+        # 客厅 + 餐厅（左侧 900 x 1050，减厨房）
+        {"id": "rug-1", "type": "furniture", "subType": "floor", "name": "客厅地毯", "x": 440, "y": 700,
+         "width": 560, "height": 430, "depth": 2, "rotation": 0, "color": "#d8cbb8",
          "roomId": r["客厅"], "zIndex": 16},
-        {"id": "coffee-1", "type": "furniture", "subType": "table", "name": "茶几", "x": 180, "y": 400,
-         "width": 110, "height": 60, "depth": 45, "rotation": 0, "color": "#a16207",
+        {"id": "sofa-1", "type": "furniture", "subType": "sofa", "name": "布艺沙发", "x": 300, "y": 700,
+         "width": 300, "height": 100, "depth": 82, "rotation": 90, "color": "#8a8178",
          "roomId": r["客厅"], "zIndex": 17},
-        {"id": "tvunit-1", "type": "furniture", "subType": "tvunit", "name": "电视柜", "x": 360, "y": 75,
-         "width": 200, "height": 42, "depth": 55, "rotation": 0, "color": "#374151",
+        {"id": "coffee-1", "type": "furniture", "subType": "table", "name": "茶几", "x": 520, "y": 700,
+         "width": 150, "height": 70, "depth": 45, "rotation": 0, "color": "#8a5a3c",
          "roomId": r["客厅"], "zIndex": 18},
-        {"id": "tv-1", "type": "furniture", "subType": "tv", "name": "客厅电视", "x": 360, "y": 95,
-         "width": 150, "height": 22, "depth": 85, "rotation": 0, "color": "#111827",
+        {"id": "tvunit-1", "type": "furniture", "subType": "tvunit", "name": "电视柜", "x": 860, "y": 700,
+         "width": 240, "height": 45, "depth": 55, "rotation": 90, "color": "#3f3a35",
          "roomId": r["客厅"], "zIndex": 19},
-        {"id": "dining-1", "type": "furniture", "subType": "table", "name": "餐桌", "x": 390, "y": 410,
-         "width": 150, "height": 85, "depth": 76, "rotation": 0, "color": "#92400E",
+        {"id": "tv-1", "type": "furniture", "subType": "tv", "name": "客厅电视", "x": 880, "y": 700,
+         "width": 170, "height": 24, "depth": 90, "rotation": 90, "color": "#111827",
          "roomId": r["客厅"], "zIndex": 20},
-        {"id": "chair-1", "type": "furniture", "subType": "chair", "name": "餐椅", "x": 390, "y": 345,
-         "width": 48, "height": 48, "depth": 90, "rotation": 180, "color": "#0d9488",
+        {"id": "dining-1", "type": "furniture", "subType": "table", "name": "餐桌", "x": 500, "y": 930,
+         "width": 200, "height": 90, "depth": 76, "rotation": 0, "color": "#8a5a3c",
          "roomId": r["客厅"], "zIndex": 21},
-        {"id": "chair-2", "type": "furniture", "subType": "chair", "name": "餐椅", "x": 390, "y": 475,
-         "width": 48, "height": 48, "depth": 90, "rotation": 0, "color": "#0d9488",
+        {"id": "chair-1", "type": "furniture", "subType": "chair", "name": "餐椅", "x": 500, "y": 850,
+         "width": 50, "height": 50, "depth": 90, "rotation": 180, "color": "#6f7b76",
          "roomId": r["客厅"], "zIndex": 22},
-        {"id": "ac-1", "type": "furniture", "subType": "ac", "name": "客厅空调", "x": 300, "y": 35,
-         "width": 90, "height": 28, "depth": 22, "rotation": 0, "color": "#e2e8f0",
+        {"id": "chair-2", "type": "furniture", "subType": "chair", "name": "餐椅", "x": 500, "y": 1010,
+         "width": 50, "height": 50, "depth": 90, "rotation": 0, "color": "#6f7b76",
          "roomId": r["客厅"], "zIndex": 23},
-        {"id": "light-1", "type": "furniture", "subType": "light", "name": "客厅主灯", "x": 220, "y": 350,
-         "width": 55, "height": 55, "depth": 18, "rotation": 0, "color": "#fde68a",
+        {"id": "chair-3", "type": "furniture", "subType": "chair", "name": "餐椅", "x": 390, "y": 930,
+         "width": 50, "height": 50, "depth": 90, "rotation": 90, "color": "#6f7b76",
          "roomId": r["客厅"], "zIndex": 24},
-        {"id": "curtain-1", "type": "furniture", "subType": "curtain", "name": "客厅窗帘", "x": 18, "y": 320,
-         "width": 160, "height": 10, "depth": 220, "rotation": 90, "color": "#bae6fd",
-         "attachedTo": "w4", "roomId": r["客厅"], "zIndex": 25},
-        {"id": "dehumidifier-1", "type": "furniture", "subType": "dehumidifier", "name": "客厅除湿机",
-         "x": 65, "y": 330, "width": 42, "height": 42, "depth": 70, "rotation": 0, "color": "#cbd5e1",
+        {"id": "chair-4", "type": "furniture", "subType": "chair", "name": "餐椅", "x": 610, "y": 930,
+         "width": 50, "height": 50, "depth": 90, "rotation": 270, "color": "#6f7b76",
+         "roomId": r["客厅"], "zIndex": 25},
+        {"id": "ac-1", "type": "furniture", "subType": "ac", "name": "客厅空调", "x": 760, "y": 35,
+         "width": 100, "height": 28, "depth": 22, "rotation": 0, "color": "#e2e8f0",
          "roomId": r["客厅"], "zIndex": 26},
-        {"id": "plant-1", "type": "furniture", "subType": "planter", "name": "客厅绿植", "x": 55, "y": 560,
-         "width": 55, "height": 55, "depth": 80, "rotation": 0, "color": "#15803d",
+        {"id": "light-1", "type": "furniture", "subType": "light", "name": "客厅主灯", "x": 480, "y": 640,
+         "width": 60, "height": 60, "depth": 18, "rotation": 0, "color": "#fde68a",
          "roomId": r["客厅"], "zIndex": 27},
-        {"id": "socket-1", "type": "furniture", "subType": "socket", "name": "电视柜插座", "x": 460, "y": 80,
-         "width": 10, "height": 10, "depth": 5, "rotation": 0, "color": "#f8fafc",
-         "roomId": r["客厅"], "zIndex": 28},
-        {"id": "sensor-1", "type": "furniture", "subType": "sensor", "name": "客厅环境传感器", "x": 470, "y": 285,
-         "width": 12, "height": 12, "depth": 5, "rotation": 0, "color": "#a7f3d0",
+        {"id": "curtain-1", "type": "furniture", "subType": "curtain", "name": "客厅窗帘", "x": 760, "y": 1035,
+         "width": 260, "height": 10, "depth": 220, "rotation": 0, "color": "#d9c9b5",
+         "attachedTo": "w3", "roomId": r["客厅"], "zIndex": 28},
+        {"id": "dehumidifier-1", "type": "furniture", "subType": "dehumidifier", "name": "客厅除湿机",
+         "x": 70, "y": 700, "width": 45, "height": 45, "depth": 70, "rotation": 0, "color": "#cbd5e1",
          "roomId": r["客厅"], "zIndex": 29},
-        # 主卧
-        {"id": "bed-1", "type": "furniture", "subType": "bed", "name": "主卧双人床", "x": 660, "y": 200,
-         "width": 180, "height": 200, "depth": 55, "rotation": 0, "color": "#4c1d95",
-         "roomId": r["主卧"], "zIndex": 30},
-        {"id": "wardrobe-1", "type": "furniture", "subType": "wardrobe", "name": "主卧衣柜", "x": 560, "y": 55,
-         "width": 180, "height": 60, "depth": 200, "rotation": 0, "color": "#7c3aed",
-         "roomId": r["主卧"], "zIndex": 31},
-        {"id": "ac-2", "type": "furniture", "subType": "ac", "name": "主卧空调", "x": 700, "y": 35,
-         "width": 90, "height": 28, "depth": 22, "rotation": 0, "color": "#e2e8f0",
-         "roomId": r["主卧"], "zIndex": 32},
-        {"id": "light-2", "type": "furniture", "subType": "light", "name": "主卧主灯", "x": 660, "y": 255,
-         "width": 50, "height": 50, "depth": 18, "rotation": 0, "color": "#fde68a",
+        {"id": "plant-1", "type": "furniture", "subType": "planter", "name": "客厅绿植", "x": 70, "y": 980,
+         "width": 60, "height": 60, "depth": 80, "rotation": 0, "color": "#4d6b3a",
+         "roomId": r["客厅"], "zIndex": 30},
+        {"id": "socket-1", "type": "furniture", "subType": "socket", "name": "电视柜插座", "x": 845, "y": 600,
+         "width": 10, "height": 10, "depth": 5, "rotation": 0, "color": "#f8fafc",
+         "roomId": r["客厅"], "zIndex": 31},
+        {"id": "sensor-1", "type": "furniture", "subType": "sensor", "name": "客厅环境传感器", "x": 845, "y": 720,
+         "width": 12, "height": 12, "depth": 5, "rotation": 0, "color": "#a7f3d0",
+         "roomId": r["客厅"], "zIndex": 32},
+        # 主卧（右侧 600 x 600）
+        {"id": "rug-2", "type": "furniture", "subType": "floor", "name": "主卧地毯", "x": 1200, "y": 380,
+         "width": 320, "height": 240, "depth": 2, "rotation": 0, "color": "#e6dac8",
          "roomId": r["主卧"], "zIndex": 33},
-        {"id": "curtain-2", "type": "furniture", "subType": "curtain", "name": "主卧窗帘", "x": 785, "y": 220,
-         "width": 140, "height": 10, "depth": 220, "rotation": 90, "color": "#e0f2fe",
-         "attachedTo": "w2", "roomId": r["主卧"], "zIndex": 34},
-        # 书房
-        {"id": "desk-1", "type": "furniture", "subType": "desk", "name": "书桌", "x": 670, "y": 500,
-         "width": 145, "height": 70, "depth": 76, "rotation": 0, "color": "#92400e",
-         "roomId": r["书房"], "zIndex": 35},
-        {"id": "chair-3", "type": "furniture", "subType": "chair", "name": "书椅", "x": 670, "y": 430,
-         "width": 48, "height": 48, "depth": 90, "rotation": 180, "color": "#0f766e",
-         "roomId": r["书房"], "zIndex": 36},
-        {"id": "bookshelf-1", "type": "furniture", "subType": "bookshelf", "name": "书架", "x": 530, "y": 430,
-         "width": 60, "height": 180, "depth": 180, "rotation": 90, "color": "#78350f",
-         "roomId": r["书房"], "zIndex": 37},
-        {"id": "light-3", "type": "furniture", "subType": "light", "name": "书房主灯", "x": 670, "y": 365,
+        {"id": "bed-1", "type": "furniture", "subType": "bed", "name": "主卧双人床", "x": 1230, "y": 280,
+         "width": 220, "height": 220, "depth": 55, "rotation": 0, "color": "#5a4a3a",
+         "roomId": r["主卧"], "zIndex": 34},
+        {"id": "side-1", "type": "furniture", "subType": "table", "name": "主卧床头柜", "x": 1060, "y": 220,
+         "width": 50, "height": 45, "depth": 45, "rotation": 0, "color": "#7a5a3e",
+         "roomId": r["主卧"], "zIndex": 35},
+        {"id": "wardrobe-1", "type": "furniture", "subType": "wardrobe", "name": "主卧衣柜", "x": 1020, "y": 80,
+         "width": 240, "height": 60, "depth": 200, "rotation": 0, "color": "#8a7a68",
+         "roomId": r["主卧"], "zIndex": 36},
+        {"id": "ac-2", "type": "furniture", "subType": "ac", "name": "主卧空调", "x": 1250, "y": 35,
+         "width": 100, "height": 28, "depth": 22, "rotation": 0, "color": "#e2e8f0",
+         "roomId": r["主卧"], "zIndex": 37},
+        {"id": "light-2", "type": "furniture", "subType": "light", "name": "主卧主灯", "x": 1200, "y": 330,
+         "width": 55, "height": 55, "depth": 18, "rotation": 0, "color": "#fde68a",
+         "roomId": r["主卧"], "zIndex": 38},
+        {"id": "curtain-2", "type": "furniture", "subType": "curtain", "name": "主卧窗帘", "x": 1483, "y": 300,
+         "width": 240, "height": 10, "depth": 220, "rotation": 90, "color": "#d9c9b5",
+         "attachedTo": "w2", "roomId": r["主卧"], "zIndex": 39},
+        # 书房（右侧 600 x 450）
+        {"id": "desk-1", "type": "furniture", "subType": "desk", "name": "书桌", "x": 1200, "y": 900,
+         "width": 190, "height": 80, "depth": 76, "rotation": 0, "color": "#7a5a3e",
+         "roomId": r["书房"], "zIndex": 40},
+        {"id": "chair-5", "type": "furniture", "subType": "chair", "name": "书椅", "x": 1200, "y": 800,
+         "width": 50, "height": 50, "depth": 90, "rotation": 0, "color": "#6f7b76",
+         "roomId": r["书房"], "zIndex": 41},
+        {"id": "bookshelf-1", "type": "furniture", "subType": "bookshelf", "name": "书架", "x": 960, "y": 830,
+         "width": 200, "height": 60, "depth": 180, "rotation": 90, "color": "#6b4f3a",
+         "roomId": r["书房"], "zIndex": 42},
+        {"id": "light-3", "type": "furniture", "subType": "light", "name": "书房主灯", "x": 1200, "y": 750,
          "width": 50, "height": 50, "depth": 18, "rotation": 0, "color": "#fde68a",
-         "roomId": r["书房"], "zIndex": 38},
-        {"id": "curtain-3", "type": "furniture", "subType": "curtain", "name": "书房窗帘", "x": 785, "y": 500,
-         "width": 140, "height": 10, "depth": 220, "rotation": 90, "color": "#e0f2fe",
-         "attachedTo": "w2", "roomId": r["书房"], "zIndex": 39},
-        # 厨房
-        {"id": "counter-1", "type": "furniture", "subType": "counter", "name": "厨房台面", "x": 125, "y": 45,
-         "width": 220, "height": 60, "depth": 90, "rotation": 0, "color": "#57534e",
-         "roomId": r["厨房"], "zIndex": 40},
-        {"id": "stove-1", "type": "furniture", "subType": "stove", "name": "灶台", "x": 175, "y": 130,
-         "width": 60, "height": 60, "depth": 90, "rotation": 0, "color": "#1f2937",
-         "roomId": r["厨房"], "zIndex": 41},
-        {"id": "sink-1", "type": "furniture", "subType": "sink", "name": "水槽", "x": 70, "y": 130,
-         "width": 60, "height": 50, "depth": 85, "rotation": 0, "color": "#9ca3af",
-         "roomId": r["厨房"], "zIndex": 42},
-        {"id": "fridge-1", "type": "furniture", "subType": "fridge", "name": "冰箱", "x": 60, "y": 210,
-         "width": 70, "height": 70, "depth": 180, "rotation": 0, "color": "#e5e7eb",
-         "roomId": r["厨房"], "zIndex": 43},
-        {"id": "light-4", "type": "furniture", "subType": "light", "name": "厨房主灯", "x": 120, "y": 190,
-         "width": 45, "height": 45, "depth": 18, "rotation": 0, "color": "#fde68a",
-         "roomId": r["厨房"], "zIndex": 44},
+         "roomId": r["书房"], "zIndex": 43},
+        {"id": "curtain-3", "type": "furniture", "subType": "curtain", "name": "书房窗帘", "x": 1200, "y": 1035,
+         "width": 200, "height": 10, "depth": 220, "rotation": 0, "color": "#d9c9b5",
+         "attachedTo": "w3", "roomId": r["书房"], "zIndex": 44},
+        # 厨房（左上 430 x 380）
+        {"id": "counter-1", "type": "furniture", "subType": "counter", "name": "厨房台面", "x": 215, "y": 70,
+         "width": 360, "height": 60, "depth": 90, "rotation": 0, "color": "#57534e",
+         "roomId": r["厨房"], "zIndex": 45},
+        {"id": "stove-1", "type": "furniture", "subType": "stove", "name": "灶台", "x": 150, "y": 155,
+         "width": 70, "height": 70, "depth": 90, "rotation": 0, "color": "#2b2f36",
+         "roomId": r["厨房"], "zIndex": 46},
+        {"id": "sink-1", "type": "furniture", "subType": "sink", "name": "水槽", "x": 300, "y": 155,
+         "width": 70, "height": 55, "depth": 85, "rotation": 0, "color": "#9ca3af",
+         "roomId": r["厨房"], "zIndex": 47},
+        {"id": "fridge-1", "type": "furniture", "subType": "fridge", "name": "冰箱", "x": 380, "y": 280,
+         "width": 75, "height": 75, "depth": 160, "rotation": 0, "color": "#d7d9dc",
+         "roomId": r["厨房"], "zIndex": 48},
+        {"id": "light-4", "type": "furniture", "subType": "light", "name": "厨房主灯", "x": 215, "y": 230,
+         "width": 50, "height": 50, "depth": 18, "rotation": 0, "color": "#fde68a",
+         "roomId": r["厨房"], "zIndex": 49},
     ]
     return {"version": 1, "objects": objects}
-
 
 DEMO_DEVICES: dict[str, dict[str, Any]] = {
     "ac-1": {
@@ -659,10 +673,77 @@ async def _ensure_guest(session: AsyncSession) -> None:
         await session.flush()
 
 
+async def _upgrade_demo_floorplan(session: AsyncSession) -> None:
+    """Replace the old 8m x 6m demo with the 15m x 10.5m layout once."""
+    home = await session.scalar(select(Home).order_by(Home.id).limit(1))
+    if home is None or (home.area_m2 or 0) >= 150:
+        return
+
+    rooms = {
+        room.name: room.id
+        for room in await session.scalars(select(Room).where(Room.home_id == home.id))
+    }
+    if not {"客厅", "主卧", "书房", "厨房"}.issubset(rooms):
+        return
+
+    data = _demo_floorplan(rooms)
+    floorplan = await session.scalar(select(Floorplan).where(Floorplan.home_id == home.id))
+    if floorplan is None:
+        session.add(Floorplan(home_id=home.id, revision=1, data=data))
+    else:
+        floorplan.data = data
+        floorplan.revision = (floorplan.revision or 0) + 1
+
+    home.area_m2 = 158
+
+    type_map = {item.key: item for item in await session.scalars(select(FurnitureType))}
+    rows = {
+        row.object_id: row
+        for row in await session.scalars(
+            select(Furniture).where(Furniture.home_id == home.id)
+        )
+    }
+    for obj in data["objects"]:
+        if obj.get("type") == "wall":
+            continue
+        row = rows.get(obj["id"])
+        if row is None:
+            type_key = obj.get("subType") or obj.get("type")
+            type_row = type_map.get(type_key)
+            session.add(
+                Furniture(
+                    home_id=home.id,
+                    object_id=obj["id"],
+                    room_id=obj.get("roomId"),
+                    type_key=type_key,
+                    name=obj.get("name") or (type_row.name if type_row else type_key),
+                    x=obj.get("x", 0),
+                    y=obj.get("y", 0),
+                    rotation=obj.get("rotation", 0),
+                    width=obj.get("width", 100),
+                    height=obj.get("height", 100),
+                    depth=obj.get("depth", 80),
+                    props={},
+                )
+            )
+            continue
+
+        row.room_id = obj.get("roomId", row.room_id)
+        row.x = obj.get("x", row.x)
+        row.y = obj.get("y", row.y)
+        row.rotation = obj.get("rotation", row.rotation)
+        row.width = obj.get("width", row.width)
+        row.height = obj.get("height", row.height)
+        row.depth = obj.get("depth", row.depth)
+        if obj.get("name"):
+            row.name = obj["name"]
+
+
 async def ensure_seed(session: AsyncSession) -> None:
     if await _exists(session, User):
         await _ensure_guest(session)
         await _ensure_automations(session)
+        await _upgrade_demo_floorplan(session)
         return
 
     admin = User(
@@ -686,7 +767,7 @@ async def ensure_seed(session: AsyncSession) -> None:
     session.add_all([admin, member, guest])
     await session.flush()
 
-    home = Home(name="演示家庭", owner_id=admin.id, area_m2=96)
+    home = Home(name="演示家庭", owner_id=admin.id, area_m2=158)
     session.add(home)
     await session.flush()
 

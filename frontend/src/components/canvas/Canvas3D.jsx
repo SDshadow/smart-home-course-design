@@ -215,23 +215,23 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
       <ambientLight intensity={0.08} color="#ffe4c4" />
       <hemisphereLight args={['#ffc58a', '#241812', 0.22]} />
       <directionalLight
-        position={[10, 9, 7]}
+        position={[18, 16, 12]}
         color="#ffcf9e"
         intensity={1.7}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-far={60}
-        shadow-camera-left={-16}
-        shadow-camera-right={16}
-        shadow-camera-top={16}
-        shadow-camera-bottom={-16}
+        shadow-camera-far={100}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={22}
+        shadow-camera-bottom={-22}
         shadow-bias={-0.0002}
         shadow-normalBias={0.025}
       />
-      <directionalLight position={[-8, 6, -7]} color="#8aa4ff" intensity={0.45} />
-      <directionalLight position={[-4, 3, 10]} color="#ff9d5c" intensity={0.22} />
-      <pointLight position={[4.5, 3.6, 4]} color="#ffb877" intensity={3.5} distance={12} decay={2} />
+      <directionalLight position={[-12, 9, -10]} color="#8aa4ff" intensity={0.45} />
+      <directionalLight position={[-6, 5, 14]} color="#ff9d5c" intensity={0.22} />
+      <pointLight position={[8, 4, 7]} color="#ffb877" intensity={6} distance={24} decay={2} />
 
       <Suspense fallback={null}>
         {objects.map((obj) => (
@@ -280,9 +280,9 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
         <ContactShadows
           position={[0, 0.003, 0]}
           opacity={0.38}
-          scale={45}
+          scale={75}
           blur={2.8}
-          far={9}
+          far={14}
           resolution={1024}
           color="#1a120c"
         />
@@ -293,10 +293,10 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
         enableDamping
         dampingFactor={0.08}
         minDistance={2.5}
-        maxDistance={38}
+        maxDistance={70}
         minPolarAngle={0.15}
         maxPolarAngle={Math.PI / 2 - 0.06}
-        target={[4, 0.75, 3]}
+        target={[7.5, 0.8, 5.4]}
         enabled={!isDragging}
       />
     </>
@@ -318,10 +318,10 @@ export default function Canvas3D() {
           toneMapping: THREE.AgXToneMapping,
           toneMappingExposure: 1.02,
         }}
-        camera={{ position: [10, 12, 13.5], fov: 45 }}
+        camera={{ position: [18, 19, 24], fov: 50 }}
       >
         <color attach="background" args={['#140e09']} />
-        <fog attach="fog" args={['#140e09', 34, 72]} />
+        <fog attach="fog" args={['#140e09', 48, 120]} />
         <SceneContent
           objects={objects}
           selectedIds={selectedIds}
@@ -336,6 +336,7 @@ export default function Canvas3D() {
     </div>
   );
 }
+
 
 
 

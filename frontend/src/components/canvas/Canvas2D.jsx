@@ -714,6 +714,25 @@ export default function Canvas2D() {
     setPan({ x: fitPanX, y: fitPanY });
   }, [objects, setZoom, setPan, resetView]);
 
+  const autoFitDone = useRef(false);
+  useEffect(() => {
+    if (autoFitDone.current || objects.length < 30) return undefined;
+    let timer = null;
+    const tryFit = () => {
+      const el = containerRef.current;
+      if (!el || el.getBoundingClientRect().width < 100) {
+        timer = window.setTimeout(tryFit, 120);
+        return;
+      }
+      autoFitDone.current = true;
+      fitToView();
+    };
+    tryFit();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [objects.length, fitToView]);
+
   const handleObjectPointerDown = (event, obj) => {
     event.stopPropagation();
     if (event.button !== 0) return;

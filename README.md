@@ -200,6 +200,7 @@ POST /api/devices/{id}/commands
 - 空调、灯、窗帘、除湿机等设备叠加实时状态效果（出风面板、点光源、开合度、状态灯）。
 - 默认显示实体墙体；底部工具栏可开启「透视墙体」查看室内家具。
 - 3D 中支持拖拽家具、拖拽墙体并联动门窗，与 2D 共用同一份 store。
+- 演示户型为 15m×10.5m（158㎡），2D 首次加载自动适配全图，3D 相机按户型尺寸取景。
 - 环境渲染：暖色黄昏主光 + 冷色补光 + 半球光，`Environment` 用 Lightformer 运行时生成 PMREM 环境贴图，AgX tone mapping，PCF 阴影与 ContactShadows。
 - PBR 材质：`utils/proceduralTextures.js` 用 Canvas 运行时生成木地板、木纹、织物、石材、石膏与地毯贴图，按对象颜色着色，不依赖外部图片资源。
 - 后处理：`@react-three/postprocessing` 的 N8AO（环境光遮蔽）、Bloom（灯具/屏幕辉光）与 Vignette（暗角），由 `components/canvas/SceneEffects.jsx` 统一配置。
