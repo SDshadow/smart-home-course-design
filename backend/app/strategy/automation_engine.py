@@ -1,6 +1,7 @@
 """HA-style automation engine: trigger -> conditions -> actions with trace."""
 
 import asyncio
+import fnmatch
 import logging
 from datetime import datetime, time as dtime, timezone
 from typing import Any
@@ -14,6 +15,7 @@ from app.data.repositories import (
     EntityRepository,
     HomeRepository,
 )
+from app.device.mqtt_bridge import mqtt_bridge
 
 _task_refs: set[asyncio.Task[Any]] = set()
 logger = logging.getLogger(__name__)
@@ -120,10 +122,28 @@ class AutomationEngine:
             return True
         return False
 
-    def evaluate_trigger(self, automation: Automation, states: dict[str, Any], now: datetime) -> bool:
+    def evaluate_trigger(
+        self,
+        automation: Automation,
+        states: dict[str, Any],
+        now: datetime,
+        events: list[dict[str, Any]] | None = None,
+    ) -> bool:
         trigger = automation.trigger or {}
         platform = trigger.get("platform")
-        key = str(trigger.get("entity_id") or platform)
+        key = str(trigger.get("entity_id") or trigger.get("topic") or platform)
+
+        if platform == "mqtt":
+            topic_pattern = trigger.get("topic")
+            payload_pattern = trigger.get("payload")
+            for event in events or []:
+                topic = event.get("topic", "")
+                payload = event.get("payload", "")
+                topic_match = not topic_pattern or fnmatch.fnmatch(topic, topic_pattern)
+                payload_match = payload_pattern is None or str(payload) == str(payload_pattern)
+                if topic_match and payload_match:
+                    return True
+            return False
 
         if platform == "time":
             at = _parse_time(trigger.get("at"))
@@ -206,13 +226,14 @@ class AutomationEngine:
             automations = await AutomationRepository(session).list_enabled(home.id)
             entities = await EntityRepository(session).list_by_home(home.id)
             states = {entity.entity_id: entity for entity in entities}
+            events = mqtt_bridge.drain_events()
             now = datetime.now()
 
             for automation in automations:
                 if automation.id in self._running:
                     continue
                 try:
-                    if not self.evaluate_trigger(automation, states, now):
+                    if not self.evaluate_trigger(automation, states, now, events):
                         continue
                     if not all(
                         evaluate_condition(condition, states, now)
@@ -342,6 +363,40 @@ class AutomationEngine:
                         "status": "ok",
                     }
                 )
+                continue
+
+            if "parallel" in action:
+                branches = action.get("parallel") or []
+                trace.append(
+                    {
+                        "step": len(trace) + 1,
+                        "action": "parallel",
+                        "branches": len(branches),
+                        "status": "ok",
+                    }
+                )
+
+                async def run_branch(branch_actions: list[dict[str, Any]]):
+                    async with SessionLocal() as branch_session:
+                        branch_trace: list[dict[str, Any]] = []
+                        branch_ok = await self._run_actions(
+                            branch_session,
+                            branch_actions,
+                            states,
+                            branch_trace,
+                            actor,
+                            home_id,
+                        )
+                        return branch_trace, branch_ok
+
+                results = await asyncio.gather(
+                    *(run_branch(branch) for branch in branches)
+                )
+                for branch_trace, branch_ok in results:
+                    for item in branch_trace:
+                        item["step"] = len(trace) + 1
+                        trace.append(item)
+                    ok = ok and branch_ok
                 continue
 
             if "scene" in action:

@@ -23,7 +23,8 @@
 - [x] H2.5 前端：自动化列表、启用/停用、手动运行、trace 面板、JSON 新增
 - [x] H2.6 执行状态接口：`/api/automation/status`（lastTick、pending、running）
 - [x] H2.7 高级动作：choose 条件分支、repeat 重复、notification 通知
-- [~] H2.8 scene 动作已完成；parallel / MQTT / webhook / sun 触发器待做
+- [x] H2.8 scene / parallel 动作、MQTT 触发器
+- [ ] H2.8b webhook / sun 触发器、模板变量
 - [ ] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
 - [ ] H2.10 自动化编辑器：可视化表单替代 JSON textarea
 - [ ] H2.11 运行历史与失败重试策略
@@ -33,7 +34,7 @@
 - [x] H3.1 实体统计 API：min/max/mean/last、5 分钟/小时/天分桶
 - [x] H3.2 Logbook：按时间聚合实体/设备/场景/自动化事件
 - [x] H3.3 历史保留策略：`HISTORY_RETENTION_DAYS` + 定时清理任务
-- [ ] H3.4 通知中心：站内通知、Webhook、邮件/企业微信（可选）
+- [~] H3.4 通知中心：WS toast 已完成，持久化/历史通知待做
 - [ ] H3.5 审计日志查询页
 
 ## H4 仪表盘
@@ -74,14 +75,15 @@
 - MQTT 用户名/密码 + ACL
 - 历史保留定时清理
 - 概览 Dashboard：区域实体卡片、快捷场景、自动化摘要
-- 30 个后端测试、前端 lint/build 通过
+- MQTT 触发器、parallel 动作、通知 toast
+- 31 个后端测试、前端 lint/build 通过
 
 下一批（按顺序）：
 
 1. H1.3b MQTT TLS
-2. H2.8 parallel / MQTT / webhook / sun 触发器
+2. H2.8b webhook / sun 触发器
 3. H4.1/H4.4 Dashboard 布局持久化与拖拽
-4. H3.4 通知中心
+4. H3.4 通知中心持久化
 5. H1.4 外部 MQTT 发现导入
 
 ## 验收口径

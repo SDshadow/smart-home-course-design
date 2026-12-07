@@ -258,9 +258,10 @@ homeassistant/<domain>/smart_home/<entity_id>/config
 
 `automations` 表保存 HA 风格的 Trigger / Condition / Action：
 
-- 触发器：state、numeric_state（above/below/for）、time
+- 触发器：state、numeric_state（above/below/for）、time、mqtt
 - 条件：state、numeric_state、time、and/or/not
-- 动作：service（支持多实体）、delay、choose、repeat、notification、scene
+- 动作：service（支持多实体）、delay、choose、repeat、notification、scene、parallel
+- `notification` 动作通过 WebSocket 推送，前端右上角显示 toast
 - 每次执行写入 `automation_runs.trace`，页面可查看逐动作结果
 - 引擎每 2 秒评估一次，运行状态可通过 `/api/automation/status` 查看
 
@@ -357,7 +358,7 @@ cd backend
 - `tests/test_nl.py`：关键词降级解析、模糊指令确认
 - `tests/test_entities.py`：设备→实体映射、服务调用转换
 - `tests/test_mqtt_discovery.py`：HA Discovery 报文
-- `tests/test_automation_engine.py`：trigger/condition 评估
+- `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。

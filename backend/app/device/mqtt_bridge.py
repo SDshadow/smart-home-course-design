@@ -15,6 +15,7 @@ import asyncio
 import json
 import logging
 import re
+import threading
 from typing import Any
 
 from app.core.config import settings
@@ -49,6 +50,8 @@ class MqttBridge:
         self.connected = False
         self.last_error = ""
         self.published = 0
+        self._trigger_events: list[dict[str, Any]] = []
+        self._trigger_lock = threading.Lock()
 
     @property
     def base_topic(self) -> str:
@@ -106,6 +109,7 @@ class MqttBridge:
         self.last_error = ""
         for suffix in COMMAND_SUFFIXES:
             client.subscribe(f"{self.base_topic}/+/{suffix}", qos=1)
+        client.subscribe(f"{self.base_topic}/trigger/#", qos=1)
         if self.loop is not None:
             asyncio.run_coroutine_threadsafe(self._publish_all(), self.loop)
 
@@ -118,6 +122,13 @@ class MqttBridge:
         if not topic.startswith(prefix):
             return
         rest = topic[len(prefix) :]
+        if rest.startswith("trigger/"):
+            raw = message.payload.decode("utf-8", errors="replace").strip()
+            with self._trigger_lock:
+                self._trigger_events.append({"topic": topic, "payload": raw})
+                self._trigger_events = self._trigger_events[-100:]
+            return
+
         if "/" not in rest:
             return
         entity_id, suffix = rest.rsplit("/", 1)
@@ -501,7 +512,14 @@ class MqttBridge:
             "discoveryPrefix": settings.mqtt_discovery_prefix,
             "published": self.published,
             "lastError": self.last_error,
+            "pendingTriggers": len(self._trigger_events),
         }
+
+    def drain_events(self) -> list[dict[str, Any]]:
+        with self._trigger_lock:
+            events = list(self._trigger_events)
+            self._trigger_events.clear()
+        return events
 
 
 mqtt_bridge = MqttBridge()

@@ -88,3 +88,28 @@ def test_time_trigger_once_per_minute():
     assert engine.evaluate_trigger(automation, {}, datetime(2026, 12, 7, 19, 0, 5))
     assert not engine.evaluate_trigger(automation, {}, datetime(2026, 12, 7, 19, 0, 40))
     assert not engine.evaluate_trigger(automation, {}, datetime(2026, 12, 7, 20, 0, 5))
+
+
+def test_mqtt_trigger_matches_topic_and_payload():
+    engine = AutomationEngine()
+    automation = _automation(
+        {
+            "platform": "mqtt",
+            "topic": "smarthome/trigger/arrive",
+            "payload": "home",
+        }
+    )
+    now = datetime(2026, 12, 7, 20, 0, 0)
+    assert not engine.evaluate_trigger(automation, {}, now, [])
+    assert not engine.evaluate_trigger(
+        automation,
+        {},
+        now,
+        [{"topic": "smarthome/trigger/arrive", "payload": "away"}],
+    )
+    assert engine.evaluate_trigger(
+        automation,
+        {},
+        now,
+        [{"topic": "smarthome/trigger/arrive", "payload": "home"}],
+    )

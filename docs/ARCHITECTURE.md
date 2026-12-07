@@ -189,6 +189,8 @@ flowchart LR
 - `automations`：key、trigger、conditions、actions、enabled、mode、last_triggered
 - `automation_runs`：trigger、status、trace、started_at、finished_at
 - 引擎每 2 秒读取实体状态并评估触发器；`for` 通过内存中的 `since` 计时
+- 支持 MQTT 触发器：`{"platform":"mqtt","topic":"smarthome/trigger/arrive","payload":"home"}`
+- 支持 `parallel` 并发分支、`scene` 调用场景、`notification` 站内通知
 - 执行动作时调用 `EntityService`，逐动作写入 trace；失败标记 `partial`
 - `mode=single` 时同一自动化不会并发执行
 - `/api/automation/status` 暴露 lastTick、pending、running，便于排障

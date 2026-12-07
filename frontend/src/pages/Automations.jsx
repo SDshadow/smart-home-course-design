@@ -56,6 +56,7 @@ function actionText(action = {}) {
     return `通知：${message}`;
   }
   if (action.scene) return `执行场景：${action.scene}`;
+  if (action.parallel) return `并行 ${action.parallel.length} 个分支`;
   const target = action.target?.entity_id;
   const entities = Array.isArray(target) ? target.join(' / ') : target || '未指定实体';
   return `${action.service} → ${entities}`;

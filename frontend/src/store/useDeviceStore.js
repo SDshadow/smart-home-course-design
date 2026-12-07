@@ -32,6 +32,7 @@ export const useDeviceStore = create((set, get) => ({
   lastCommand: null,
   sceneEvents: [],
   automationEvents: [],
+  notifications: [],
   lastScene: null,
 
   applyDevices: (items) => set((state) => indexDevices(items, state.byId)),
@@ -123,8 +124,26 @@ export const useDeviceStore = create((set, get) => ({
       set((state) => ({
         automationEvents: [message, ...state.automationEvents].slice(0, 20),
       }));
+      return;
+    }
+
+    if (message.type === 'notification') {
+      set((state) => ({
+        notifications: [
+          {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            title: message.title || '通知',
+            message: message.message || '',
+            ts: new Date().toISOString(),
+          },
+          ...state.notifications,
+        ].slice(0, 10),
+      }));
     }
   },
+
+  dismissNotification: (id) =>
+    set((state) => ({ notifications: state.notifications.filter((item) => item.id !== id) })),
 
   resetSceneEvents: () => set({ sceneEvents: [], lastScene: null }),
 }));
