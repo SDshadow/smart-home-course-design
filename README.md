@@ -667,3 +667,13 @@ npx playwright test tests/automation-editor.spec.ts
 
 - 上游仓库当前未包含 LICENSE 文件。课程作业中保留原项目名称与来源说明，仅用于学习与课程设计，不主张对上游引擎的原创性。
 - 具体改造点与来源声明见 `docs/UPSTREAM.md`；如需商用或再分发，请先联系上游作者确认许可。
+
+---
+
+## 9. 最终验收
+
+- 路线图 H1–H6 全部完成
+- 后端 84 passed；前端单元 21 passed；新功能 E2E 17 passed
+- Docker Compose 四服务健康，`/api/health` 无 degraded 原因
+- 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
+

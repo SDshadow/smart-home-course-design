@@ -1,0 +1,92 @@
+# 最终验收记录
+
+日期：2026-12-07
+
+## 路线图完成度
+
+`docs/ROADMAP.md` 中 H1–H6 全部任务均已完成：
+
+- **H1 集成与设备模型**：实体模型、21 个实体、HA Discovery、MQTT 认证 + ACL + TLS 8883、外部 Discovery 导入、设备可用性、集成管理页
+- **H2 自动化引擎**：state / numeric_state / time / mqtt / webhook / sun 触发器；state / numeric / time / template / and / or / not 条件；service / delay / choose / repeat / notification / scene / parallel / variables 动作；模板与 trace；可视化编辑器；运行历史与失败重试
+- **H3 可观测性**：实体统计、Logbook、历史保留、通知中心持久化、审计日志查询
+- **H4 仪表盘**：区域实体卡片、快捷场景、自动化摘要、布局持久化、拖拽排序、移动端布局
+- **H5 安全与运维**：admin / member / guest 权限矩阵、长期 API Token、登录限流与锁定、配置备份/恢复与快照、健康检查指标
+- **H6 Assist**：11 个 HA 意图、多轮对话 API、实体别名与消歧、浏览器 Web Speech 语音页、危险操作确认与白名单
+
+## 自动化测试
+
+| 范围 | 结果 |
+|---|---|
+| 后端 pytest | **84 passed** |
+| 前端单元测试 | **21 passed** |
+| 新功能 Playwright E2E | **17 passed** |
+| 前端 lint | 0 error（3 个既有 hook warning） |
+| 前端 build | 通过 |
+
+门禁 E2E 覆盖：
+
+- 可视化自动化编辑器（3）
+- 通知中心（1）
+- 审计日志（1）
+- Dashboard 布局与拖拽（2）
+- 移动端布局（1）
+- 角色访问（3）
+- 配置备份（1）
+- NL 危险操作确认与白名单（2）
+- 语音助手（3）
+
+`scripts/auto_advance.ps1` 在每轮 CLI 推进前后都会执行上述后端、前端与 E2E 门禁。
+
+## 运行状态
+
+`docker compose ps`：
+
+- `smart-home-db`：healthy
+- `smart-home-mqtt`：healthy（1883 + 8883 TLS）
+- `smart-home-backend`：up
+- `smart-home-frontend`：up
+
+`GET /api/health`：
+
+- `status=ok`
+- `reasons=[]`
+- 数据库延迟约 2 ms
+- WS 客户端、MQTT、自动化指标正常
+
+## 演示入口
+
+- 前端：http://localhost:8080
+- 概览：http://localhost:8080/dashboard
+- 设备中心：http://localhost:8080/devices
+- 实体：http://localhost:8080/entities
+- 自动化：http://localhost:8080/automations
+- 语音助手：http://localhost:8080/assist
+- 日志：http://localhost:8080/logbook
+- 通知：http://localhost:8080/notifications
+- 审计：http://localhost:8080/audit
+- 设置 / 备份：http://localhost:8080/settings
+- 接口文档：http://localhost:8000/docs
+
+默认账号：`admin / admin123`。
+
+## 本轮端到端实测
+
+- Assist 文本指令「打开主卧灯」→ 创建对话、返回回复与 `hassIntent`
+- 「打开主灯」→ 返回多房间候选，不静默执行
+- 「打开客厅主灯」→ 别名最长匹配并执行
+- 「打开电视柜插座」→ 返回危险确认面板与 HMAC 令牌；确认后执行；篡改令牌返回 `422`
+- `/assist` 页面可语音识别、文字回退、TTS 播报开关
+- 登录连续失败 5 次 → `429` 且带 `Retry-After`
+- API Token 创建后可调用接口，撤销后失效
+- 配置导出、快照创建/删除正常
+- Dashboard 布局保存后刷新仍生效，拖拽排序可用
+- 通知中心未读角标与全部已读正常
+- 审计日志可按动作筛选并展开详情
+
+## 已知限制
+
+- 原 Home3D 户型编辑器的 12 个历史 Playwright 用例仍为既有失败，未纳入本轮门禁；新功能与 F1–F5 主路径不受影响。
+- 浏览器 Web Speech 依赖浏览器实现，Chrome/Edge 支持较好；不支持时自动回退到文字输入。
+- 语音识别在非安全上下文（非 localhost / 非 HTTPS）可能被浏览器禁用。
+- 登录限流状态保存在进程内存，多 worker 各自计数；审计记录持久化。
+- 自动快照按天运行，保留份数由 `BACKUP_SNAPSHOT_RETENTION` 控制。

@@ -100,9 +100,9 @@
 - 危险操作确认与白名单：HMAC 确认令牌绑定用户/文本/设备、`ASSIST_ALLOWED_TYPES` 设备类型白名单、`ASSIST_CONFIRM_TYPES` 高危类型、`assist.blocked/confirmed` 审计、设备中心确认面板与拦截提示
 - 84 个后端测试、21 个前端单元测试、29 个 Playwright 用例（新增安全用例通过）、前端 lint/build 通过
 
-下一批（按顺序）：
+## 下一批
 
-1. 下一轮验收与文档整理
+全部路线图任务已完成。最终验收记录见 `docs/ACCEPTANCE.md`。
 
 ## 验收口径
 
