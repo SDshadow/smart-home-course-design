@@ -649,6 +649,48 @@ class AuditRepository:
     async def add(self, actor: str, action: str, target: str = "", detail: dict[str, Any] | None = None) -> None:
         self.session.add(AuditLog(actor=actor, action=action, target=target, detail=detail or {}))
 
+    async def list_logs(
+        self,
+        limit: int = 50,
+        offset: int = 0,
+        actor: str | None = None,
+        action: str | None = None,
+        target: str | None = None,
+        since: datetime | None = None,
+        until: datetime | None = None,
+    ) -> tuple[list[AuditLog], int]:
+        conditions = []
+        if actor:
+            conditions.append(AuditLog.actor.ilike(f"%{actor}%"))
+        if action:
+            conditions.append(AuditLog.action == action)
+        if target:
+            conditions.append(AuditLog.target.ilike(f"%{target}%"))
+        if since is not None:
+            conditions.append(AuditLog.ts >= since)
+        if until is not None:
+            conditions.append(AuditLog.ts <= until)
+
+        base = select(AuditLog)
+        count_stmt = select(func.count()).select_from(AuditLog)
+        if conditions:
+            base = base.where(*conditions)
+            count_stmt = count_stmt.where(*conditions)
+
+        total = int(await self.session.scalar(count_stmt) or 0)
+        rows = await self.session.scalars(
+            base.order_by(AuditLog.ts.desc(), AuditLog.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(rows), total
+
+    async def list_actions(self) -> list[str]:
+        rows = await self.session.scalars(
+            select(AuditLog.action).distinct().order_by(AuditLog.action)
+        )
+        return [str(item) for item in rows if item]
+
 
 async def count_rows(session: AsyncSession, model: Any) -> int:
     return int(await session.scalar(select(func.count()).select_from(model)) or 0)

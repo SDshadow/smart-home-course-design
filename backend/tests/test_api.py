@@ -161,3 +161,39 @@ def test_notification_center_persists_and_marks_read():
         assert read_all.status_code == 200
         assert read_all.json()["unread"] == 0
         assert client.get("/api/notifications", headers=headers).json()["unread"] == 0
+
+
+def test_audit_log_query_and_filters():
+    with TestClient(app) as client:
+        assert client.get("/api/audit").status_code == 401
+
+        login = client.post(
+            "/api/auth/login", json={"username": "admin", "password": "admin123"}
+        )
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        actions = client.get("/api/audit/actions", headers=headers)
+        assert actions.status_code == 200
+        assert "auth.login" in actions.json()["items"]
+
+        listing = client.get("/api/audit?action=auth.login&hours=24", headers=headers)
+        assert listing.status_code == 200
+        payload = listing.json()
+        assert payload["total"] >= 1
+        entry = payload["items"][0]
+        assert entry["actor"] == "admin"
+        assert entry["action"] == "auth.login"
+        assert entry["target"].startswith("user:")
+        assert isinstance(entry["detail"], dict)
+        assert entry["ts"]
+
+        by_actor = client.get("/api/audit?actor=adm&hours=24", headers=headers)
+        assert by_actor.status_code == 200
+        assert by_actor.json()["total"] >= 1
+
+        missing = client.get("/api/audit?actor=no-such-actor", headers=headers)
+        assert missing.status_code == 200
+        assert missing.json()["total"] == 0
+
+        assert client.get("/api/audit?limit=500", headers=headers).status_code == 422

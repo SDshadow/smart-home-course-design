@@ -35,7 +35,7 @@
 - [x] H3.2 Logbook：按时间聚合实体/设备/场景/自动化事件
 - [x] H3.3 历史保留策略：`HISTORY_RETENTION_DAYS` + 定时清理任务
 - [x] H3.4 通知中心：WS toast + 持久化历史、未读状态与筛选
-- [ ] H3.5 审计日志查询页
+- [x] H3.5 审计日志查询页
 
 ## H4 仪表盘
 
@@ -84,7 +84,8 @@
 - 自动化可视化编辑器：表单化 trigger/condition/action、实体补全、校验与高级 JSON 回退
 - 自动化运行历史面板与失败重试：整段动作线性退避重试、trace 重试标记、`/api/automation/status` 暴露策略
 - 通知中心持久化：`notifications` 表、通知历史/未读接口、页面筛选与全部已读、导航未读角标
-- 56 个后端测试、8 个前端单元测试、4 个 Playwright 用例、前端 lint/build 通过
+- 审计日志查询页：`/audit` 时间范围/操作者/动作/目标筛选、详情 JSON 展开、动作下拉接口
+- 57 个后端测试、8 个前端单元测试、5 个 Playwright 用例、前端 lint/build 通过
 
 下一批（按顺序）：
 

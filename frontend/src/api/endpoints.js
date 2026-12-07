@@ -128,6 +128,21 @@ export const notificationApi = {
   markAllRead: () => api('/notifications/read-all', { method: 'POST' }),
 };
 
+export const auditApi = {
+  actions: () => api('/audit/actions'),
+  list: ({ hours = 24, actor = '', action = '', target = '', limit = 50, offset = 0 } = {}) => {
+    const query = new URLSearchParams({
+      hours: String(hours),
+      limit: String(limit),
+      offset: String(offset),
+    });
+    if (actor) query.set('actor', actor);
+    if (action) query.set('action', action);
+    if (target) query.set('target', target);
+    return api(`/audit?${query.toString()}`);
+  },
+};
+
 export const nlApi = {
   parse: (text, room) => api('/nl/parse', { method: 'POST', body: { text, room } }),
   execute: (text, confirm = false, room) =>

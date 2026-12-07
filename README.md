@@ -410,7 +410,14 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 - 通知按家庭隔离，接口返回 `items` 与 `unread`；已读状态记录在 `readAt`
 - 页面刷新或重新登录后历史仍在，WebSocket 新通知会即时增加未读角标
 
-### 4.11 概览 Dashboard
+### 4.11 审计日志
+
+- `audit_logs` 表记录登录、设备命令、场景执行、户型修改等关键操作（操作者、动作、目标、详情、时间）
+- `/audit` 页面支持按时间范围、操作者、动作、目标筛选，详情 JSON 可展开查看
+- `GET /api/audit` 返回 `items/total/limit/offset`；`GET /api/audit/actions` 提供动作下拉选项
+- 查询接口需要登录；单页最多返回 200 条，默认查询最近 24 小时
+
+### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
 - 顶部展示实体总数、运行中数量、客厅温湿度/人体存在、启用自动化数。
@@ -456,6 +463,8 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 | GET | `/api/notifications` | 持久化通知历史 + 未读数（`limit`、`unread_only`） |
 | POST | `/api/notifications/{id}/read` | 单条标记已读 |
 | POST | `/api/notifications/read-all` | 全部标记已读 |
+| GET | `/api/audit` | 审计日志查询（时间范围/操作者/动作/目标，需登录） |
+| GET | `/api/audit/actions` | 审计动作下拉选项 |
 | GET | `/api/devices/{id}/state-logs` | 状态日志 |
 | GET | `/api/devices/{id}/history?capability=` | 能力历史曲线 |
 | GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行 |
@@ -505,7 +514,7 @@ cd backend
 - `tests/test_webhook.py`：webhook 触发、payload 模板渲染、无匹配与纯文本请求
 - `tests/test_sun_templates.py`：日出日落计算、sun 触发器窗口/偏移、states/attr/is_state 模板、变量与模板条件
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）、失败重试与退避策略
-- `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟；自动化运行历史、重试状态与通知中心持久化
+- `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟；运行历史、重试状态、通知中心与审计查询
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 
@@ -518,6 +527,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
+- `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
