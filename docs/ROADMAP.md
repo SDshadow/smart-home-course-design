@@ -27,7 +27,7 @@
 - [x] H2.8b webhook / sun 触发器、模板变量
 - [x] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
 - [x] H2.10 自动化编辑器：可视化表单替代 JSON textarea
-- [ ] H2.11 运行历史与失败重试策略
+- [x] H2.11 运行历史与失败重试策略
 
 ## H3 可观测性 / 历史
 
@@ -82,7 +82,8 @@
 - 自动化 webhook / sun 触发器与 `trigger.payload` 模板变量
 - 自动化模板增强：`states()` / `state_attr()` / `is_state()`、模板条件与 action variables
 - 自动化可视化编辑器：表单化 trigger/condition/action、实体补全、校验与高级 JSON 回退
-- 51 个后端测试、8 个前端单元测试、自动化编辑器 Playwright 用例、前端 lint/build 通过
+- 自动化运行历史面板与失败重试：整段动作线性退避重试、trace 重试标记、`/api/automation/status` 暴露策略
+- 55 个后端测试、8 个前端单元测试、3 个自动化 Playwright 用例、前端 lint/build 通过
 
 下一批（按顺序）：
 

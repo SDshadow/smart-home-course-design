@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     simulator_failure_rate: float = 0.02
     simulator_tick_s: float = 3.0
     automation_tick_s: float = 5.0
+    automation_retry_enabled: bool = True
+    automation_max_retries: int = 2
+    automation_retry_delay_s: float = 1.0
     history_cleanup_enabled: bool = True
     history_retention_days: int = 30
     history_cleanup_interval_s: int = 21600

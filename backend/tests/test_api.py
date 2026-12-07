@@ -1,3 +1,5 @@
+import time
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -68,3 +70,37 @@ def test_health_login_and_core_reads():
         assert automations.status_code == 200
         assert len(automations.json()) >= 2
         assert any(item["key"] == "high_temp_ac" for item in automations.json())
+
+
+def test_automation_run_history_and_retry_status():
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login", json={"username": "admin", "password": "admin123"}
+        )
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        status = client.get("/api/automation/status")
+        assert status.status_code == 200
+        assert set(status.json()["retry"]) == {"enabled", "maxRetries", "delaySeconds"}
+
+        automations = client.get("/api/automation", headers=headers).json()
+        automation = next(item for item in automations if item["key"] == "evening_curtains")
+
+        started = client.post(f"/api/automation/{automation['id']}/run", headers=headers)
+        assert started.status_code == 200
+        run_id = started.json()["runId"]
+
+        detail = None
+        for _ in range(60):
+            detail = client.get(f"/api/automation/runs/{run_id}", headers=headers)
+            assert detail.status_code == 200
+            if detail.json()["status"] != "running":
+                break
+            time.sleep(0.05)
+        assert detail is not None
+        assert detail.json()["status"] in {"ok", "partial", "failed"}
+
+        history = client.get(f"/api/automation/{automation['id']}/runs", headers=headers)
+        assert history.status_code == 200
+        assert any(item["id"] == run_id for item in history.json())

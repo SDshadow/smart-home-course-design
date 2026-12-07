@@ -106,6 +106,7 @@ export const integrationApi = {
 
 export const automationV2Api = {
   list: () => api('/automation'),
+  status: () => api('/automation/status'),
   create: (payload) => api('/automation', { method: 'POST', body: payload }),
   update: (automationId, payload) =>
     api(`/automation/${automationId}`, { method: 'PUT', body: payload }),

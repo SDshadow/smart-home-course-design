@@ -24,6 +24,22 @@ from app.strategy.templates import render_template
 _task_refs: set[asyncio.Task[Any]] = set()
 logger = logging.getLogger(__name__)
 
+MAX_AUTOMATION_RETRIES = 10
+
+
+def retry_policy() -> dict[str, Any]:
+    """Return the effective retry policy exposed to the API and engine."""
+
+    enabled = bool(settings.automation_retry_enabled)
+    max_retries = 0
+    if enabled:
+        max_retries = max(0, min(int(settings.automation_max_retries), MAX_AUTOMATION_RETRIES))
+    return {
+        "enabled": enabled,
+        "maxRetries": max_retries,
+        "delaySeconds": max(0.0, float(settings.automation_retry_delay_s)),
+    }
+
 
 def _as_list(value: Any) -> list[Any]:
     if value is None:
@@ -594,6 +610,64 @@ class AutomationEngine:
             await session.commit()
         return ok
 
+    async def _run_actions_with_retries(
+        self,
+        session: Any,
+        actions: list[dict[str, Any]],
+        states: dict[str, Any],
+        trace: list[dict[str, Any]],
+        actor: str,
+        home_id: int | None = None,
+        context: dict[str, Any] | None = None,
+    ) -> bool:
+        """Run the action sequence, retrying the whole sequence on failure.
+
+        Linear backoff keeps the policy predictable: delay * (attempt + 1).
+        Every retry is recorded in the trace so the history panel can explain
+        what happened without a separate run row per attempt.
+        """
+
+        policy = retry_policy()
+        attempts = policy["maxRetries"] + 1
+        for attempt in range(attempts):
+            ok = await self._run_actions(
+                session, actions, states, trace, actor, home_id, context
+            )
+            if ok:
+                if attempt > 0:
+                    trace.append(
+                        {
+                            "step": len(trace) + 1,
+                            "action": "retry",
+                            "attempt": attempt,
+                            "maxRetries": policy["maxRetries"],
+                            "status": "ok",
+                            "message": f"第 {attempt + 1} 次尝试成功",
+                        }
+                    )
+                return True
+            if attempt + 1 >= attempts:
+                break
+            delay = policy["delaySeconds"] * (attempt + 1)
+            trace.append(
+                {
+                    "step": len(trace) + 1,
+                    "action": "retry",
+                    "attempt": attempt + 1,
+                    "maxRetries": policy["maxRetries"],
+                    "delay": delay,
+                    "status": "retrying",
+                    "message": (
+                        f"第 {attempt + 1} 次执行失败，{delay:g}s 后重试"
+                        if delay > 0
+                        else f"第 {attempt + 1} 次执行失败，立即重试"
+                    ),
+                }
+            )
+            if delay > 0:
+                await asyncio.sleep(delay)
+        return False
+
     async def _execute(self, run_id: int, automation_id: int, actor: str) -> None:
         trace: list[dict[str, Any]] = []
         status = "ok"
@@ -624,7 +698,7 @@ class AutomationEngine:
                 entities = await EntityRepository(session).list_by_home(automation.home_id)
                 states = {entity.entity_id: entity for entity in entities}
                 context["states"] = states
-                ok = await self._run_actions(
+                ok = await self._run_actions_with_retries(
                     session,
                     automation.actions or [],
                     states,
@@ -672,6 +746,7 @@ class AutomationEngine:
             "lastTick": self.last_tick,
             "lastError": self.last_error,
             "running": sorted(self._running),
+            "retry": retry_policy(),
             "pending": [
                 {"automationId": automation_id, "key": key, "since": since.isoformat()}
                 for (automation_id, key), since in self._since.items()

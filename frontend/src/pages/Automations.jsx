@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bolt, Clock, Pencil, Play, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { Bolt, Clock, History, Pencil, Play, Plus, RefreshCw, Sparkles } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
 import AutomationEditor from '../components/automations/AutomationEditor';
@@ -63,6 +63,48 @@ function actionText(action = {}) {
   return `${action.service} → ${entities}`;
 }
 
+function runStatusLabel(status) {
+  if (status === 'running') return '运行中';
+  if (status === 'ok') return '成功';
+  if (status === 'partial') return '部分失败';
+  if (status === 'failed') return '失败';
+  return status || '未知';
+}
+
+function runStatusClass(status) {
+  if (status === 'running') return 'running';
+  if (status === 'partial') return 'partial';
+  if (status === 'failed') return 'failed';
+  return 'done';
+}
+
+function runAttempts(run) {
+  const retries = (run.trace || []).filter(
+    (step) => step.action === 'retry' && step.status === 'retrying',
+  ).length;
+  return retries + 1;
+}
+
+function runDuration(run) {
+  if (!run.finishedAt) return '运行中';
+  const started = new Date(run.startedAt).getTime();
+  const finished = new Date(run.finishedAt).getTime();
+  if (Number.isNaN(started) || Number.isNaN(finished)) return '--';
+  return `${Math.max(0, (finished - started) / 1000).toFixed(1)}s`;
+}
+
+function traceText(step = {}) {
+  if (step.action === 'delay') return `等待 ${step.seconds} 秒`;
+  if (step.action === 'notification') return `通知：${step.message}`;
+  if (step.action === 'scene') return `执行场景：${step.scene}`;
+  if (step.action === 'variables') return `设置变量：${(step.keys || []).join(', ')}`;
+  if (step.action === 'choose') return `条件分支：${step.message || step.status}`;
+  if (step.action === 'repeat') return `重复 ${step.count} 次`;
+  if (step.action === 'parallel') return `并行 ${step.branches} 个分支`;
+  if (step.action === 'retry') return step.message || `第 ${step.attempt} 次重试`;
+  return `${step.service ?? '服务'} → ${step.entityId || '--'}`;
+}
+
 export default function Automations() {
   const [automations, setAutomations] = useState([]);
   const [activeRunId, setActiveRunId] = useState(null);
@@ -72,19 +114,40 @@ export default function Automations() {
   const [editing, setEditing] = useState(null);
   const [entities, setEntities] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [engineStatus, setEngineStatus] = useState(null);
+  const [historyFor, setHistoryFor] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
   const [error, setError] = useState('');
 
   const load = async () => {
     try {
-      const [items, entityRows] = await Promise.all([
+      const [items, entityRows, status] = await Promise.all([
         automationV2Api.list(),
         entityApi.list().catch(() => []),
+        automationV2Api.status().catch(() => null),
       ]);
       setAutomations(items);
       setEntities(entityRows);
+      setEngineStatus(status);
       setError('');
     } catch (err) {
       setError(err.detail || '自动化加载失败');
+    }
+  };
+
+  const loadHistory = async (automation) => {
+    setHistoryFor(automation);
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      setHistory(await automationV2Api.runs(automation.id));
+    } catch (err) {
+      setHistory([]);
+      setHistoryError(err.detail || '运行历史加载失败');
+    } finally {
+      setHistoryLoading(false);
     }
   };
 
@@ -99,6 +162,7 @@ export default function Automations() {
     try {
       const result = await automationV2Api.run(automation.id);
       setActiveRunId(result.runId);
+      setRunDetail({ id: result.runId, status: 'running', trace: [] });
       for (let attempt = 0; attempt < 20; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 600));
         try {
@@ -110,11 +174,19 @@ export default function Automations() {
         }
       }
       load();
+      if (historyFor?.id === automation.id) {
+        loadHistory(automation);
+      }
     } catch (err) {
       setError(err.detail || '自动化执行失败');
     } finally {
       setRunningId(null);
     }
+  };
+
+  const selectRun = (run) => {
+    setActiveRunId(run.id);
+    setRunDetail(run);
   };
 
   const toggle = async (automation) => {
@@ -232,6 +304,9 @@ export default function Automations() {
                     <button className="btn-ghost" onClick={() => openEdit(automation)}>
                       <Pencil size={13} /> 编辑
                     </button>
+                    <button className="btn-ghost" onClick={() => loadHistory(automation)}>
+                      <History size={13} /> 历史
+                    </button>
                     <button
                       className="btn-primary"
                       disabled={!automation.enabled || runningId === automation.id}
@@ -256,23 +331,74 @@ export default function Automations() {
           </div>
 
           <aside className="run-panel">
+            <div className="panel-heading-inline">
+              <h3>运行历史</h3>
+              {historyFor && (
+                <button className="btn-ghost" onClick={() => loadHistory(historyFor)}>
+                  <RefreshCw size={12} /> 刷新
+                </button>
+              )}
+            </div>
+            {engineStatus?.retry && (
+              <p className="run-retry-hint" data-testid="retry-policy">
+                失败重试：
+                {engineStatus.retry.enabled
+                  ? `最多 ${engineStatus.retry.maxRetries} 次 · 线性退避 ${engineStatus.retry.delaySeconds}s`
+                  : '已关闭'}
+              </p>
+            )}
+            {!historyFor && (
+              <div className="muted">点击自动化卡片上的「历史」查看运行记录。</div>
+            )}
+            {historyFor && (
+              <p className="run-history-title">
+                {historyFor.name}
+                {historyLoading ? ' · 加载中…' : ''}
+              </p>
+            )}
+            {historyError && <div className="alert error">{historyError}</div>}
+            {historyFor && !historyLoading && history.length === 0 && !historyError && (
+              <div className="muted">还没有运行记录。</div>
+            )}
+            {history.length > 0 && (
+              <ul className="run-history">
+                {history.map((run) => (
+                  <li key={run.id}>
+                    <button
+                      type="button"
+                      className={`run-history-item ${activeRunId === run.id ? 'active' : ''}`}
+                      onClick={() => selectRun(run)}
+                      data-testid={`run-history-${run.id}`}
+                    >
+                      <span className={`run-dot ${runStatusClass(run.status)}`} />
+                      <span className="run-history-main">
+                        <strong>Run #{run.id}</strong>
+                        <small>
+                          {formatTime(run.startedAt)} · {runDuration(run)} · {runAttempts(run)} 次尝试
+                        </small>
+                      </span>
+                      <span className={`run-status-pill ${runStatusClass(run.status)}`}>
+                        {runStatusLabel(run.status)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
             <h3>执行 Trace</h3>
-            {!activeRunId && <div className="muted">运行任意自动化后，这里会显示每一步动作。</div>}
+            {!activeRunId && <div className="muted">运行任意自动化或选择历史记录后，这里会显示每一步动作。</div>}
             {activeRunId && (
               <>
-                <div className={`run-status ${runDetail?.status === 'running' ? 'running' : 'done'}`}>
-                  {runDetail?.status === 'running' ? '正在执行' : '执行完成'} · Run #{activeRunId}
+                <div className={`run-status ${runStatusClass(runDetail?.status)}`}>
+                  {runStatusLabel(runDetail?.status)} · Run #{activeRunId}
                 </div>
                 <ol className="run-steps">
                   {steps.map((step, index) => (
                     <li key={index} className={step.status}>
                       <span className="run-step-index">{step.step || index + 1}</span>
                       <div>
-                        <strong>
-                          {step.action === 'delay'
-                            ? `等待 ${step.seconds} 秒`
-                            : `${step.service} → ${step.entityId || '--'}`}
-                        </strong>
+                        <strong>{traceText(step)}</strong>
                         {step.error && <p>{step.error}</p>}
                       </div>
                     </li>

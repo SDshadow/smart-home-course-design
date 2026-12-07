@@ -338,6 +338,13 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 - 实体字段提供当前实体列表的 datalist 补全；提交前校验必填项、数值格式与 JSON 结构
 - 「高级 JSON 模式」用于 `choose` / `repeat` / `parallel` / `variables` 等可视化表单未覆盖的动作；编辑这类已有自动化时会自动进入高级模式，切换前会做结构校验
 
+#### 运行历史与失败重试
+
+- 自动化卡片上的「历史」按钮加载 `/api/automation/{id}/runs`，展示状态、开始时间、耗时与尝试次数；点击任一条可查看逐动作 trace
+- 动作序列返回失败时，引擎按整段动作重试；默认最多 2 次、线性退避 `AUTOMATION_RETRY_DELAY_S × (attempt + 1)`，可在 `.env` 中关闭或调整
+- 每次重试都会写入 `automation_runs.trace`（`action: "retry"`），记录第几次失败、等待时间与最终成功/失败
+- `/api/automation/status` 的 `retry` 字段返回当前策略：`enabled`、`maxRetries`、`delaySeconds`
+
 示例：
 
 ```json
@@ -487,8 +494,8 @@ cd backend
 - `tests/test_integrations.py`：MQTT 状态/主题接口、重连与重发布权限及离线行为
 - `tests/test_webhook.py`：webhook 触发、payload 模板渲染、无匹配与纯文本请求
 - `tests/test_sun_templates.py`：日出日落计算、sun 触发器窗口/偏移、states/attr/is_state 模板、变量与模板条件
-- `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）
-- `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
+- `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）、失败重试与退避策略
+- `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟；自动化运行历史与重试状态
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 
@@ -499,7 +506,7 @@ npx playwright test tests/automation-editor.spec.ts
 ```
 
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
-- `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交载荷与必填校验
+- `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 

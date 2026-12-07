@@ -736,6 +736,131 @@ input[type='range'] {
   background: rgba(34, 197, 94, 0.12);
 }
 
+.run-status.partial {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.run-status.failed {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.run-retry-hint {
+  margin: -4px 0 12px;
+  color: var(--sh-muted);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.run-history-title {
+  margin: 0 0 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #c4b5fd;
+}
+
+.run-history {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.run-history-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: rgba(148, 163, 184, 0.05);
+  color: var(--sh-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.run-history-item:hover {
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
+.run-history-item.active {
+  border-color: rgba(139, 92, 246, 0.6);
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.run-history-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.run-history-main strong {
+  font-size: 0.7rem;
+}
+
+.run-history-main small {
+  color: var(--sh-muted);
+  font-size: 0.62rem;
+}
+
+.run-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--sh-muted);
+}
+
+.run-dot.running {
+  background: var(--sh-amber);
+}
+
+.run-dot.done {
+  background: var(--sh-green);
+}
+
+.run-dot.partial {
+  background: var(--sh-amber);
+}
+
+.run-dot.failed {
+  background: var(--sh-red);
+}
+
+.run-status-pill {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--sh-muted);
+}
+
+.run-status-pill.done {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.run-status-pill.running,
+.run-status-pill.partial {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.run-status-pill.failed {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+}
+
 .run-steps {
   list-style: none;
   margin: 0;
@@ -780,6 +905,11 @@ input[type='range'] {
 .run-steps li.failed .run-step-index {
   background: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
+}
+
+.run-steps li.retrying .run-step-index {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
 }
 
 .run-steps li.skipped .run-step-index {
