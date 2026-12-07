@@ -6,6 +6,7 @@ import Devices from './pages/Devices';
 import Entities from './pages/Entities';
 import EntityDetail from './pages/EntityDetail';
 import Automations from './pages/Automations';
+import Dashboard from './pages/Dashboard';
 import Logbook from './pages/Logbook';
 import Environment from './pages/Environment';
 import Login from './pages/Login';
@@ -64,6 +65,14 @@ export default function App() {
           element={
             <RequireAuth>
               <Editor />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <RequireAuth>
+              <Dashboard />
             </RequireAuth>
           }
         />

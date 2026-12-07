@@ -40,6 +40,7 @@
 17. **MQTT 认证/ACL**：Mosquitto 启动时生成密码文件与 ACL，默认禁止匿名
 18. **历史保留**：`HISTORY_RETENTION_DAYS` + 定时清理任务
 19. **自动化高级动作**：choose / repeat / notification / scene
+20. **概览 Dashboard**：区域实体卡片、快捷场景、自动化摘要
 
 ### 单位约定
 - Home3D 对象坐标单位为 **厘米**；`Canvas3D` 内 `SCALE = 100` 换算为米。

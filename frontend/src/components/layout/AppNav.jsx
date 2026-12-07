@@ -4,6 +4,7 @@ import {
   Bolt,
   Boxes,
   Clapperboard,
+  Gauge,
   LayoutDashboard,
   LogOut,
   ScrollText,
@@ -18,6 +19,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useDeviceStore } from '../../store/useDeviceStore';
 
 const links = [
+  { to: '/dashboard', label: '概览', icon: Gauge },
   { to: '/editor', label: '户型编辑', icon: LayoutDashboard },
   { to: '/devices', label: '设备中心', icon: SlidersHorizontal },
   { to: '/entities', label: '实体', icon: Boxes },
