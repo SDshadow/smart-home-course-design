@@ -1,14 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, ChevronDown, History, Radio, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, ChevronDown, Download, History, Radio, Search, Upload } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
 import CapabilityControl from '../components/devices/CapabilityControl';
 import NLBar from '../components/devices/NLBar';
 import Sparkline from '../components/devices/Sparkline';
-import { deviceApi } from '../api/endpoints';
-import { formatTime } from '../api/client';
+import { catalogApi, deviceApi } from '../api/endpoints';
+import { downloadBlob, formatTime } from '../api/client';
 import { useCatalogStore } from '../store/useCatalogStore';
+import { useDesignStore } from '../store/useDesignStore';
 import { useDeviceStore } from '../store/useDeviceStore';
+import { useFloorplanStore } from '../store/useFloorplanStore';
 
 const STATE_LABELS = {
   power: '开关',
@@ -119,24 +121,90 @@ function DeviceCard({ device }) {
   );
 }
 
+function errorText(error, fallback) {
+  const detail = error?.detail;
+  if (typeof detail === 'string' && detail) return detail;
+  if (Array.isArray(detail)) {
+    const text = detail.map((item) => item?.msg).filter(Boolean).join('；');
+    if (text) return text;
+  }
+  return error?.message || fallback;
+}
+
 export default function Devices() {
   const byId = useDeviceStore((state) => state.byId);
   const connected = useDeviceStore((state) => state.connected);
   const fetchAll = useDeviceStore((state) => state.fetchAll);
+  const applyDevices = useDeviceStore((state) => state.applyDevices);
   const rooms = useCatalogStore((state) => state.rooms);
+  const types = useCatalogStore((state) => state.types);
   const loadCatalog = useCatalogStore((state) => state.load);
   const [query, setQuery] = useState('');
   const [roomFilter, setRoomFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryObjectIds, setCategoryObjectIds] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [exporting, setExporting] = useState('');
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     fetchAll();
     loadCatalog();
   }, [fetchAll, loadCatalog]);
 
+  const categories = useMemo(
+    () => [...new Set(types.map((type) => type.category).filter(Boolean))].sort(),
+    [types],
+  );
+
+  const categoryTypeKeys = useMemo(
+    () => new Set(types.filter((type) => type.category === categoryFilter).map((type) => type.key)),
+    [types, categoryFilter],
+  );
+
+  useEffect(() => {
+    if (categoryFilter === 'all') {
+      setCategoryObjectIds(null);
+      return undefined;
+    }
+    let cancelled = false;
+    setCategoryObjectIds(null);
+    // 类别筛选交给后端：GET /api/furniture?category=，同时带上当前房间。
+    catalogApi
+      .furniture({
+        category: categoryFilter,
+        roomId: roomFilter === 'all' ? undefined : roomFilter,
+      })
+      .then((result) => {
+        if (cancelled) return;
+        setCategoryObjectIds(
+          new Set((result.items || []).map((item) => item.objectId).filter(Boolean)),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setCategoryObjectIds(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [categoryFilter, roomFilter]);
+
   const devices = useMemo(() => {
     let list = Object.values(byId);
     if (roomFilter !== 'all') {
       list = list.filter((device) => String(device.roomId) === String(roomFilter));
+    }
+    if (categoryFilter !== 'all') {
+      list = list.filter((device) => {
+        if (categoryObjectIds) {
+          return (
+            categoryObjectIds.has(device.objectId) ||
+            (!device.objectId && categoryTypeKeys.has(device.typeKey))
+          );
+        }
+        return categoryTypeKeys.has(device.typeKey) || device.category === categoryFilter;
+      });
     }
     if (query.trim()) {
       const needle = query.trim().toLowerCase();
@@ -147,7 +215,7 @@ export default function Devices() {
       );
     }
     return list.sort((a, b) => (a.roomId || 0) - (b.roomId || 0) || a.id - b.id);
-  }, [byId, query, roomFilter]);
+  }, [byId, query, roomFilter, categoryFilter, categoryObjectIds, categoryTypeKeys]);
 
   const grouped = useMemo(() => {
     const map = new Map();
@@ -160,6 +228,81 @@ export default function Devices() {
   }, [devices]);
 
   const onlineCount = devices.filter((device) => device.online).length;
+
+  const handleExportJson = async () => {
+    setExporting('json');
+    setNotice(null);
+    try {
+      const data = await catalogApi.exportItems('json');
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json;charset=utf-8',
+      });
+      downloadBlob(blob, 'furniture.json');
+      setNotice({
+        kind: 'success',
+        text: `已导出 ${data.items?.length ?? 0} 件家具（JSON）`,
+      });
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorText(error, '导出 JSON 失败') });
+    } finally {
+      setExporting('');
+    }
+  };
+
+  const handleExportCsv = async () => {
+    setExporting('csv');
+    setNotice(null);
+    try {
+      await catalogApi.exportItems('csv');
+      setNotice({ kind: 'success', text: 'CSV 文件已开始下载' });
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorText(error, '导出 CSV 失败') });
+    } finally {
+      setExporting('');
+    }
+  };
+
+  const handleImportFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setImporting(true);
+    setNotice(null);
+    try {
+      const text = await file.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error('JSON 解析失败，请检查文件内容');
+      }
+      const items = Array.isArray(parsed) ? parsed : parsed?.items;
+      if (!Array.isArray(items) || items.length === 0) {
+        throw new Error('文件中没有可导入的家具数据');
+      }
+      const result = await catalogApi.importItems(items, 'merge');
+      const importedCount = result.imported ?? items.length;
+      try {
+        if (result.data?.objects) useDesignStore.getState().setObjects(result.data.objects);
+        if (result.revision !== undefined && result.revision !== null) {
+          useFloorplanStore.getState().setRevision(result.revision);
+        }
+        if (Array.isArray(result.devices)) applyDevices(result.devices);
+        await fetchAll();
+      } catch {
+        /* 导入已成功，前端刷新失败不覆盖成功提示 */
+      }
+      if (categoryFilter !== 'all') setCategoryFilter('all');
+      setNotice({
+        kind: 'success',
+        text: `已导入 ${importedCount} 件，刷新页面查看`,
+      });
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorText(error, '导入失败') });
+    } finally {
+      setImporting(false);
+    }
+  };
 
   return (
     <div className="app-page">
@@ -200,7 +343,7 @@ export default function Devices() {
           </div>
         </div>
 
-        <div className="toolbar">
+        <div className="toolbar" style={{ flexWrap: 'wrap' }}>
           <label className="search-box">
             <Search size={15} />
             <input
@@ -217,7 +360,55 @@ export default function Devices() {
               </option>
             ))}
           </select>
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+          >
+            <option value="all">全部类别</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={handleExportJson}
+            disabled={exporting === 'json'}
+          >
+            <Download size={14} /> {exporting === 'json' ? '导出中…' : '导出 JSON'}
+          </button>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={handleExportCsv}
+            disabled={exporting === 'csv'}
+          >
+            <Download size={14} /> {exporting === 'csv' ? '导出中…' : '导出 CSV'}
+          </button>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={importing}
+          >
+            <Upload size={14} /> {importing ? '导入中…' : '导入'}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: 'none' }}
+            onChange={handleImportFile}
+          />
         </div>
+
+        {notice && (
+          <div className={`alert ${notice.kind}`} style={{ marginTop: 12 }}>
+            {notice.text}
+          </div>
+        )}
 
         <NLBar />
 

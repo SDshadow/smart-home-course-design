@@ -15,16 +15,16 @@
 
 | 编号 | 功能 | 实现位置 |
 |---|---|---|
-| F1 | 家居物品管理：增删改查、按房间/类别筛选、关键字搜索、JSON 导入导出 | `frontend` 侧边栏/属性面板；`backend/app/api/routes/furniture.py`；`furniture` 投影表 |
-| F2 | 常用家具库：类型模板、差异化能力、图标、新增类型不改前端 | `furniture_types` 表 + `Sidebar` 动态目录 + 能力驱动控制面板 |
+| F1 | 家居物品管理：增删改查、按房间/类别筛选、关键字搜索、JSON/CSV 批量导入导出 | `frontend` 设备页（筛选/导出/导入）+ 侧边栏；`backend/app/api/routes/furniture.py`；`furniture` 投影表 |
+| F2 | 常用家具库：27 类类型模板、差异化能力、**每类一张 SVG 示意图**（`frontend/public/thumbs/*.svg`）、新增类型不改前端 | `furniture_types` 表 + `Sidebar` 动态目录 + `capabilities` 驱动控制面板 |
 | F3 | 平面图绘制与布放：墙体、吸附、拖拽/旋转/删除、持久化 | Home3D 编辑器 + `PUT /api/floorplan` 版本化保存 |
-| F4 | 设备控制与状态查询：开关/亮度/温度/模式、三处状态一致、历史曲线、成功/失败/超时反馈 | 设备模拟器 + 命令链路 + WebSocket + `devices` 页 |
-| F5 | 一键控制策略：回家/离家/睡眠/观影/晨起、条件+动作+延时、温控按季节/室内外温度/湿度动态计算、滞回、过程反馈 | `strategy/comfort.py`、`strategy/planner.py`、`strategy/scene_service.py` |
+| F4 | 设备控制与状态查询：开关/亮度/温度/模式、三处状态一致、历史曲线、成功/失败/超时反馈 | 设备模拟器 + 命令链路（requestId 幂等、8s 超时）+ WebSocket + `devices` 页 |
+| F5 | 一键控制策略：回家/离家/睡眠/观影/晨起、条件+动作集+延时、温控按季节/室内外温度/湿度动态计算、1℃ 滞回、过程反馈与依据说明 | `strategy/comfort.py`、`strategy/planner.py`、`strategy/scene_service.py` |
 
 ### 选做（E1 / E3）
 
-- **E1 环境感知与自适应**：模拟温度、湿度、光照、人体存在；高湿自动除湿、光线不足且有人自动开灯、无人自动关灯；规则带优先级、冷却时间；用户手动操作后自动策略进入 **接管 TTL**（默认 30 分钟）让位。
-- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关操作需要二次确认。
+- **E1 环境感知与自适应**：模拟温度、湿度、光照、人体存在；人体用「停留状态机」（有人 20~60 分钟、离开 3~12 分钟）而不是每 tick 随机；高湿自动除湿、光线不足且有人自动开灯、**连续无人 10 分钟自动关灯/空调/电视**；规则带优先级、冷却时间，冲突按「房间 + 设备组」仲裁；用户手动操作后自动策略进入 **接管 TTL**（默认 30 分钟）让位；每次自动决策落审计（`GET /api/automations/decisions`，环境页可见「最近的自动决策」）。
+- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组；没点名设备时按能力反推类型（温度→空调、亮度→灯），「调暗一点/调亮一点」映射到亮度；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/含糊指令/危险操作（关插座）需要二次确认。
 
 ---
 
@@ -85,7 +85,7 @@ npm run dev
 | `admin` | `admin123` | 家庭管理员 |
 | `member` | `member123` | 普通成员 |
 
-> 本地默认数据库为 `backend/smart_home.db`（SQLite）；容器通过 `DATABASE_URL` 使用 PostgreSQL。首次启动会自动建表并写入演示家庭：4 个房间、8m×6m 户型、37 件家具、13 台设备、5 个场景和 4 条自动规则。
+> 本地默认数据库为 `backend/smart_home.db`（SQLite，连接时自动设置 `journal_mode=WAL`、`synchronous=NORMAL`、`busy_timeout=5000`，见 `backend/app/data/db.py`）；容器通过 `DATABASE_URL` 使用 PostgreSQL。首次启动会自动建表并写入演示家庭：4 个房间、8m×6m 户型、37 件家具、13 台设备、5 个场景和 4 条自动规则。
 
 ---
 
@@ -186,7 +186,7 @@ POST /api/devices/{id}/commands
 
 ### 4.5 场景执行
 
-场景由 `actions[]` 描述，`target` 支持 `{room, type}`、`{type}` 或 `{deviceId}`；`value: "auto"` 表示由温控模型计算。内置回家、离家、睡眠、观影、晨起 5 个场景；执行时逐条下发，通过 `scene.progress` 推送步骤、状态与解释；前端同时轮询 `/api/scenes/runs/{id}` 兜底，WS 断线也能看到最终结果。
+场景由 `actions[]` 描述，`target` 支持 `{room, type}`、`{type}` 或 `{deviceId}`；`value: "auto"` 表示由温控模型计算；`delay_ms` 控制动作间隔（上限 60 秒）。场景还可以带 `condition`（`{all:[{sensor,op,value}]}`），不满足时直接跳过并说明原因，例如「仅当温度低于 26℃ 时执行」。内置回家、离家、睡眠、观影、晨起 5 个场景；执行时逐条下发，通过 `scene.progress` 推送步骤、状态与解释；前端同时轮询 `/api/scenes/runs/{id}` 兜底，WS 断线也能看到最终结果。
 
 ### 4.6 3D 渲染
 
@@ -208,14 +208,17 @@ POST /api/devices/{id}/commands
 | GET/POST | `/api/furniture-types` | 家具/设备类型库、注册新类型 |
 | GET/POST | `/api/furniture` | 家具列表（房间/类别/关键字筛选）、新增图元 |
 | PUT/DELETE | `/api/furniture/{objectId}` | 修改/删除图元并同步投影 |
+| GET | `/api/furniture/export?format=json\|csv` | 导出家居物品（CSV 带 BOM，Excel 可直接打开） |
+| POST | `/api/furniture/import` | 批量导入（`mode=merge\|replace`，逐项校验，最多 500 项） |
 | GET | `/api/devices` | 设备列表 + 能力 + 状态 |
 | POST | `/api/devices/{id}/commands` | 下发控制命令 |
 | GET | `/api/devices/{id}/state-logs` | 状态日志 |
 | GET | `/api/devices/{id}/history?capability=` | 能力历史曲线 |
-| GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行 |
+| GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表（含 `condition`）、执行 |
 | GET | `/api/env/latest`、`/api/env/history` | 环境数据 |
 | POST | `/api/env/simulate` | 注入环境（演示 E1） |
 | GET/PUT | `/api/automations` | 自动规则与开关 |
+| GET | `/api/automations/decisions` | 最近的自动决策（哪条规则、为什么执行/跳过） |
 | GET/PUT | `/api/settings` | 温控/环境配置，热更新 |
 | POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行 |
 | WS | `/ws/state?token=` | 设备状态、环境、场景进度推送 |
@@ -231,7 +234,7 @@ POST /api/devices/{id}/commands
 3. 「设备中心」：开关灯、调亮度/目标温度，观察状态与最近上报时间变化；点击「查看历史曲线」。
 4. 自然语言输入“把客厅空调调到26度”，展示解析结果与执行。
 5. 「场景」执行“回家模式”，展示逐步骤进度与温控依据；再演示“观影模式”“晨起模式”。
-6. 「环境」注入湿度 80%，等待高湿自动除湿规则触发；再手动关掉除湿机，说明接管让位。
+6. 「环境」注入湿度 80%，等待高湿自动除湿规则触发，页面下方「最近的自动决策」出现记录；再手动关掉除湿机，说明接管让位。把人体存在切成「无人」后可以说明「连续无人 10 分钟自动关灯/空调/电视」。
 7. 「设置」修改夏季舒适区间 → 立即生效；注册一个“加湿器”类型 → 侧边栏自动出现，无需改前端代码。
 
 ---
@@ -245,9 +248,42 @@ cd backend
 
 - `tests/test_comfort.py`：夏/冬/过渡季、湿度修正、滞回边界
 - `tests/test_capabilities.py`：能力校验（类型、范围、只读）
-- `tests/test_nl.py`：关键词降级解析、模糊指令确认
+- `tests/test_nl.py`：关键词降级解析、能力反推类型、模糊指令确认
+- `tests/test_scene_strategy.py`：场景温控计划、延时限幅、场景条件判定、入参校验
+- `tests/test_furniture_io.py`：导出结构、CSV 表头、导入校验与落库
+- `tests/test_automation.py`：冲突分组、连续无人时长
+
+当前共 **31** 个后端用例，`31 passed`。
+
+非功能指标（实测，明细见 [`docs/05-性能测试报告.md`](docs/05-性能测试报告.md)）：
+
+| 指标 | 要求 | 实测 |
+| --- | --- | --- |
+| 命令端到端 | ≤ 1 s | p50 184 ms / p95 266 ms / max 308 ms（40 次采样） |
+| 首屏可用（生产构建） | ≤ 3 s | 218 ms（1366×768） |
+| 50 件家具帧率 | ≥ 30 FPS | 3D 52 FPS（拖拽 48 FPS）/ 2D 163 FPS |
+
+复现脚本：`tools/perf/measure_commands.py`（命令延迟）与 `tools/perf/measure_ui.cjs`（首屏 + 帧率，需本机 Chrome）。
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
+
+---
+
+## 8. 交付文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [`docs/01-可行性分析报告.md`](docs/01-可行性分析报告.md) | 选题、同类产品对比、技术/经济/时间可行性、风险对策 |
+| [`docs/02-需求规格说明书.md`](docs/02-需求规格说明书.md) | 角色、用例、FR/NFR 编号与验收标准 |
+| [`docs/03-概要设计说明书.md`](docs/03-概要设计说明书.md) | 五层架构、模块划分、关键时序、部署视图 |
+| [`docs/04-详细设计说明书.md`](docs/04-详细设计说明书.md) | 表结构、34 个接口、算法伪代码、前端状态设计 |
+| [`docs/05-性能测试报告.md`](docs/05-性能测试报告.md) | 非功能指标实测与复现方法 |
+| [`docs/06-测试报告.md`](docs/06-测试报告.md) | 用例清单、缺陷记录、测试结论 |
+| [`docs/07-用户手册.md`](docs/07-用户手册.md) | 安装、启动、操作路径、常见问题 |
+| [`docs/08-答辩提纲与演示脚本.md`](docs/08-答辩提纲与演示脚本.md) | 10 分钟汇报结构、7 分钟演示脚本、问答准备 |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 分层依赖与关键机制说明 |
+
+演示视频与答辩 PPT 需按 `08` 的脚本自行录制/制作。
 
 ---
 

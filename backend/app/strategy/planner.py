@@ -6,9 +6,10 @@ concerns and is easy to unit test.
 
 from typing import Any
 
-from app.strategy.comfort import compute_comfort
+from app.strategy.comfort import ComfortDecision, compute_comfort, desired_power
 
 DEVICE_TARGET_KEYS = {"room", "type", "deviceId"}
+MAX_DELAY_MS = 60_000  # 单个动作最多等 60 秒，防止误填卡住后台执行
 
 
 def _matches(device: dict[str, Any], target: dict[str, Any], room_context: str | None) -> bool:
@@ -32,12 +33,18 @@ def _resolve_value(
     env_by_room: dict[int, dict[str, Any]],
     comfort_cfg: dict[str, Any],
     month: int,
-) -> tuple[Any, str]:
+) -> tuple[Any, str, ComfortDecision | None]:
+    """Return (value, explanation, comfort decision).
+
+    ``decision`` is only produced for ``target_temp: auto`` so the planner can
+    also translate it into an explicit power on/off command (F5 滞回闭环).
+    """
+
     if value != "auto":
-        return value, ""
+        return value, "", None
 
     if capability != "target_temp":
-        return value, ""
+        return value, "", None
 
     env = env_by_room.get(device.get("room_id")) or {}
     decision = compute_comfort(
@@ -47,7 +54,16 @@ def _resolve_value(
         month=month,
         config=comfort_cfg,
     )
-    return decision.target, decision.reason
+    return decision.target, decision.reason, decision
+
+
+def _safe_delay_ms(action: dict[str, Any]) -> int:
+    try:
+        raw = int(action.get("delay_ms", 0) or 0)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, min(raw, MAX_DELAY_MS))
+
 
 
 def plan_actions(
@@ -65,7 +81,7 @@ def plan_actions(
         target = action.get("target") or {}
         capability = action.get("capability")
         raw_value = action.get("value")
-        delay_ms = int(action.get("delay_ms", 0) or 0)
+        delay_ms = _safe_delay_ms(action)
 
         matches = [device for device in devices if _matches(device, target, room_context)]
         if not matches:
@@ -85,7 +101,7 @@ def plan_actions(
             continue
 
         for device in matches:
-            value, explanation = _resolve_value(
+            value, explanation, decision = _resolve_value(
                 device, capability, raw_value, env_by_room, comfort_cfg, month
             )
             if capability == "target_temp" and value is None:
@@ -117,5 +133,25 @@ def plan_actions(
                     "explanation": explanation,
                 }
             )
+
+            # F5 滞回闭环：设定目标温度后，按「目标 ± 半个缓冲带」再下发一次开关，
+            # 到温自动停机、偏温自动开机；带内维持则不发开关命令。
+            if decision is not None:
+                current_power = bool((device.get("state") or {}).get("power"))
+                power = desired_power(decision, current_power)
+                if power is not None:
+                    intents.append(
+                        {
+                            "step": index,
+                            "deviceId": device["id"],
+                            "deviceName": device.get("name", ""),
+                            "capability": "power",
+                            "value": power,
+                            "delayMs": 0,
+                            "skip": False,
+                            "skipReason": "",
+                            "explanation": f"{explanation}；因此{'开启' if power else '关闭'}空调",
+                        }
+                    )
 
     return intents

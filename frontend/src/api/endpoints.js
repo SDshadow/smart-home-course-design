@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, apiBlob, downloadBlob } from './client';
 
 export const authApi = {
   login: (username, password) =>
@@ -18,6 +18,16 @@ export const catalogApi = {
     const suffix = query.toString() ? `?${query}` : '';
     return api(`/furniture${suffix}`);
   },
+  exportItems: async (format = 'json') => {
+    if (format === 'csv') {
+      const blob = await apiBlob('/furniture/export?format=csv');
+      downloadBlob(blob, 'furniture.csv');
+      return { downloaded: true, format: 'csv' };
+    }
+    return api('/furniture/export?format=json');
+  },
+  importItems: (items, mode = 'merge') =>
+    api('/furniture/import', { method: 'POST', body: { items, mode } }),
 };
 
 export const floorplanApi = {
@@ -69,6 +79,7 @@ export const automationApi = {
   toggle: (ruleId, enabled) =>
     api(`/automations/${ruleId}`, { method: 'PUT', body: { enabled } }),
   settings: () => api('/settings'),
+  decisions: (limit = 20) => api(`/automations/decisions?limit=${limit}`),
   updateSetting: (key, value) => api(`/settings/${key}`, { method: 'PUT', body: { value } }),
 };
 

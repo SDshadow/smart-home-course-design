@@ -563,11 +563,18 @@ RULES: list[dict[str, Any]] = [
     },
     {
         "key": "empty_off",
-        "name": "无人自动关灯",
+        "name": "无人自动关闭（灯/空调/电视）",
         "priority": 40,
-        "condition": {"all": [{"sensor": "occupancy", "op": "eq", "value": False}]},
+        "condition": {
+            "all": [
+                {"sensor": "occupancy", "op": "eq", "value": False},
+                {"sensor": "empty_for_s", "op": "gt", "value": 600},
+            ]
+        },
         "actions": [
             {"target": {"room": "$room", "type": "light"}, "capability": "power", "value": False},
+            {"target": {"room": "$room", "type": "ac"}, "capability": "power", "value": False},
+            {"target": {"room": "$room", "type": "tv"}, "capability": "power", "value": False},
         ],
         "cooldown_s": 120,
         "override_ttl_s": 1800,
@@ -722,4 +729,38 @@ async def ensure_seed(session: AsyncSession) -> None:
     for key, value in settings_rows.items():
         session.add(AppSetting(key=key, value=value))
 
+    await session.commit()
+
+# E1：老库升级——把「无人自动关灯」升级成「连续无人 10 分钟后关灯/空调/电视」。
+# create_all 不会改已有行，因此在启动时做一次幂等的数据升级。
+EMPTY_OFF_UPGRADE = {
+    "name": "无人自动关闭（灯/空调/电视）",
+    "condition": {
+        "all": [
+            {"sensor": "occupancy", "op": "eq", "value": False},
+            {"sensor": "empty_for_s", "op": "gt", "value": 600},
+        ]
+    },
+    "actions": [
+        {"target": {"room": "$room", "type": "light"}, "capability": "power", "value": False},
+        {"target": {"room": "$room", "type": "ac"}, "capability": "power", "value": False},
+        {"target": {"room": "$room", "type": "tv"}, "capability": "power", "value": False},
+    ],
+}
+
+
+async def upgrade_rules(session: AsyncSession) -> None:
+    rule = await session.scalar(select(AutomationRule).where(AutomationRule.key == "empty_off"))
+    if rule is None:
+        return
+    condition = rule.condition if isinstance(rule.condition, dict) else {}
+    items = condition.get("all")
+    already = isinstance(items, list) and any(
+        isinstance(item, dict) and item.get("sensor") == "empty_for_s" for item in items
+    )
+    if already:
+        return
+    rule.name = EMPTY_OFF_UPGRADE["name"]
+    rule.condition = EMPTY_OFF_UPGRADE["condition"]
+    rule.actions = EMPTY_OFF_UPGRADE["actions"]
     await session.commit()

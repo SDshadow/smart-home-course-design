@@ -13,6 +13,7 @@ import {
 import { useDesignStore } from '../../store/useDesignStore';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useDeviceStore } from '../../store/useDeviceStore';
+import CapabilityControl from '../devices/CapabilityControl';
 
 const TYPE_LABELS = { wall: '墙体', furniture: '家具', door: '门', window: '窗' };
 
@@ -83,6 +84,12 @@ export default function PropertiesPanel() {
 
   const selectedObj = selectedObjects[0];
   const isWall = selectedObj.type === 'wall';
+  const boundDevice = deviceByObjectId[selectedObj.id] || null;
+  const boundCapabilities = boundDevice
+    ? Object.entries(boundDevice.capabilities || {}).filter(
+        ([, schema]) => schema && schema.writable !== false,
+      )
+    : [];
 
   const handleNumberChange = (field, value) => {
     updateObjectWithHistory(selectedObj.id, {
@@ -147,10 +154,45 @@ export default function PropertiesPanel() {
                 </option>
               ))}
             </select>
-            {deviceByObjectId[selectedObj.id] && (
-              <div className="prop-device-line">
-                已绑定设备 · {deviceByObjectId[selectedObj.id].online ? '在线' : '离线'} ·{' '}
-                {deviceByObjectId[selectedObj.id].state?.power ? '开' : '关'}
+          </div>
+        )}
+        {!isWall && boundDevice && (
+          <div className="prop-section">
+            <div className="prop-section-header">
+              <div
+                className="prop-section-icon"
+                style={{ background: 'rgba(34, 197, 94, 0.1)', color: '#86efac' }}
+              >
+                <Box size={13} />
+              </div>
+              <div className="prop-label" style={{ marginBottom: 0 }}>
+                设备控制
+              </div>
+            </div>
+            <div
+              className="prop-device-line"
+              style={
+                boundDevice.online
+                  ? undefined
+                  : { background: 'rgba(239, 68, 68, 0.1)', color: '#fca5a5' }
+              }
+            >
+              {boundDevice.name || '已绑定设备'} · {boundDevice.online ? '在线' : '离线'}
+            </div>
+            {boundCapabilities.length > 0 ? (
+              <div className="cap-list" style={{ marginTop: 10 }}>
+                {boundCapabilities.map(([key, schema]) => (
+                  <CapabilityControl
+                    key={key}
+                    device={boundDevice}
+                    capability={key}
+                    schema={schema}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="muted" style={{ marginTop: 8 }}>
+                该设备暂无可控制的能力
               </div>
             )}
           </div>

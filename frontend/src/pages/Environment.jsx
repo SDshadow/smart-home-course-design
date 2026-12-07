@@ -10,6 +10,7 @@ export default function Environment() {
   const [latest, setLatest] = useState({ rooms: [] });
   const [history, setHistory] = useState([]);
   const [rules, setRules] = useState([]);
+  const [decisions, setDecisions] = useState([]);
   const [roomId, setRoomId] = useState(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState({
@@ -22,9 +23,14 @@ export default function Environment() {
 
   const load = async () => {
     try {
-      const [env, ruleList] = await Promise.all([envApi.latest(), automationApi.list()]);
+      const [env, ruleList, decisionList] = await Promise.all([
+        envApi.latest(),
+        automationApi.list(),
+        automationApi.decisions(15).catch(() => []),
+      ]);
       setLatest(env);
       setRules(ruleList);
+      setDecisions(Array.isArray(decisionList) ? decisionList : []);
       if (!roomId && env.rooms?.length) setRoomId(env.rooms[0].roomId);
       setError('');
     } catch (err) {
@@ -224,6 +230,39 @@ export default function Environment() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className="panel">
+          <h3>最近的自动决策</h3>
+          <p className="hint">每条记录回答「哪条规则、因为什么、动了哪些设备、为什么跳过」。</p>
+          {decisions.length === 0 ? (
+            <p className="hint">还没有自动执行记录。把环境调到规则阈值附近（例如湿度 &gt; 65%）就会产生。</p>
+          ) : (
+            <ul className="decision-list">
+              {decisions.map((item) => (
+                <li key={item.id}>
+                  <div>
+                    <strong>{item.detail?.ruleName || item.agent}</strong>
+                    <span className="muted">
+                      {' '}
+                      · 优先级 {item.detail?.priority ?? '-'} · 房间{' '}
+                      {(item.detail?.rooms || []).join('、') || '-'} · 成功 {item.detail?.ok ?? 0} /
+                      失败 {item.detail?.failed ?? 0} / 跳过 {item.detail?.skipped ?? 0}
+                    </span>
+                  </div>
+                  <div className="muted" style={{ fontSize: '0.72rem' }}>
+                    {new Date(item.ts).toLocaleString('zh-CN')}
+                    {(item.detail?.items || [])
+                      .filter((action) => action.skipReason)
+                      .slice(0, 1)
+                      .map((action, index) => (
+                        <span key={index}> · 跳过原因：{action.skipReason}</span>
+                      ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </main>
     </div>

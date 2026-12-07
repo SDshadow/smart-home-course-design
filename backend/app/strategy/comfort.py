@@ -104,19 +104,29 @@ def compute_comfort(
     if indoor is None:
         action = "set_target"
         detail = "暂未获取室内温度，先按季节与湿度设定目标温度"
-    elif indoor > target + hysteresis / 2:
-        action = "cool"
-        detail = f"室温高于目标 {hysteresis / 2:.1f}℃ 缓冲带，启动制冷"
-    elif indoor < target - hysteresis / 2:
-        action = "heat" if season == "winter" else "idle"
-        detail = (
-            f"室温低于目标 {hysteresis / 2:.1f}℃ 缓冲带，启动制热"
-            if season == "winter"
-            else f"室温低于目标 {hysteresis / 2:.1f}℃ 缓冲带，暂不制冷"
-        )
+    elif season == "summer":
+        # 夏季：高于目标 + 半个缓冲带才启动制冷，低于目标 - 半个缓冲带才停机，
+        # 带内保持，避免在阈值附近反复启停（F5 滞回）。
+        if indoor > target + hysteresis / 2:
+            action = "cool"
+            detail = f"室温高于目标 {hysteresis / 2:.1f}℃ 缓冲带，启动制冷"
+        elif indoor < target - hysteresis / 2:
+            action = "idle"
+            detail = f"室温已低于目标 {hysteresis / 2:.1f}℃ 缓冲带，停止制冷"
+        else:
+            action = "maintain"
+            detail = f"室温处于目标 ±{hysteresis / 2:.1f}℃ 缓冲带内，维持当前状态"
     else:
-        action = "maintain"
-        detail = f"室温处于目标 ±{hysteresis / 2:.1f}℃ 缓冲带内，维持当前状态"
+        # 冬季：低于目标 - 半个缓冲带才启动制热，高于目标 + 半个缓冲带才停机。
+        if indoor < target - hysteresis / 2:
+            action = "heat"
+            detail = f"室温低于目标 {hysteresis / 2:.1f}℃ 缓冲带，启动制热"
+        elif indoor > target + hysteresis / 2:
+            action = "idle"
+            detail = f"室温已高于目标 {hysteresis / 2:.1f}℃ 缓冲带，停止制热"
+        else:
+            action = "maintain"
+            detail = f"室温处于目标 ±{hysteresis / 2:.1f}℃ 缓冲带内，维持当前状态"
 
     reason = (
         f"当前室温 {indoor:.1f}℃、湿度 {(humidity or 0):.0f}%、室外 {outdoor if outdoor is not None else '--'}℃，"
@@ -145,3 +155,19 @@ def should_toggle(current_power: bool, indoor: float | None, target: int, hyster
     if current_power and indoor < target - hysteresis / 2:
         return False
     return None
+
+
+def desired_power(decision: ComfortDecision, current_power: bool) -> bool | None:
+    """把舒适决策翻译成空调开关命令（F5 滞回闭环）。
+
+    - ``cool`` / ``heat``：超出缓冲带，需要开机；
+    - ``idle``：已越过另一侧缓冲带，需要停机（本来就在关就不必再发）；
+    - ``maintain`` / ``set_target`` / ``ventilate``：带内保持，不下发开关命令。
+    """
+
+    if decision.action in {"cool", "heat"}:
+        return True
+    if decision.action == "idle":
+        return False if current_power else None
+    return None
+

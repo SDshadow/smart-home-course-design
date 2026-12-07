@@ -8,7 +8,7 @@ from app.api.deps import get_current_home, get_current_user
 from app.api.serializers import serialize_type
 from app.core.errors import ConflictError
 from app.data.db import get_session
-from app.data.models import FurnitureType, Home, User
+from app.data.models import Home, User
 from app.data.repositories import FurnitureTypeRepository, RoomRepository
 
 router = APIRouter(tags=["catalog"])
@@ -56,7 +56,7 @@ async def create_furniture_type(
     if existing is not None:
         raise ConflictError(f"类型 {payload.key} 已存在")
 
-    item = FurnitureType(
+    item = await FurnitureTypeRepository(session).create(
         key=payload.key,
         name=payload.name,
         category=payload.category,
@@ -70,7 +70,4 @@ async def create_furniture_type(
         capabilities=payload.capabilities or None,
         model=payload.model or None,
     )
-    session.add(item)
-    await session.commit()
-    await session.refresh(item)
     return serialize_type(item)

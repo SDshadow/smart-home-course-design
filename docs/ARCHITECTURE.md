@@ -55,6 +55,7 @@ flowchart TB
 
 - **几何**：`floorplans.data` 是 Home3D 文档的唯一真源（`{version, objects[]}`，厘米）。
 - **投影**：每次保存在同一事务内同步 `furniture` 行与 `devices` 行；删除图元级联删除设备。
+- **批量导入导出**：`FloorplanService.export_objects / import_objects` 与投影共用同一套校验；导入按 `merge/replace` 处理，`replace` 只保留墙体与门窗，整个过程只推进一个 revision。
 - **状态**：`devices.state` 由服务端维护；前端 `useDeviceStore` 只是 WebSocket 投影，不本地裁决。
 
 ## 3. 命令链路
@@ -109,10 +110,11 @@ flowchart LR
 
 ## 5. E1 冲突与接管
 
-- 规则按 `priority` 降序执行：高湿（90）> 光线不足（60）> 无人关灯（40）。
-- 同一轮执行中以 `(deviceId, capability)` 去重，低优先级规则不会覆盖高优先级结果。
-- `cooldown_s` 防止短时间内重复触发。
+- 规则按 `priority` 降序执行：高湿（90）> 光线不足（60）> 无人关闭（40）。
+- 冲突按 **房间 + 设备组** 仲裁（同一房间的空调开关/温度/风速同属 `hvac`），高优先级规则接管后，低优先级规则对同组设备的动作标记 skipped；同一条规则内部的多步动作不会互相拦截。
+- `cooldown_s` 防止短时间内重复触发；`empty_for_s` 由最近采样回溯计算「连续无人秒数」，避免刚离开就关空调。
 - 用户手动操作写入 `device_overrides.until`，自动规则命中时标记 skipped，理由回传前端。
+- 每次自动决策写 `audit_logs`（`automation.decision`），通过 `GET /api/automations/decisions` 暴露给「环境」页，回答「哪条规则、什么优先级、动了谁、为什么跳过」。场景同样支持 `condition`，不满足时 `SceneRun.status = skipped` 并记录原因。
 
 ## 6. E3 解析降级
 

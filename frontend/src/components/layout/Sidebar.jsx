@@ -3,6 +3,18 @@ import { useUIStore } from '../../store/useUIStore';
 import { Search, Square, DoorOpen, BedDouble, ChefHat, Bath, Palette, Cpu, Lightbulb } from 'lucide-react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 
+const thumbs = Object.keys({
+  sofa: 1, bed: 1, table: 1, chair: 1, wardrobe: 1, tvunit: 1, desk: 1, bookshelf: 1,
+  counter: 1, fridge: 1, stove: 1, sink: 1, bathtub: 1, toilet: 1, basin: 1, shower: 1,
+  door: 1, window: 1, ac: 1, curtain: 1, dehumidifier: 1, tv: 1, socket: 1, sensor: 1,
+  light: 1, floor: 1, planter: 1,
+});
+
+const thumbFor = (item) => {
+  const key = item.subType || item.key;
+  return thumbs.includes(key) ? `/thumbs/${key}.svg` : null;
+};
+
 const categories = [
   { id: 'walls', icon: Square, label: '墙体' },
   { id: 'doors', icon: DoorOpen, label: '门窗' },
@@ -68,6 +80,7 @@ export default function Sidebar() {
   } = useUIStore();
   const { types, rooms, load: loadCatalog } = useCatalogStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [brokenThumbs, setBrokenThumbs] = useState(() => new Set());
 
   React.useEffect(() => {
     loadCatalog();
@@ -332,7 +345,9 @@ export default function Sidebar() {
             </div>
           )}
 
-          {currentItems.map((item, index) => (
+          {currentItems.map((item, index) => {
+            const showThumb = Boolean(thumbFor(item)) && !brokenThumbs.has(item.subType || item.key);
+            return (
             <div
               key={item.name}
               className="drag-item select-none animate-fade-in"
@@ -346,7 +361,7 @@ export default function Sidebar() {
               <div
                 style={{
                   width: '100%',
-                  height: '56px',
+                  height: '72px',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--border-subtle)',
                   display: 'flex',
@@ -359,9 +374,19 @@ export default function Sidebar() {
                   pointerEvents: 'none',
                 }}
               >
-                <span style={{ fontSize: '0.8rem', fontWeight: 700, letterSpacing: '0.08em', pointerEvents: 'none' }}>
-                  {item.icon}
-                </span>
+                {showThumb ? (
+                  <img
+                    src={thumbFor(item)}
+                    alt={`${item.name}示意图`}
+                    className="catalog-thumb"
+                    loading="lazy"
+                    onError={() => setBrokenThumbs((prev) => new Set(prev).add(item.subType || item.key))}
+                  />
+                ) : (
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, letterSpacing: '0.08em', pointerEvents: 'none' }}>
+                    {item.icon}
+                  </span>
+                )}
                 <div
                   style={{
                     position: 'absolute',
@@ -401,7 +426,8 @@ export default function Sidebar() {
                 </span>
               </div>
             </div>
-          ))}
+            );
+          })}
 
           {currentItems.length === 0 && activeTab !== 'walls' && (
             <div

@@ -20,6 +20,32 @@ from app.data.repositories import DeviceRepository, SettingRepository
 
 _tick = 0
 
+# E1：人体存在用「停留状态机」而不是每个 tick 独立掷骰子，
+# 这样「有人/无人」会成段出现，自动策略才能根据连续无人时长做判断。
+# 单位是 tick（默认 3 秒一个 tick）。
+PRESENCE_OCCUPIED_TICKS = (400, 1200)  # 有人在房间停留 20~60 分钟
+PRESENCE_EMPTY_TICKS = (60, 240)  # 离开 3~12 分钟后可能回来
+
+_presence: dict[int, bool] = {}
+_presence_until: dict[int, int] = {}
+
+
+def _next_occupancy(room_id: int, tick: int, rng: random.Random) -> bool:
+    """Return whether the room is occupied now, keeping each state for a while."""
+
+    until = _presence_until.get(room_id)
+    if until is None or tick >= until:
+        current = _presence.get(room_id)
+        if current is None:
+            state = rng.random() > 0.4
+        else:
+            state = not current
+        _presence[room_id] = state
+        low, high = PRESENCE_OCCUPIED_TICKS if state else PRESENCE_EMPTY_TICKS
+        _presence_until[room_id] = tick + rng.randint(low, high)
+    return bool(_presence.get(room_id, True))
+
+
 
 def _round(value: float | None, digits: int = 2) -> float | None:
     return None if value is None else round(value, digits)
@@ -158,7 +184,7 @@ async def simulate_environment(session: AsyncSession, tick: int) -> None:
         if override.get("occupancy") is not None:
             occupancy = bool(override["occupancy"])
         elif environment.get("auto_occupancy", True):
-            occupancy = rng.random() > 0.35
+            occupancy = _next_occupancy(room.id, tick, rng)
 
         session.add(
             EnvSample(

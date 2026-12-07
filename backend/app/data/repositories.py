@@ -84,6 +84,13 @@ class FurnitureTypeRepository:
     async def map_by_keys(self) -> dict[str, FurnitureType]:
         return {item.key: item for item in await self.list_all()}
 
+    async def create(self, **fields: Any) -> FurnitureType:
+        item = FurnitureType(**fields)  # type: ignore[arg-type]
+        self.session.add(item)
+        await self.session.commit()
+        await self.session.refresh(item)
+        return item
+
 
 class FloorplanRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -316,6 +323,17 @@ class SceneRepository:
     async def get(self, scene_id: int) -> Scene | None:
         return await self.session.get(Scene, scene_id)
 
+    async def find_by_key(self, home_id: int, key: str) -> Scene | None:
+        return await self.session.scalar(
+            select(Scene).where(Scene.home_id == home_id, Scene.key == key)
+        )
+
+    async def create(self, home_id: int, **fields: Any) -> Scene:
+        scene = Scene(home_id=home_id, **fields)
+        self.session.add(scene)
+        await self.session.flush()
+        return scene
+
     async def create_run(self, scene_id: int, request_id: str) -> SceneRun:
         run = SceneRun(scene_id=scene_id, request_id=request_id, status="running", trace=[])
         self.session.add(run)
@@ -400,6 +418,11 @@ class AutomationRepository:
     async def get(self, rule_id: int) -> AutomationRule | None:
         return await self.session.get(AutomationRule, rule_id)
 
+    async def set_enabled(self, rule: AutomationRule, enabled: bool) -> AutomationRule:
+        rule.enabled = enabled
+        await self.session.commit()
+        return rule
+
 
 class AuditRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -407,6 +430,18 @@ class AuditRepository:
 
     async def add(self, actor: str, action: str, target: str = "", detail: dict[str, Any] | None = None) -> None:
         self.session.add(AuditLog(actor=actor, action=action, target=target, detail=detail or {}))
+
+    async def recent(self, action: str, limit: int = 50) -> list[AuditLog]:
+        """按动作类型取最近的审计记录（用于把自动决策暴露给界面）。"""
+
+        return list(
+            await self.session.scalars(
+                select(AuditLog)
+                .where(AuditLog.action == action)
+                .order_by(AuditLog.ts.desc())
+                .limit(limit)
+            )
+        )
 
 
 async def count_rows(session: AsyncSession, model: Any) -> int:

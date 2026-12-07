@@ -54,7 +54,7 @@ export default function AppNav() {
       <div className="app-nav-right">
         <span className={`ws-pill ${connected ? 'on' : 'off'}`}>
           {connected ? <Wifi size={13} /> : <WifiOff size={13} />}
-          {connected ? '实时连接' : '连接中'}
+          {connected ? '实时连接' : '已断开，正在重连…'}
         </span>
         <span className="app-nav-user">{user?.display_name || user?.username || '访客'}</span>
         <button

@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class LoginRequest(BaseModel):
@@ -31,9 +31,26 @@ class ObjectPatchRequest(BaseModel):
 
 
 class CommandRequest(BaseModel):
-    capability: str
+    capability: str = Field(min_length=1, max_length=32)
     value: Any
-    requestId: str | None = None
+    requestId: str | None = Field(default=None, max_length=64)
+
+
+class SceneActionTarget(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    room: str | None = Field(default=None, max_length=32)
+    type: str | None = Field(default=None, max_length=32)
+    deviceId: int | None = Field(default=None, ge=1)
+
+
+class SceneAction(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    target: SceneActionTarget = Field(default_factory=SceneActionTarget)
+    capability: str = Field(min_length=1, max_length=32)
+    value: Any = None
+    delay_ms: int = Field(default=0, ge=0, le=60_000)
 
 
 class SceneCreateRequest(BaseModel):
@@ -43,7 +60,8 @@ class SceneCreateRequest(BaseModel):
     description: str = ""
     priority: int = 50
     cooldown_s: int = 0
-    actions: list[dict[str, Any]] = Field(default_factory=list)
+    actions: list[SceneAction] = Field(default_factory=list)
+    condition: dict[str, Any] = Field(default_factory=dict)
 
 
 class SceneToggleRequest(BaseModel):
@@ -63,12 +81,13 @@ class NLRequest(BaseModel):
     execute: bool = True
     confirm: bool = False
     room: str | None = None
+    context: dict[str, Any] | None = None
 
 
 class EnvOverrideRequest(BaseModel):
-    temperature: float | None = None
-    humidity: float | None = None
-    illuminance: float | None = None
+    temperature: float | None = Field(default=None, ge=-30, le=60)
+    humidity: float | None = Field(default=None, ge=0, le=100)
+    illuminance: float | None = Field(default=None, ge=0, le=100_000)
     occupancy: bool | None = None
-    outdoor_temp: float | None = None
-    month: int | None = None
+    outdoor_temp: float | None = Field(default=None, ge=-50, le=60)
+    month: int | None = Field(default=None, ge=1, le=12)

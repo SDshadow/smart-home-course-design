@@ -27,6 +27,39 @@ from app.device.capabilities import build_default_state
 ALLOWED_OBJECT_TYPES = {"wall", "furniture", "door", "window"}
 GEOMETRY_KEYS = {"x", "y", "width", "height", "depth", "rotation", "start", "end", "color", "name", "roomId"}
 
+# --- F1 批量导入导出 -------------------------------------------------------
+IMPORT_MAX_ITEMS = 500
+IMPORT_MODES = {"merge", "replace"}
+# 替换模式下保留的结构性图元：墙体、门窗不参与「家具」的导入导出
+STRUCTURAL_TYPES = {"wall", "door", "window"}
+FURNITURE_IMPORT_KEYS = {
+    "id", "type", "subType", "name", "roomId", "x", "y", "rotation",
+    "width", "height", "depth", "color", "icon", "price", "zIndex",
+}
+
+
+def _finite_number(value: Any) -> float | None:
+    """把输入转成有限浮点数，失败返回 None（不抛异常，便于批量收集错误）。"""
+
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number != number or number in (float("inf"), float("-inf")):
+        return None
+    return number
+
+
+def _positive_number(value: Any, default: float) -> float | None:
+    if value is None:
+        return default
+    number = _finite_number(value)
+    if number is None or number <= 0 or number > 5000:
+        return None
+    return number
+
 
 class FloorplanService:
     def __init__(self, session: AsyncSession) -> None:
@@ -116,6 +149,141 @@ class FloorplanService:
         if len(data["objects"]) == before:
             raise NotFoundError("图元不存在")
         return await self.save(home_id, floorplan.revision, data, actor=actor)
+
+    async def export_objects(self, home_id: int) -> list[dict[str, Any]]:
+        """导出家居物品（F1）：把户型文档里的家具/设备压平成带房间名的列表。
+
+        导出结果与 ``import_objects`` 的入参同构，因此「导出 → 改 → 导入」可闭环。
+        """
+
+        floorplan = await self.get(home_id)
+        rooms = {room.id: room.name for room in await self.rooms.list_by_home(home_id)}
+        type_map = await self.types.map_by_keys()
+        items: list[dict[str, Any]] = []
+        for obj in floorplan.data.get("objects", []):
+            if obj.get("type") in STRUCTURAL_TYPES:
+                continue
+            sub_type = obj.get("subType") or obj.get("type")
+            type_row = type_map.get(sub_type)
+            room_id = obj.get("roomId")
+            items.append(
+                {
+                    "id": obj.get("id"),
+                    "subType": sub_type,
+                    "name": obj.get("name") or (type_row.name if type_row else sub_type),
+                    "category": type_row.category if type_row else None,
+                    "isDevice": bool(type_row and type_row.capabilities),
+                    "roomId": room_id if room_id in rooms else None,
+                    "roomName": rooms.get(room_id if room_id in rooms else None),
+                    "x": obj.get("x", 0),
+                    "y": obj.get("y", 0),
+                    "rotation": obj.get("rotation", 0),
+                    "width": obj.get("width"),
+                    "height": obj.get("height"),
+                    "depth": obj.get("depth"),
+                }
+            )
+        return items
+
+    async def import_objects(
+        self,
+        home_id: int,
+        items: list[dict[str, Any]],
+        *,
+        mode: str = "merge",
+        actor: str = "user",
+    ) -> tuple[Floorplan, list[Device], int]:
+        """批量导入家居物品（F1）。
+
+        ``merge`` 追加到现有户型；``replace`` 先清空家具/设备，保留墙体与门窗。
+        一次导入只提交一个 revision，避免逐条保存造成版本号暴涨。
+        未知类型、非法坐标会被拒绝并在错误信息里指到具体第几项。
+        """
+
+        if mode not in IMPORT_MODES:
+            raise ValidationError("mode 只能是 merge 或 replace")
+        if not isinstance(items, list) or not items:
+            raise ValidationError("导入数据为空：需要 items 数组")
+        if len(items) > IMPORT_MAX_ITEMS:
+            raise ValidationError(f"单次最多导入 {IMPORT_MAX_ITEMS} 件物品")
+
+        floorplan = await self.get(home_id)
+        type_map = await self.types.map_by_keys()
+        valid_rooms = {room.id for room in await self.rooms.list_by_home(home_id)}
+
+        objects = list(floorplan.data.get("objects", []))
+        if mode == "replace":
+            objects = [obj for obj in objects if obj.get("type") in STRUCTURAL_TYPES]
+        used_ids = {obj.get("id") for obj in objects}
+
+        normalized: list[dict[str, Any]] = []
+        errors: list[str] = []
+        for index, raw in enumerate(items):
+            label = f"第 {index + 1} 项"
+            if not isinstance(raw, dict):
+                errors.append(f"{label}：不是对象")
+                continue
+            sub_type = raw.get("subType") or raw.get("type")
+            if not isinstance(sub_type, str) or not sub_type or sub_type in STRUCTURAL_TYPES:
+                errors.append(f"{label}：缺少 subType")
+                continue
+            type_row = type_map.get(sub_type)
+            if type_row is None:
+                errors.append(f"{label}：未注册的类型「{sub_type}」")
+                continue
+
+            x = _finite_number(raw.get("x", 0))
+            y = _finite_number(raw.get("y", 0))
+            rotation = _finite_number(raw.get("rotation", 0))
+            width = _positive_number(raw.get("width"), type_row.width)
+            height = _positive_number(raw.get("height"), type_row.height)
+            depth = _positive_number(raw.get("depth"), type_row.depth)
+            if x is None or y is None or abs(x) > 100000 or abs(y) > 100000:
+                errors.append(f"{label}：坐标必须是数字（厘米）")
+                continue
+            if rotation is None:
+                errors.append(f"{label}：rotation 必须是数字")
+                continue
+            if width is None or height is None or depth is None:
+                errors.append(f"{label}：尺寸必须是 0~5000 厘米之间的数字")
+                continue
+
+            object_id = raw.get("id")
+            if not isinstance(object_id, str) or not object_id or object_id in used_ids:
+                object_id = uuid.uuid4().hex[:12]
+            used_ids.add(object_id)
+
+            room_id = raw.get("roomId")
+            if not isinstance(room_id, int) or room_id not in valid_rooms:
+                room_id = None
+
+            obj: dict[str, Any] = {
+                "id": object_id,
+                "type": "furniture",
+                "subType": sub_type,
+                "name": raw.get("name") or type_row.name,
+                "x": x,
+                "y": y,
+                "rotation": rotation,
+                "width": width,
+                "height": height,
+                "depth": depth,
+                "zIndex": len(objects) + len(normalized),
+            }
+            if room_id is not None:
+                obj["roomId"] = room_id
+            for extra in ("color", "icon", "price"):
+                if extra in raw and raw[extra] is not None:
+                    obj[extra] = raw[extra]
+            obj = {key: value for key, value in obj.items() if key in FURNITURE_IMPORT_KEYS}
+            normalized.append(obj)
+
+        if errors:
+            raise ValidationError("导入失败：" + "；".join(errors[:5]))
+
+        data = {"version": floorplan.data.get("version", 1), "objects": objects + normalized}
+        saved_plan, devices = await self.save(home_id, floorplan.revision, data, actor=actor)
+        return saved_plan, devices, len(normalized)
 
     def _validate(self, data: dict[str, Any]) -> None:
         if not isinstance(data, dict) or not isinstance(data.get("objects"), list):

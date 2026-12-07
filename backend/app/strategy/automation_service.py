@@ -12,6 +12,7 @@ from app.core.ws import manager
 from app.data.db import SessionLocal
 from app.data.models import utcnow
 from app.data.repositories import (
+    AuditRepository,
     AutomationRepository,
     DeviceRepository,
     EnvRepository,
@@ -31,6 +32,22 @@ def _elapsed_since(value: datetime | None) -> float | None:
     return (datetime.now(timezone.utc).replace(tzinfo=None) - value).total_seconds()
 
 
+# E1：冲突仲裁按「房间 + 设备组」而不是「设备 + 能力」。
+# 同一房间的空调温度、风速、开关属于同一组 HVAC，高优先级规则一旦接管，
+# 低优先级规则就不能再对同组设备指手画脚，避免一条规则关空调、另一条又开。
+def _intent_group(device: dict[str, Any] | None, capability: str) -> str:
+    type_key = (device or {}).get("type_key") or ""
+    if type_key == "ac" or capability in {"target_temp", "fan_speed", "mode"}:
+        return "hvac"
+    if type_key == "dehumidifier" or capability == "target_humidity":
+        return "humidity"
+    if type_key == "light":
+        return "lighting"
+    if type_key == "curtain":
+        return "shade"
+    return type_key or capability
+
+
 class AutomationService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -39,6 +56,22 @@ class AutomationService:
         self.rooms = RoomRepository(session)
         self.env = EnvRepository(session)
         self.settings = SettingRepository(session)
+        self.audit = AuditRepository(session)
+
+    async def _empty_for_s(self, home_id: int, room_id: int) -> float:
+        """连续无人的秒数：从最近一条采样往回数，直到遇到「有人」为止。"""
+
+        samples = await self.env.history(home_id, room_id, limit=400)
+        if not samples or samples[0].occupancy:
+            return 0.0
+        oldest = samples[0].ts
+        for sample in samples[1:]:
+            if sample.occupancy:
+                break
+            oldest = sample.ts
+        if oldest is None:
+            return 0.0
+        return max(0.0, _elapsed_since(oldest) or 0.0)
 
     async def run_once(self) -> list[dict[str, Any]]:
         home = await HomeRepository(self.session).first()
@@ -74,7 +107,9 @@ class AutomationService:
         }
 
         summaries: list[dict[str, Any]] = []
-        processed: set[tuple[int, str]] = set()
+        processed: set[tuple[int | None, str]] = set()
+        devices_by_id = {device["id"]: device for device in devices}
+        empty_cache: dict[int, float] = {}
 
         for rule in rules:
             elapsed = _elapsed_since(rule.last_run_at)
@@ -86,12 +121,16 @@ class AutomationService:
                 sample = await self.env.latest(home.id, room.id)
                 if sample is None:
                     continue
+                if room.id not in empty_cache:
+                    empty_cache[room.id] = await self._empty_for_s(home.id, room.id)
                 env = {
                     "temperature": sample.temperature,
                     "humidity": sample.humidity,
                     "illuminance": sample.illuminance,
                     "occupancy": sample.occupancy,
+                    "occupied": sample.occupancy,
                     "outdoor_temp": sample.outdoor_temp,
+                    "empty_for_s": empty_cache[room.id],
                 }
                 if evaluate_condition(rule.condition, env):
                     matched.append((room, env))
@@ -100,6 +139,7 @@ class AutomationService:
                 continue
 
             intents: list[dict[str, Any]] = []
+            rule_keys: set[tuple[int | None, str]] = set()
             for room, env in matched:
                 planned = plan_actions(
                     rule.actions or [],
@@ -111,15 +151,17 @@ class AutomationService:
                 )
                 for intent in planned:
                     device_id = intent.get("deviceId")
-                    key = (device_id, intent.get("capability")) if device_id else None
+                    device = devices_by_id.get(device_id)
+                    group = _intent_group(device, intent.get("capability") or "")
+                    key = (device.get("room_id"), group) if device else None
                     if device_id in overrides:
                         intent["skip"] = True
                         intent["skipReason"] = "用户手动接管中，自动策略暂时让位"
                     elif key is not None and key in processed:
                         intent["skip"] = True
-                        intent["skipReason"] = "已被更高优先级规则处理"
+                        intent["skipReason"] = "同一房间的同类设备已被更高优先级规则接管"
                     elif key is not None:
-                        processed.add(key)
+                        rule_keys.add(key)
                     intents.append(intent)
 
             if not intents:
@@ -133,6 +175,43 @@ class AutomationService:
                 progress_type="automation.event",
             )
             rule.last_run_at = utcnow()
+            # 同一条规则内部的多个动作属于同一意图，执行完再登记，
+            # 只拦「后续更低优先级的规则」。
+            processed.update(rule_keys)
+            reasons = {
+                (intent.get("deviceId"), intent.get("capability")): intent.get("skipReason") or ""
+                for intent in intents
+            }
+            # E1：把「哪条规则、什么优先级、动了哪些设备、成功/跳过原因」落审计，
+            # 界面据此回答「为什么自动执行 / 为什么没执行」。
+            await self.audit.add(
+                f"automation:{rule.key}",
+                "automation.decision",
+                f"rule:{rule.key}",
+                {
+                    "ruleName": rule.name,
+                    "priority": rule.priority,
+                    "rooms": [room.name for room, _ in matched],
+                    "status": result["status"],
+                    "ok": result["ok"],
+                    "failed": result["failed"],
+                    "skipped": result["skipped"],
+                    "items": [
+                        {
+                            "deviceId": item.get("deviceId"),
+                            "deviceName": item.get("deviceName"),
+                            "capability": item.get("capability"),
+                            "value": item.get("value"),
+                            "status": item.get("status"),
+                            "skipReason": reasons.get(
+                                (item.get("deviceId"), item.get("capability")), ""
+                            ),
+                            "explanation": item.get("explanation", ""),
+                        }
+                        for item in result["trace"]
+                    ],
+                },
+            )
             await self.session.commit()
 
             summary = {

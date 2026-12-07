@@ -22,8 +22,26 @@ from app.data.repositories import (
     SettingRepository,
 )
 from app.strategy.planner import plan_actions
+from app.strategy.rules import evaluate_condition
 
 _background_tasks: set[asyncio.Task[Any]] = set()
+
+
+def _check_scene_condition(
+    condition: dict[str, Any] | None,
+    rooms: dict[int, str],
+    env_by_room: dict[int, dict[str, Any]],
+) -> tuple[bool, str]:
+    """场景条件（F5「条件 + 动作集」）：任一房间满足即放行，并说明命中的房间。"""
+
+    if not condition:
+        return True, "场景未设置前置条件"
+    if not env_by_room:
+        return False, "暂无环境采样，无法判断场景条件"
+    for room_id, env in env_by_room.items():
+        if evaluate_condition(condition, env):
+            return True, f"{rooms.get(room_id, '房间')} 已满足场景条件"
+    return False, "当前环境未满足场景条件（温度/湿度/光照/有人）"
 
 
 def _as_naive_utc(value: datetime | None) -> datetime | None:
@@ -93,6 +111,34 @@ class SceneService:
         comfort_cfg = await self.settings.get("comfort", {})
         environment = await self.settings.get("environment", {}) or {}
         month = int(environment.get("month") or datetime.now().month)
+
+        satisfied, condition_note = _check_scene_condition(scene.condition, rooms, env_by_room)
+        if not satisfied:
+            # 条件不满足：仍然留一条执行记录，便于前端解释「为什么没动作」。
+            run = await self.scenes.create_run(
+                scene.id, request_id=f"scene-{scene.key}-{uuid.uuid4().hex[:12]}"
+            )
+            run.status = "skipped"
+            run.trace = [
+                {
+                    "step": 0,
+                    "deviceId": None,
+                    "deviceName": "",
+                    "capability": None,
+                    "value": None,
+                    "status": "skipped",
+                    "message": f"条件不满足，未执行任何动作：{condition_note}",
+                    "explanation": condition_note,
+                    "ts": utcnow().isoformat(),
+                }
+            ]
+            run.finished_at = utcnow()
+            scene.last_run_at = utcnow()
+            await self.audit.add(
+                actor, "scene.skipped", f"scene:{scene.key}", {"reason": condition_note}
+            )
+            await self.session.commit()
+            return run, []
 
         intents = plan_actions(
             scene.actions or [],

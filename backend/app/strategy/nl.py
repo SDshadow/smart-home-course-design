@@ -42,6 +42,21 @@ CAPABILITY_LABELS = {
     "input": "信号源",
 }
 
+# 能力 → 设备类型：说了“温度/亮度”却没点名设备时，用能力反推目标类型，
+# 避免把“把温度调到26度”误判成“关闭所有设备”。
+TYPE_BY_CAPABILITY = {
+    "target_temp": "ac",
+    "fan_speed": "ac",
+    "target_humidity": "dehumidifier",
+    "brightness": "light",
+    "color_temp": "light",
+    "volume": "tv",
+    "opening": "curtain",
+}
+
+ON_WORDS = ("打开", "开启", "启动", "开")
+OFF_WORDS = ("关闭", "关上", "停止", "关掉", "关")
+
 
 def _find_room(text: str) -> str | None:
     for room, aliases in ROOM_ALIASES.items():
@@ -71,6 +86,7 @@ def parse_intent(text: str, room_hint: str | None = None) -> dict[str, Any]:
 
     capability = "power"
     value: Any = True
+    note = ""
 
     if "湿度" in raw:
         capability = "target_humidity"
@@ -80,6 +96,12 @@ def parse_intent(text: str, room_hint: str | None = None) -> dict[str, Any]:
     elif any(word in raw for word in ("温度", "度", "℃")):
         capability = "target_temp"
         value = _number(raw, 26)
+    elif any(word in raw for word in ("调暗", "暗一点", "暗些", "太亮")):
+        capability = "brightness"
+        value = 30
+    elif any(word in raw for word in ("调亮", "亮一点", "亮些", "太暗")):
+        capability = "brightness"
+        value = 90
     elif "亮度" in raw:
         capability = "brightness"
         value = _number(raw, 80)
@@ -118,19 +140,26 @@ def parse_intent(text: str, room_hint: str | None = None) -> dict[str, Any]:
     if type_key == "light" and capability == "power" and "亮度" in raw:
         capability = "brightness"
 
-    if type_key is None:
-        capability = "power"
-        value = any(word in raw for word in ("打开", "开启", "启动", "开"))
+    if type_key is None and capability in TYPE_BY_CAPABILITY:
+        type_key = TYPE_BY_CAPABILITY[capability]
+        note = "（按能力推断设备类型）"
 
-    needs_confirmation = (type_key is None and value is False) or (
-        any(word in raw for word in ("所有", "全部")) and type_key is not None
+    explicit_direction = any(word in raw for word in ON_WORDS + OFF_WORDS)
+    ambiguous = capability == "power" and not explicit_direction
+    if ambiguous:
+        note = "（未识别开关方向，默认开启，请确认）"
+
+    needs_confirmation = (
+        ambiguous
+        or (type_key is None and value is False)
+        or (any(word in raw for word in ("所有", "全部")) and type_key is not None)
     )
     confidence = 0.9 if (room and type_key) else (0.75 if type_key else 0.5)
 
     label = CAPABILITY_LABELS.get(capability, capability)
     room_text = room or "全部房间"
     type_text = type_key or "全部设备"
-    explanation = f"解析结果：{room_text} / {type_text} / {label} → {value}"
+    explanation = f"解析结果：{room_text} / {type_text} / {label} → {value}{note}"
 
     return {
         "intent": {

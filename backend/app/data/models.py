@@ -198,6 +198,7 @@ class Scene(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     priority: Mapped[int] = mapped_column(Integer, default=50)
     actions: Mapped[list[dict[str, Any]]] = mapped_column(JSONType, default=list)
+    condition: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
     cooldown_s: Mapped[int] = mapped_column(Integer, default=0)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

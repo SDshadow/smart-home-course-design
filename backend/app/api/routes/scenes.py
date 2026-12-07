@@ -1,7 +1,6 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_home, get_current_user
@@ -26,6 +25,7 @@ def _serialize(scene: Scene) -> dict[str, Any]:
         "enabled": scene.enabled,
         "priority": scene.priority,
         "actions": scene.actions,
+        "condition": scene.condition or {},
         "cooldownS": scene.cooldown_s,
         "lastRunAt": iso(scene.last_run_at),
     }
@@ -46,20 +46,20 @@ async def create_scene(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    existing = await session.scalar(select(Scene).where(Scene.home_id == home.id, Scene.key == payload.key))
+    existing = await SceneRepository(session).find_by_key(home.id, payload.key)
     if existing is not None:
         raise ConflictError(f"场景标识 {payload.key} 已存在")
-    scene = Scene(
-        home_id=home.id,
+    scene = await SceneRepository(session).create(
+        home.id,
         key=payload.key,
         name=payload.name,
         icon=payload.icon,
         description=payload.description,
         priority=payload.priority,
         cooldown_s=payload.cooldown_s,
-        actions=payload.actions,
+        actions=[action.model_dump(exclude_none=True) for action in payload.actions],
+        condition=payload.condition,
     )
-    session.add(scene)
     await session.commit()
     await session.refresh(scene)
     return _serialize(scene)
@@ -72,12 +72,16 @@ async def run_scene(
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     run, intents = await SceneService(session).start(scene_id, actor=user.username)
-    return {
+    payload: dict[str, Any] = {
         "runId": run.id,
         "status": run.status,
         "total": len(intents),
         "sceneId": scene_id,
     }
+    if run.status == "skipped":
+        trace = run.trace or []
+        payload["message"] = trace[0].get("message") if trace else "场景条件不满足"
+    return payload
 
 
 @router.get("/runs/{run_id}")
