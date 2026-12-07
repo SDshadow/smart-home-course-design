@@ -9,12 +9,12 @@ from app.api.serializers import serialize_device
 from app.control.commands import CommandService
 from app.data.db import get_session
 from app.data.models import Home, User
-from app.data.repositories import (
-    DeviceRepository,
-    FurnitureTypeRepository,
-    RoomRepository,
-)
 from app.strategy import nl
+from app.strategy.disambiguation import (
+    load_inventory,
+    public_resolution,
+    resolve_targets,
+)
 from app.strategy.intents import list_intents
 
 router = APIRouter(prefix="/nl", tags=["natural-language"])
@@ -47,14 +47,29 @@ async def execute(
             "message": "该操作会影响多个设备，请确认后再次执行",
         }
 
-    devices = await DeviceRepository(session).find(
-        home.id, room_name=intent.get("room"), type_key=intent.get("type")
-    )
-    if not devices:
-        return {"ok": False, "parsed": parsed, "message": "没有找到匹配的设备", "results": []}
+    inventory = await load_inventory(session, home.id)
+    resolution = resolve_targets(payload.text, intent, inventory)
+    devices = resolution["devices"]
 
-    types = await FurnitureTypeRepository(session).map_by_keys()
-    rooms = {room.id: room for room in await RoomRepository(session).list_by_home(home.id)}
+    if resolution["requiresDisambiguation"]:
+        return {
+            "ok": False,
+            "requiresDisambiguation": True,
+            "parsed": parsed,
+            "message": "找到多个匹配设备，请指定房间或设备名称",
+            "candidates": resolution["candidates"],
+            "rooms": resolution["rooms"],
+            "resolution": public_resolution(resolution),
+            "results": [],
+        }
+    if not devices:
+        return {
+            "ok": False,
+            "parsed": parsed,
+            "message": "没有找到匹配的设备",
+            "resolution": public_resolution(resolution),
+            "results": [],
+        }
 
     results: list[dict[str, Any]] = []
     for device in devices:
@@ -79,6 +94,10 @@ async def execute(
     return {
         "ok": all(item["status"] == "ok" for item in results),
         "parsed": parsed,
+        "resolution": public_resolution(resolution),
         "results": results,
-        "devices": [serialize_device(device, types, rooms) for device in devices],
+        "devices": [
+            serialize_device(device, inventory.types, inventory.rooms)
+            for device in devices
+        ],
     }

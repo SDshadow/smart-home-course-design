@@ -16,6 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.data.models import Conversation, ConversationMessage, utcnow
 from app.data.repositories import ConversationRepository
 from app.strategy import nl
+from app.strategy.disambiguation import (
+    load_inventory,
+    public_resolution,
+    resolve_targets,
+)
 from app.strategy.intents import resolve_intent
 
 TYPE_LABELS = {
@@ -64,12 +69,23 @@ def merge_context(
     return merged, used
 
 
-def build_reply(intent: dict[str, Any], hass_intent: dict[str, Any]) -> str:
+def build_reply(
+    intent: dict[str, Any],
+    hass_intent: dict[str, Any],
+    resolution: dict[str, Any] | None = None,
+) -> str:
     room = intent.get("room") or "全部房间"
     type_key = intent.get("type")
     type_label = TYPE_LABELS.get(type_key or "", type_key or "设备")
     value = intent.get("value")
     name = hass_intent.get("name")
+
+    if resolution and resolution.get("requiresDisambiguation"):
+        choices = "、".join(
+            f"{candidate['deviceName']}（{candidate.get('roomName') or '未分配'}）"
+            for candidate in resolution.get("candidates", [])[:5]
+        )
+        return f"找到多个匹配设备：{choices}。请指定房间或设备名称。"
 
     if name == "HassTurnOn":
         reply = f"好的，打开{room}的{type_label}"
@@ -120,7 +136,11 @@ async def handle_message(
     merged, used = merge_context(parsed, conversation.context or {}, text)
     intent = merged["intent"]
     hass_intent = merged["hassIntent"]
-    reply = build_reply(intent, hass_intent)
+
+    inventory = await load_inventory(session, conversation.home_id)
+    resolution = resolve_targets(text, intent, inventory)
+    public = public_resolution(resolution)
+    reply = build_reply(intent, hass_intent, resolution)
 
     repo = ConversationRepository(session)
     user_message = await repo.add_message(
@@ -137,6 +157,7 @@ async def handle_message(
             "parsed": merged,
             "usedContext": used,
             "hassIntent": hass_intent,
+            "resolution": public,
         },
     )
 
@@ -160,6 +181,7 @@ async def handle_message(
         "parsed": merged,
         "usedContext": used,
         "followUp": bool(used),
+        "resolution": public,
         "context": context,
         "userMessage": serialize_message(user_message),
         "assistantMessage": serialize_message(assistant_message),

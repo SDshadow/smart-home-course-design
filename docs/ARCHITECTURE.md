@@ -130,6 +130,9 @@ LLM（可选，OpenAI 兼容） → 结构化校验 → 白名单 → 危险操�
 - `app/strategy/dialogue.py` 提供 Assist 对话：`conversations.context` 保存最近的 `room/type/capability/value/intent`，`conversation_messages` 保存 user/assistant 消息与解析 payload。
 - 上下文合并只补全缺失的 `room/type`；文本包含“所有/全部”时跳过继承，保持多设备确认语义。
 - `POST /api/assist/conversations/{id}/messages` 返回 `reply/parsed/usedContext/followUp/context`，对话按 `home_id + user_id` 隔离；消息记录复用现有 `iso` 序列化风格。
+- `app/strategy/disambiguation.py` 派生实体别名：完整设备名 + 去掉房间前缀的短名（至少 2 字），匹配时最长别名优先，避免“客厅主灯”与“主灯”互相误伤。
+- `resolve_targets()` 先按别名匹配，再回退到 `room/type` 过滤；多个目标且未说“所有/全部”时返回 `requiresDisambiguation`、`candidates`、`rooms`，由 `/api/nl/execute` 与对话 `resolution` 共同使用。
+- `GET /api/assist/aliases` 暴露别名清单，便于后续语音前端展示可操作设备。
 
 ## 7. 事务边界
 

@@ -10,6 +10,7 @@ from app.data.db import get_session
 from app.data.models import Home, User
 from app.data.repositories import ConversationRepository
 from app.strategy import dialogue
+from app.strategy.disambiguation import aliases_payload, load_inventory
 
 router = APIRouter(prefix="/assist", tags=["assist"])
 
@@ -28,6 +29,16 @@ async def _owned_conversation(
     ):
         raise NotFoundError("对话不存在")
     return conversation
+
+
+@router.get("/aliases")
+async def list_aliases(
+    home: Home = Depends(get_current_home),
+    user: User = Depends(require_permission("view")),
+    session: AsyncSession = Depends(get_session),
+) -> dict[str, Any]:
+    inventory = await load_inventory(session, home.id)
+    return {"items": aliases_payload(inventory)}
 
 
 @router.post("/conversations")

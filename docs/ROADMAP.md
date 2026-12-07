@@ -57,7 +57,7 @@
 
 - [x] H6.1 意图注册表：`HassTurnOn`、`HassTurnOff`、`HassSetTemperature` 等
 - [x] H6.2 对话 API 与多轮上下文
-- [ ] H6.3 实体别名与房间/设备消歧
+- [x] H6.3 实体别名与房间/设备消歧
 - [ ] H6.4 语音前端（浏览器 Web Speech / 可选 Whisper）
 - [ ] H6.5 危险操作确认与白名单
 
@@ -95,13 +95,14 @@
 - 健康检查与指标：`/api/health` 返回数据库延迟、WS 客户端、MQTT 发布/重连、自动化运行/待触发队列与 degraded 原因
 - Assist 意图注册表：`HassTurnOn/HassTurnOff/HassSetTemperature` 等 11 个意图、`/api/nl/intents` 发现接口、解析结果 `hassIntent` 注记
 - Assist 对话 API：`conversations` / `conversation_messages` 持久化、`POST /api/assist/conversations/{id}/messages` 多轮上下文复用、全局指令上下文隔离、按用户隔离
-- 77 个后端测试、17 个前端单元测试、24 个 Playwright 用例（新增备份用例通过）、前端 lint/build 通过
+- 实体别名与消歧：`/api/assist/aliases` 派生完整名/房间前缀短名、最长别名优先、多目标返回候选房间/设备、`/api/nl/execute` 与对话 resolution 统一复用
+- 80 个后端测试、17 个前端单元测试、24 个 Playwright 用例（新增备份用例通过）、前端 lint/build 通过
 
 下一批（按顺序）：
 
-1. H6.3 实体别名与房间/设备消歧
-2. H6.4 语音前端
-3. H6.5 危险操作确认与白名单
+1. H6.4 语音前端
+2. H6.5 危险操作确认与白名单
+3. 下一轮验收与文档整理
 
 ## 验收口径
 
