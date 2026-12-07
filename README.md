@@ -43,6 +43,7 @@ docker compose up -d --build
 - 接口文档：http://localhost:8000/docs
 - PostgreSQL：`localhost:5432`（smarthome / smarthome）
 - MQTT：`localhost:1883`（用户名/密码 `smarthome` / `smarthome`，主题前缀 `smarthome`）
+- MQTT TLS：`localhost:8883`（CA 自动生成，证书位于 `mqtt-certs` volume）
 
 停止：`docker compose down`；清空数据：`docker compose down -v`。
 
@@ -229,6 +230,16 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 mosquitto_sub -h localhost -u smarthome -P smarthome \
   -t "smarthome/light.light_1/state" -C 1
 ```
+
+TLS 8883（证书由 `mqtt-certs` 一次性容器生成）：
+
+```bash
+docker cp smart-home-mqtt:/mosquitto/certs/ca.crt ./ca.crt
+mosquitto_pub -h localhost -p 8883 --cafile ./ca.crt \
+  -u smarthome -P smarthome -t "smarthome/light.light_1/set" -m '{"state":"ON"}'
+```
+
+后端在 Compose 中默认走 `8883 + CA`；本地开发可通过 `MQTT_TLS=false` 使用明文 1883。
 
 演示密码由 Mosquitto 容器启动时生成，可在根目录 `.env` 中通过 `MQTT_USERNAME` / `MQTT_PASSWORD` 覆盖。
 

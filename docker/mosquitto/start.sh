@@ -19,4 +19,8 @@ chown -R mosquitto:mosquitto /tmp/mosquitto
 chmod 700 /tmp/mosquitto
 chmod 600 /tmp/mosquitto/passwd /tmp/mosquitto/acl
 
+chown -R mosquitto:mosquitto /mosquitto/certs
+chmod 600 /mosquitto/certs/ca.key /mosquitto/certs/server.key
+chmod 644 /mosquitto/certs/ca.crt /mosquitto/certs/server.crt
+
 exec mosquitto -c /mosquitto/config/mosquitto.conf

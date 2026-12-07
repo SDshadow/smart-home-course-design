@@ -9,7 +9,7 @@
 - [x] H1.1 MQTT Discovery：为 light/switch/sensor/binary_sensor/cover/climate/humidifier/media_player 发布 `homeassistant/.../config`
 - [x] H1.2 HA 命令报文：支持 ON/OFF、JSON light、cover OPEN/CLOSE/set_position、climate 分主题命令、humidifier、media_player
 - [x] H1.3 MQTT 用户名/密码 + ACL（容器启动时生成密码文件）
-- [ ] H1.3b MQTT TLS listener / 客户端证书
+- [x] H1.3b MQTT TLS listener / 客户端证书（8883 + 自动 CA）
 - [ ] H1.4 外部发现导入：订阅外部 `homeassistant/+/+/config`，自动创建设备/实体
 - [ ] H1.5 设备可用性：LWT、心跳、离线超时与重连状态
 - [ ] H1.6 集成管理页：MQTT 状态、主题、重新发布发现、手动重连
@@ -72,7 +72,7 @@
 - 高级动作：choose / repeat / notification / scene
 - 实体统计 API + 详情页统计卡片
 - Logbook 统一时间线
-- MQTT 用户名/密码 + ACL
+- MQTT 用户名/密码 + ACL + TLS 8883
 - 历史保留定时清理
 - 概览 Dashboard：区域实体卡片、快捷场景、自动化摘要
 - MQTT 触发器、parallel 动作、通知 toast
@@ -80,11 +80,11 @@
 
 下一批（按顺序）：
 
-1. H1.3b MQTT TLS
-2. H2.8b webhook / sun 触发器
-3. H4.1/H4.4 Dashboard 布局持久化与拖拽
-4. H3.4 通知中心持久化
-5. H1.4 外部 MQTT 发现导入
+1. H2.8b webhook / sun 触发器
+2. H4.1/H4.4 Dashboard 布局持久化与拖拽
+3. H3.4 通知中心持久化
+4. H1.4 外部 MQTT 发现导入
+5. H5.1 用户角色权限
 
 ## 验收口径
 

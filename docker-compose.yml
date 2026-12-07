@@ -18,6 +18,15 @@ services:
     ports:
       - "5432:5432"
 
+  mqtt-certs:
+    image: python:3.12-slim
+    container_name: smart-home-mqtt-certs
+    entrypoint: ["/bin/sh", "/scripts/gen-certs.sh"]
+    volumes:
+      - ./docker/mosquitto:/scripts:ro
+      - mqtt-certs:/certs
+    restart: "no"
+
   mqtt:
     image: eclipse-mosquitto:2
     container_name: smart-home-mqtt
@@ -27,8 +36,22 @@ services:
     entrypoint: ["/bin/sh", "/mosquitto/config/start.sh"]
     volumes:
       - ./docker/mosquitto:/mosquitto/config:ro
+      - mqtt-certs:/mosquitto/certs
+    depends_on:
+      mqtt-certs:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_pub -h localhost -p 8883 --cafile /mosquitto/certs/ca.crt -u $$MQTT_USERNAME -P $$MQTT_PASSWORD -t smarthome/health -m ok",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     ports:
       - "1883:1883"
+      - "8883:8883"
 
   backend:
     build: ./backend
@@ -41,17 +64,21 @@ services:
       SIMULATOR_FAILURE_RATE: "0.02"
       MQTT_ENABLED: "true"
       MQTT_HOST: mqtt
-      MQTT_PORT: "1883"
+      MQTT_PORT: "8883"
+      MQTT_TLS: "true"
+      MQTT_CA_CERT: /certs/ca.crt
       MQTT_USERNAME: ${MQTT_USERNAME:-smarthome}
       MQTT_PASSWORD: ${MQTT_PASSWORD:-smarthome}
       MQTT_BASE_TOPIC: smarthome
       MQTT_HA_DISCOVERY: "true"
       MQTT_DISCOVERY_PREFIX: homeassistant
+    volumes:
+      - mqtt-certs:/certs:ro
     depends_on:
       db:
         condition: service_healthy
       mqtt:
-        condition: service_started
+        condition: service_healthy
     ports:
       - "8000:8000"
 
@@ -65,3 +92,4 @@ services:
 
 volumes:
   pgdata:
+  mqtt-certs:

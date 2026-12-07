@@ -42,6 +42,7 @@
 19. **自动化高级动作**：choose / repeat / notification / scene
 20. **概览 Dashboard**：区域实体卡片、快捷场景、自动化摘要
 21. **MQTT 触发器 / parallel / notification toast**：自动化能力继续向 HA 靠拢
+22. **MQTT TLS 8883**：一次性 certgen 容器生成 CA/服务端证书，后端默认 TLS 连接
 
 ### 单位约定
 - Home3D 对象坐标单位为 **厘米**；`Canvas3D` 内 `SCALE = 100` 换算为米。
