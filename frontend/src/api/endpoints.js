@@ -97,6 +97,13 @@ export const entityApi = {
   mqttStatus: () => api('/integrations/mqtt/status'),
 };
 
+export const integrationApi = {
+  status: () => api('/integrations/mqtt/status'),
+  topics: () => api('/integrations/mqtt/topics'),
+  reconnect: () => api('/integrations/mqtt/reconnect', { method: 'POST' }),
+  republish: () => api('/integrations/mqtt/republish', { method: 'POST' }),
+};
+
 export const automationV2Api = {
   list: () => api('/automation'),
   create: (payload) => api('/automation', { method: 'POST', body: payload }),

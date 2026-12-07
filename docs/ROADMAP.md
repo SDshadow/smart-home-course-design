@@ -12,7 +12,7 @@
 - [x] H1.3b MQTT TLS listener / 客户端证书（8883 + 自动 CA）
 - [x] H1.4 外部发现导入：订阅外部 `homeassistant/+/+/config`，自动创建设备/实体
 - [x] H1.5 设备可用性：LWT、心跳、离线超时与重连状态
-- [ ] H1.6 集成管理页：MQTT 状态、主题、重新发布发现、手动重连
+- [x] H1.6 集成管理页：MQTT 状态、主题、重新发布发现、手动重连
 
 ## H2 自动化引擎
 
@@ -78,7 +78,8 @@
 - MQTT 触发器、parallel 动作、通知 toast
 - 外部 HA Discovery 导入：自动创建设备/实体并同步状态
 - 设备可用性：桥 LWT/心跳、外部设备 availability 订阅、离线超时与自动恢复
-- 39 个后端测试、前端 lint/build 通过
+- 集成管理页：MQTT 状态/主题总览、手动重连、重新发布 Discovery
+- 41 个后端测试、前端 lint/build 通过
 
 下一批（按顺序）：
 

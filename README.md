@@ -302,6 +302,15 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 - WebSocket 推送 `device.availability` 事件，设备页在线状态实时刷新。
 - `/api/integrations/mqtt/status` 返回 `lastConnectedAt`、`lastDisconnectedAt`、`lastHeartbeatAt`、`reconnects`、`deviceOfflineTimeout`。
 
+#### 集成管理页
+
+`/integrations` 汇总 MQTT 运维信息：
+
+- 连接状态、Broker、TLS/认证、基础主题、Discovery 前缀、发布数、待处理触发器。
+- 外部导入实体数、导入消息数、离线超时、桥可用性/心跳主题与最后心跳时间。
+- 「手动重连」重建 MQTT 客户端并重新握手；「重新发布发现」重发全部实体 config/state/discovery。
+- 主题订阅列表与逐实体状态/命令主题，页面每 8 秒自动刷新。
+
 ### 4.9 自动化引擎
 
 `automations` 表保存 HA 风格的 Trigger / Condition / Action：
@@ -359,6 +368,9 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 | GET | `/api/entities/{entity_id}/statistics` | 数值实体统计（min/max/mean/分桶） |
 | GET | `/api/logbook` | 实体/场景/自动化统一时间线 |
 | GET | `/api/integrations/mqtt/status` | MQTT 连接状态、发布/导入/可用性统计 |
+| GET | `/api/integrations/mqtt/topics` | 基础主题、订阅模式与逐实体主题 |
+| POST | `/api/integrations/mqtt/republish` | 重新发布全部发现/状态（需登录） |
+| POST | `/api/integrations/mqtt/reconnect` | 手动重建 MQTT 连接（需登录） |
 | GET/POST | `/api/automation` | 自动化列表、新建 |
 | PUT/DELETE | `/api/automation/{id}` | 修改、删除自动化 |
 | POST | `/api/automation/{id}/run` | 手动触发 |
@@ -410,6 +422,7 @@ cd backend
 - `tests/test_mqtt_discovery.py`：HA Discovery 报文
 - `tests/test_discovery_import.py`：外部 discovery 主题解析、模板状态提取、导入幂等
 - `tests/test_availability.py`：availability/LWT 解析、心跳超时、外部设备离线与恢复
+- `tests/test_integrations.py`：MQTT 状态/主题接口、重连与重发布权限及离线行为
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
 

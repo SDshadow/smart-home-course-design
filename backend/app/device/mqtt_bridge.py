@@ -155,6 +155,25 @@ class MqttBridge:
         self.connected = False
         self.client = None
 
+    def reconnect(self, loop: asyncio.AbstractEventLoop | None = None) -> bool:
+        """Tear down and recreate the MQTT client (manual reconnect)."""
+
+        if not settings.mqtt_enabled:
+            return False
+        target = loop or self.loop
+        if target is None:
+            return False
+        self.stop()
+        self.start(target)
+        return True
+
+    async def publish_all(self) -> int:
+        """Republish entity configs/states; returns the number of messages sent."""
+
+        before = self.published
+        await self._publish_all()
+        return self.published - before
+
     # ---- callbacks (runs in paho thread) ----
     def _on_connect(self, client, userdata, flags, reason_code, *args) -> None:
         if self._had_connection:
@@ -841,6 +860,8 @@ class MqttBridge:
             "importedMessages": self.imported_messages,
             "bridgeAvailabilityTopic": self.availability_topic,
             "heartbeatTopic": self.heartbeat_topic,
+            "tls": settings.mqtt_tls,
+            "auth": bool(settings.mqtt_username),
             "lastConnectedAt": self.last_connected_at,
             "lastDisconnectedAt": self.last_disconnected_at,
             "lastHeartbeatAt": self.last_heartbeat_at,

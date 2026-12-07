@@ -182,6 +182,7 @@ sequenceDiagram
 - 桥每 30s 发布 `smarthome/bridge/heartbeat`；`reconnects/lastConnectedAt/lastDisconnectedAt/lastHeartbeatAt` 通过 `/api/integrations/mqtt/status` 暴露。
 - 外部导入设备的 `availability_topic` 被订阅并映射到 `device.online` / `entity.available`；状态消息同时刷新 `reported_at` 作为心跳。
 - `app/data/availability.py` 的定时任务只对 `external` 设备执行离线超时（默认 120s），离线/恢复通过 WebSocket `device.availability` 推送，模拟设备不受影响。
+- 集成管理：`/api/integrations/mqtt/topics` 返回基础主题、订阅模式与逐实体主题；`POST .../republish` 重发全部发现，`POST .../reconnect` 重建 paho 客户端；前端 `/integrations` 页面每 8 秒轮询状态。
 
 ## 10. 自动化引擎
 

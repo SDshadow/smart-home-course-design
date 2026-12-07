@@ -7,6 +7,7 @@ import {
   Gauge,
   LayoutDashboard,
   LogOut,
+  Plug,
   ScrollText,
   Settings,
   SlidersHorizontal,
@@ -27,6 +28,7 @@ const links = [
   { to: '/automations', label: '自动化', icon: Bolt },
   { to: '/logbook', label: '日志', icon: ScrollText },
   { to: '/environment', label: '环境', icon: Thermometer },
+  { to: '/integrations', label: '集成', icon: Plug },
   { to: '/settings', label: '设置', icon: Settings },
 ];
 

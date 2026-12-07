@@ -2200,3 +2200,69 @@ input[type='range'] {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- integrations ---------- */
+.topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.topic-chips code {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--sh-text);
+  font-size: 0.66rem;
+  word-break: break-all;
+}
+
+.topic-chips code.discovery {
+  color: #c4b5fd;
+}
+
+.topic-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 380px;
+  overflow: auto;
+  border-radius: 10px;
+}
+
+.topic-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.6fr 1.6fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(148, 163, 184, 0.05);
+  font-size: 0.68rem;
+}
+
+.topic-row code {
+  color: var(--sh-muted);
+  font-size: 0.66rem;
+  word-break: break-all;
+}
+
+.topic-row strong {
+  font-size: 0.7rem;
+  word-break: break-all;
+}
+
+.topic-head {
+  background: transparent;
+  color: var(--sh-muted);
+  font-weight: 700;
+}
+
+.topic-head span {
+  font-size: 0.66rem;
+}
+
+@media (max-width: 760px) {
+  .topic-row {
+    grid-template-columns: 1fr;
+  }
+}

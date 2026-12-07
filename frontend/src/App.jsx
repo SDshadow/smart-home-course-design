@@ -9,6 +9,7 @@ import Automations from './pages/Automations';
 import Dashboard from './pages/Dashboard';
 import Logbook from './pages/Logbook';
 import Environment from './pages/Environment';
+import Integrations from './pages/Integrations';
 import Login from './pages/Login';
 import Scenes from './pages/Scenes';
 import Settings from './pages/Settings';
@@ -131,6 +132,14 @@ export default function App() {
           element={
             <RequireAuth>
               <Environment />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/integrations"
+          element={
+            <RequireAuth>
+              <Integrations />
             </RequireAuth>
           }
         />
