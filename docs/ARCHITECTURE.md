@@ -129,3 +129,46 @@ LLM（可选，OpenAI 兼容） → 结构化校验 → 白名单 → 危险操�
 - `FloorplanService.save`：校验 → 同步投影 → 更新 revision → 审计 → commit。
 - `CommandService.execute`：命令 + 状态 + 日志 + 审计在同一 session；调用方可选择 `commit=False` 由场景执行器逐步提交。
 - 场景执行器每步提交，失败不阻断后续步骤，最终状态为 `ok / partial / failed`。
+
+## 8. 实体模型
+
+```mermaid
+flowchart LR
+    A[Area 房间] --> D[Device 设备实例]
+    D --> E1[Entity climate.ac_1]
+    D --> E2[Entity sensor.ac_1_current_temp]
+    D --> E3[Entity sensor.ac_1_humidity]
+    E1 --> H[(entity_state_logs)]
+    E2 --> H
+    E3 --> H
+```
+
+- `devices.state` 仍是编辑器使用的聚合状态。
+- `entities` 是控制、历史、自动化和 MQTT 使用的规范状态。
+- `app/device/entity_model.py` 负责纯映射；`app/data/entities.py` 负责持久化；`app/control/entities.py` 负责服务调用。
+- 每次设备状态变化都会同步实体：状态变化写 `entity_state_logs`，属性变化更新 `last_reported`。
+
+## 9. MQTT 接入
+
+```mermaid
+sequenceDiagram
+    participant M as MQTT Client
+    participant B as Mosquitto
+    participant G as MqttBridge
+    participant E as EntityService
+    participant C as CommandService
+
+    M->>B: publish smarthome/light.light_1/set
+    B->>G: on_message
+    G->>E: command(entity_id, service, data)
+    E->>C: capability command
+    C->>C: 校验 / 执行 / 写状态
+    C-->>G: 更新后的 Entity
+    G->>B: publish .../state (retained)
+    B-->>M: state
+```
+
+- 主题前缀可配置（`MQTT_BASE_TOPIC`），默认 `smarthome`。
+- `MqttBridge` 在独立线程运行 paho-mqtt，通过 `run_coroutine_threadsafe` 把命令投递回 asyncio 事件循环。
+- Broker 不可用时只记录错误，不阻塞应用启动；模拟器与 WebSocket 继续工作。
+- MQTT 状态与页面/WS 状态同源，均来自实体同步。

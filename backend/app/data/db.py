@@ -21,12 +21,15 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
 async def init_db() -> None:
     from app.data import seed  # noqa: F401 - imported for side-effect free seeding
+    from app.data.entities import sync_all_entities
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
     async with SessionLocal() as session:
         await seed.ensure_seed(session)
+        await sync_all_entities(session)
+        await session.commit()
 
 
 async def dispose_db() -> None:

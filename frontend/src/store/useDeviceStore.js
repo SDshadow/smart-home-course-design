@@ -2,12 +2,18 @@ import { create } from 'zustand';
 
 import { deviceApi, envApi } from '../api/endpoints';
 
-const indexDevices = (items) => {
+const indexDevices = (items, previous = {}) => {
   const byId = {};
   const byObjectId = {};
   for (const device of items || []) {
-    byId[device.id] = device;
-    if (device.objectId) byObjectId[device.objectId] = device;
+    const prior = previous[device.id];
+    const merged = {
+      ...prior,
+      ...device,
+      entities: device.entities ?? prior?.entities ?? [],
+    };
+    byId[merged.id] = merged;
+    if (merged.objectId) byObjectId[merged.objectId] = merged;
   }
   return { byId, byObjectId };
 };
@@ -28,7 +34,7 @@ export const useDeviceStore = create((set, get) => ({
   automationEvents: [],
   lastScene: null,
 
-  applyDevices: (items) => set(indexDevices(items)),
+  applyDevices: (items) => set((state) => indexDevices(items, state.byId)),
 
   applyState: (deviceId, nextState) =>
     set((state) => {
@@ -65,7 +71,7 @@ export const useDeviceStore = create((set, get) => ({
       const envByRoom = {};
       for (const room of message.env || []) envByRoom[room.roomId] = room;
       set({
-        ...indexDevices(message.devices),
+        ...indexDevices(message.devices, get().byId),
         envByRoom,
         outdoorTemp: message.env?.[0]?.outdoorTemp,
         connected: true,

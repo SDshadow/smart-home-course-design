@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.data.db import SessionLocal
-from app.data.models import Device, Floorplan, utcnow
+from app.data.models import Device, Entity, Floorplan, utcnow
 from app.data.repositories import (
     AuditRepository,
     DeviceRepository,
@@ -22,7 +22,9 @@ from app.data.repositories import (
     HomeRepository,
     RoomRepository,
 )
+from app.data.entities import sync_device_entities
 from app.device.capabilities import build_default_state
+from app.device.mqtt_bridge import mqtt_bridge
 
 ALLOWED_OBJECT_TYPES = {"wall", "furniture", "door", "window"}
 GEOMETRY_KEYS = {"x", "y", "width", "height", "depth", "rotation", "start", "end", "color", "name", "roomId"}
@@ -63,7 +65,7 @@ class FloorplanService:
             )
 
         self._validate(data)
-        devices = await self._sync(home_id, floorplan, data)
+        devices, entities = await self._sync(home_id, floorplan, data)
         floorplan.data = {"version": data.get("version", 1), "objects": data["objects"]}
         floorplan.revision += 1
         floorplan.updated_at = utcnow()
@@ -75,6 +77,11 @@ class FloorplanService:
             {"revision": floorplan.revision, "objects": len(data["objects"])},
         )
         await self.session.commit()
+        device_map = {device.id: device for device in devices}
+        for entity in entities:
+            device = device_map.get(entity.device_id)
+            mqtt_bridge.publish_config(entity, device)
+            mqtt_bridge.publish_entity(entity, device)
         return floorplan, devices
 
     async def add_object(self, home_id: int, obj: dict[str, Any], *, actor: str = "user") -> tuple[Floorplan, list[Device]]:
@@ -138,7 +145,7 @@ class FloorplanService:
                 raise ValidationError(f"未知图元类型：{obj.get('type')}")
             data["objects"][index] = {key: value for key, value in obj.items() if key in allowed_keys}
 
-    async def _sync(self, home_id: int, floorplan: Floorplan, data: dict[str, Any]) -> list[Device]:
+    async def _sync(self, home_id: int, floorplan: Floorplan, data: dict[str, Any]) -> tuple[list[Device], list[Entity]]:
         type_map = await self.types.map_by_keys()
         valid_rooms = {room.id for room in await self.rooms.list_by_home(home_id)}
 
@@ -200,7 +207,13 @@ class FloorplanService:
             await self.furniture.delete_missing(home_id, keep_ids)
 
         await self.session.flush()
-        return await self.devices.list_by_home(home_id)
+        devices = await self.devices.list_by_home(home_id)
+        changed_entities: list[Entity] = []
+        for device in devices:
+            changed_entities.extend(
+                await sync_device_entities(self.session, device, source="floorplan")
+            )
+        return devices, changed_entities
 
 
 async def load_floorplan(home_id: int) -> tuple[Floorplan, list[Device]]:

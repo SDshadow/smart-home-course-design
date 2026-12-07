@@ -12,6 +12,7 @@ from app.data.models import Home, User
 from app.data.repositories import (
     CommandRepository,
     DeviceRepository,
+    EntityRepository,
     EnvRepository,
     FurnitureTypeRepository,
     RoomRepository,
@@ -52,9 +53,17 @@ async def list_devices(
         }
         for sample in latest_env
     }
+    entity_rows = await EntityRepository(session).list_by_home(home.id)
+    entities_by_device: dict[int, list] = {}
+    for entity in entity_rows:
+        entities_by_device.setdefault(entity.device_id, []).append(entity)
+
     return {
         "total": len(devices),
-        "items": [serialize_device(device, types, rooms) for device in devices],
+        "items": [
+            serialize_device(device, types, rooms, entities_by_device.get(device.id))
+            for device in devices
+        ],
         "env": env_by_room,
     }
 

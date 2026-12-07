@@ -77,3 +77,51 @@ export function formatCapabilityValue(capability, value) {
   }
   return ENUM_LABELS[value] || String(value ?? '--');
 }
+
+export const DOMAIN_LABELS = {
+  light: '灯',
+  climate: '温控',
+  cover: '窗帘',
+  sensor: '传感器',
+  binary_sensor: '二元传感器',
+  humidifier: '湿度设备',
+  media_player: '媒体播放器',
+  switch: '开关',
+};
+
+export const ATTRIBUTE_LABELS = {
+  friendly_name: '友好名称',
+  current_temperature: '当前温度',
+  temperature: '目标温度',
+  target_temp: '目标温度',
+  fan_mode: '风速',
+  hvac_mode: '模式',
+  humidity: '湿度',
+  current_humidity: '当前湿度',
+  target_humidity: '目标湿度',
+  brightness: '亮度（0-255）',
+  brightness_pct: '亮度（%）',
+  color_temp_kelvin: '色温（K）',
+  current_position: '当前位置',
+  volume_level: '音量（0-1）',
+  source: '信号源',
+  source_list: '信号源列表',
+  power_w: '功率',
+};
+
+export function formatEntityState(domain, state, unit = '') {
+  const value = String(state ?? 'unknown');
+  if (value === 'unknown') return '未知';
+  if (value === 'unavailable') return '不可用';
+  if (domain === 'climate') return ENUM_LABELS[value] || value;
+  if (domain === 'cover') return { open: '已打开', closed: '已关闭', opening: '开启中' }[value] || value;
+  if (domain === 'media_player') return value === 'on' ? '播放中' : '关闭';
+  if (domain === 'binary_sensor') {
+    if (value === 'on') return '有人';
+    return '无人';
+  }
+  if (value === 'on') return '开';
+  if (value === 'off') return '关';
+  if (!Number.isNaN(Number(value))) return `${value}${unit || ''}`;
+  return ENUM_LABELS[value] || value;
+}

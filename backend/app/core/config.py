@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     simulator_tick_s: float = 3.0
     automation_tick_s: float = 5.0
 
+    mqtt_enabled: bool = False
+    mqtt_host: str = "localhost"
+    mqtt_port: int = 1883
+    mqtt_username: str | None = None
+    mqtt_password: str | None = None
+    mqtt_base_topic: str = "smarthome"
+
     llm_base_url: str | None = None
     llm_api_key: str | None = None
     llm_model: str = "gpt-4o-mini"

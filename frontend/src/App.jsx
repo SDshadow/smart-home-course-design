@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 
 import Editor from './pages/Editor';
 import Devices from './pages/Devices';
+import Entities from './pages/Entities';
+import EntityDetail from './pages/EntityDetail';
 import Environment from './pages/Environment';
 import Login from './pages/Login';
 import Scenes from './pages/Scenes';
@@ -68,6 +70,22 @@ export default function App() {
           element={
             <RequireAuth>
               <Devices />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/entities"
+          element={
+            <RequireAuth>
+              <Entities />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/entities/:entityId"
+          element={
+            <RequireAuth>
+              <EntityDetail />
             </RequireAuth>
           }
         />

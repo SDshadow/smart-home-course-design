@@ -14,6 +14,8 @@ from app.data.models import (
     Device,
     DeviceOverride,
     DeviceStateLog,
+    Entity,
+    EntityStateLog,
     EnvSample,
     Floorplan,
     Furniture,
@@ -261,10 +263,77 @@ class DeviceRepository:
         return existing
 
 
-class CommandRepository:
+class EntityRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def get(self, entity_id: str) -> Entity | None:
+        return await self.session.scalar(select(Entity).where(Entity.entity_id == entity_id))
+
+    async def get_by_pk(self, entity_pk: int) -> Entity | None:
+        return await self.session.get(Entity, entity_pk)
+
+    async def list_by_device(self, device_id: int) -> list[Entity]:
+        return list(
+            await self.session.scalars(
+                select(Entity).where(Entity.device_id == device_id).order_by(Entity.id)
+            )
+        )
+
+    async def list_by_home(
+        self,
+        home_id: int,
+        *,
+        domain: str | None = None,
+        area_id: int | None = None,
+        device_id: int | None = None,
+        keyword: str | None = None,
+    ) -> list[Entity]:
+        stmt = select(Entity).join(Device, Entity.device_id == Device.id).where(Device.home_id == home_id)
+        if domain:
+            stmt = stmt.where(Entity.domain == domain)
+        if area_id is not None:
+            stmt = stmt.where(Device.room_id == area_id)
+        if device_id is not None:
+            stmt = stmt.where(Entity.device_id == device_id)
+        if keyword:
+            like = f"%{keyword}%"
+            stmt = stmt.where(or_(Entity.entity_id.ilike(like), Entity.name.ilike(like)))
+        return list(await self.session.scalars(stmt.order_by(Entity.domain, Entity.entity_id)))
+
+    async def list_all(self) -> list[Entity]:
+        return list(await self.session.scalars(select(Entity).order_by(Entity.domain, Entity.entity_id)))
+
+    async def add_log(
+        self,
+        entity: Entity,
+        *,
+        source: str = "system",
+    ) -> None:
+        self.session.add(
+            EntityStateLog(
+                entity_pk=entity.id,
+                entity_id=entity.entity_id,
+                state=entity.state,
+                attributes=entity.attributes or {},
+                source=source,
+            )
+        )
+
+    async def history(self, entity_id: str, limit: int = 200) -> list[EntityStateLog]:
+        return list(
+            await self.session.scalars(
+                select(EntityStateLog)
+                .where(EntityStateLog.entity_id == entity_id)
+                .order_by(EntityStateLog.ts.desc())
+                .limit(limit)
+            )
+        )
+
+
+class CommandRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
     async def create(
         self,
         *,

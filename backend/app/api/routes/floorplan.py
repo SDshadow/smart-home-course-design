@@ -9,7 +9,7 @@ from app.api.serializers import iso, serialize_device
 from app.control.floorplan import FloorplanService
 from app.data.db import get_session
 from app.data.models import Home, User
-from app.data.repositories import FurnitureTypeRepository, RoomRepository
+from app.data.repositories import EntityRepository, FurnitureTypeRepository, RoomRepository
 
 router = APIRouter(prefix="/floorplan", tags=["floorplan"])
 
@@ -18,7 +18,14 @@ async def device_payload(session: AsyncSession, home_id: int) -> list[dict[str, 
     types = await FurnitureTypeRepository(session).map_by_keys()
     rooms = {room.id: room for room in await RoomRepository(session).list_by_home(home_id)}
     devices = await FloorplanService(session).devices.list_by_home(home_id)
-    return [serialize_device(device, types, rooms) for device in devices]
+    entity_rows = await EntityRepository(session).list_by_home(home_id)
+    entities_by_device: dict[int, list] = {}
+    for entity in entity_rows:
+        entities_by_device.setdefault(entity.device_id, []).append(entity)
+    return [
+        serialize_device(device, types, rooms, entities_by_device.get(device.id))
+        for device in devices
+    ]
 
 
 @router.get("")

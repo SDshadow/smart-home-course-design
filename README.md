@@ -5,7 +5,8 @@
 - 前端：React 19 + Vite + Three.js + react-three-fiber + Zustand（基于开源项目 **Home3D** 二次开发）
 - 后端：FastAPI + SQLAlchemy 2（async）+ PostgreSQL
 - 实时：WebSocket（断线自动重连，场景执行有轮询兜底）
-- 部署：Docker Compose 一键启动；无 Docker 时可用 SQLite + Vite 本地跑通
+- 设备接入：实体模型（Area → Device → Entity）+ MQTT 桥 + 模拟器
+- 部署：Docker Compose 一键启动（PostgreSQL + Mosquitto + 后端 + Nginx 前端）；无 Docker 时可用 SQLite + Vite 本地跑通
 
 ---
 
@@ -41,6 +42,7 @@ docker compose up -d --build
 - 前端：http://localhost:8080
 - 接口文档：http://localhost:8000/docs
 - PostgreSQL：`localhost:5432`（smarthome / smarthome）
+- MQTT：`localhost:1883`（匿名，主题前缀 `smarthome`）
 
 停止：`docker compose down`；清空数据：`docker compose down -v`。
 
@@ -115,6 +117,7 @@ smart-home/
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── docs/                     # 设计文档与上游来源说明
+├── docker/                   # Mosquitto 等容器配置
 ├── sql/                      # 数据库说明
 ├── docker-compose.yml
 ├── start.ps1 / start.sh
@@ -196,6 +199,38 @@ POST /api/devices/{id}/commands
 - 默认开启「透视墙体」，便于查看室内家具；可在底部工具栏关闭。
 - 3D 中支持拖拽家具、拖拽墙体并联动门窗，与 2D 共用同一份 store。
 
+### 4.7 实体模型与 MQTT
+
+系统在设备之上增加了 Home Assistant 风格的实体层：
+
+```
+Area（房间） → Device（设备实例） → Entity（实体）
+```
+
+- 一个空调设备会派生 `climate.ac_1`、`sensor.ac_1_current_temp`、`sensor.ac_1_humidity` 三个实体。
+- 一个环境传感器会派生温度、湿度、光照、人体存在四个实体。
+- 实体字段包括 `entity_id`、`unique_id`、`domain`、`state`、`attributes`、`unit`、`device_class`、`state_class`、`available`、`last_changed`、`last_reported`。
+- 实体状态历史写入 `entity_state_logs`，用于详情页曲线与时间线。
+- 设备页的实体标签可直接跳转到实体详情页，详情页支持按领域下发服务调用（如 `turn_on`、`set_temperature`、`set_cover_position`）。
+
+MQTT 主题契约（默认前缀 `smarthome`）：
+
+| 方向 | 主题 | 说明 |
+|---|---|---|
+| 服务端 → 客户端 | `smarthome/<entity_id>/state` | retained JSON 状态、属性、可用性 |
+| 服务端 → 客户端 | `smarthome/<entity_id>/config` | retained 实体元数据 |
+| 客户端 → 服务端 | `smarthome/<entity_id>/set` | `{"service":"turn_on","data":{}}` |
+
+示例：
+
+```bash
+mosquitto_pub -h localhost -t "smarthome/light.light_1/set" \
+  -m '{"service":"turn_on","data":{}}'
+mosquitto_sub -h localhost -t "smarthome/light.light_1/state" -C 1
+```
+
+MQTT 未启用或 Broker 不可用时，模拟器、WebSocket 和页面控制仍可正常工作。
+
 ---
 
 ## 5. 主要接口
@@ -208,8 +243,13 @@ POST /api/devices/{id}/commands
 | GET/POST | `/api/furniture-types` | 家具/设备类型库、注册新类型 |
 | GET/POST | `/api/furniture` | 家具列表（房间/类别/关键字筛选）、新增图元 |
 | PUT/DELETE | `/api/furniture/{objectId}` | 修改/删除图元并同步投影 |
-| GET | `/api/devices` | 设备列表 + 能力 + 状态 |
-| POST | `/api/devices/{id}/commands` | 下发控制命令 |
+| GET | `/api/devices` | 设备列表 + 能力 + 状态 + 实体摘要 |
+| POST | `/api/devices/{id}/commands` | 下发设备能力命令 |
+| GET | `/api/entities` | 实体列表（按领域/区域/设备/关键字筛选） |
+| GET | `/api/entities/{entity_id}` | 实体详情、属性、MQTT 主题 |
+| POST | `/api/entities/{entity_id}/commands` | HA 风格服务调用（`service` + `data`） |
+| GET | `/api/entities/{entity_id}/history` | 实体状态历史 |
+| GET | `/api/integrations/mqtt/status` | MQTT 连接状态 |
 | GET | `/api/devices/{id}/state-logs` | 状态日志 |
 | GET | `/api/devices/{id}/history?capability=` | 能力历史曲线 |
 | GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行 |
@@ -231,8 +271,10 @@ POST /api/devices/{id}/commands
 3. 「设备中心」：开关灯、调亮度/目标温度，观察状态与最近上报时间变化；点击「查看历史曲线」。
 4. 自然语言输入“把客厅空调调到26度”，展示解析结果与执行。
 5. 「场景」执行“回家模式”，展示逐步骤进度与温控依据；再演示“观影模式”“晨起模式”。
-6. 「环境」注入湿度 80%，等待高湿自动除湿规则触发；再手动关掉除湿机，说明接管让位。
-7. 「设置」修改夏季舒适区间 → 立即生效；注册一个“加湿器”类型 → 侧边栏自动出现，无需改前端代码。
+6. 「实体」查看 `climate.ac_1`、`sensor.ac_1_current_temp` 等实体，进入详情页切换灯/调温度，观察属性、历史与 MQTT 主题。
+7. 用 `mosquitto_pub` 向 `smarthome/light.light_1/set` 发布命令，页面与 MQTT 状态同步变化。
+8. 「环境」注入湿度 80%，等待高湿自动除湿规则触发；再手动关掉除湿机，说明接管让位。
+9. 「设置」修改夏季舒适区间 → 立即生效；注册一个“加湿器”类型 → 侧边栏自动出现，无需改前端代码。
 
 ---
 
@@ -246,6 +288,8 @@ cd backend
 - `tests/test_comfort.py`：夏/冬/过渡季、湿度修正、滞回边界
 - `tests/test_capabilities.py`：能力校验（类型、范围、只读）
 - `tests/test_nl.py`：关键词降级解析、模糊指令确认
+- `tests/test_entities.py`：设备→实体映射、服务调用转换
+- `tests/test_api.py`：登录、户型、设备、场景、实体与实体命令冒烟
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 

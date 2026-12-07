@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
+  Boxes,
   Clapperboard,
   LayoutDashboard,
   LogOut,
@@ -17,6 +18,7 @@ import { useDeviceStore } from '../../store/useDeviceStore';
 const links = [
   { to: '/editor', label: '户型编辑', icon: LayoutDashboard },
   { to: '/devices', label: '设备中心', icon: SlidersHorizontal },
+  { to: '/entities', label: '实体', icon: Boxes },
   { to: '/scenes', label: '场景', icon: Clapperboard },
   { to: '/environment', label: '环境', icon: Thermometer },
   { to: '/settings', label: '设置', icon: Settings },

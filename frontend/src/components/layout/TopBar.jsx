@@ -12,6 +12,7 @@ import {
   FolderOpen,
   Sparkles,
   SlidersHorizontal,
+  Boxes,
   Clapperboard,
   Thermometer,
   Settings,
@@ -180,6 +181,9 @@ export default function TopBar() {
       <div className="topbar-nav">
         <Link className="btn-icon tooltip-container" data-tooltip="设备中心" to="/devices">
           <SlidersHorizontal size={15} />
+        </Link>
+        <Link className="btn-icon tooltip-container" data-tooltip="实体" to="/entities">
+          <Boxes size={15} />
         </Link>
         <Link className="btn-icon tooltip-container" data-tooltip="场景" to="/scenes">
           <Clapperboard size={15} />

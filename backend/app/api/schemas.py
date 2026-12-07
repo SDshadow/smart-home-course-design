@@ -72,3 +72,9 @@ class EnvOverrideRequest(BaseModel):
     occupancy: bool | None = None
     outdoor_temp: float | None = None
     month: int | None = None
+
+
+class EntityCommandRequest(BaseModel):
+    service: str = Field(min_length=1, max_length=64)
+    data: dict[str, Any] = Field(default_factory=dict)
+    requestId: str | None = None

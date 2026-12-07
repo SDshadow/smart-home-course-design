@@ -24,9 +24,11 @@ from app.data.repositories import (
     FurnitureTypeRepository,
     SettingRepository,
 )
+from app.data.entities import sync_device_entities
 from app.device.adapter import CommandFailure, SimulatedDeviceAdapter
 from app.device.base import DeviceAdapter
 from app.device.capabilities import validate_command
+from app.device.mqtt_bridge import mqtt_bridge
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -108,8 +110,11 @@ class CommandService:
                 await self.audit.add(
                     actor, "device.command", f"device:{device.id}", {"capability": capability, "value": normalized}
                 )
+                changed_entities = await sync_device_entities(self.session, device, source=source)
                 if commit:
                     await self.session.commit()
+                for entity in changed_entities:
+                    mqtt_bridge.publish_entity(entity, device)
                 await self._broadcast_state(device)
                 await self._broadcast_result(command)
                 return command

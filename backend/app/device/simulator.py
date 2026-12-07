@@ -17,6 +17,8 @@ from app.core.ws import manager
 from app.data.db import SessionLocal
 from app.data.models import Device, EnvSample, Room, utcnow
 from app.data.repositories import DeviceRepository, SettingRepository
+from app.data.entities import sync_device_entities
+from app.device.mqtt_bridge import mqtt_bridge
 
 _tick = 0
 
@@ -87,6 +89,10 @@ async def simulate_devices(session: AsyncSession) -> None:
     await session.commit()
 
     for device in changed:
+        changed_entities = await sync_device_entities(session, device, source="device")
+        await session.commit()
+        for entity in changed_entities:
+            mqtt_bridge.publish_entity(entity, device)
         await manager.broadcast(
             {
                 "type": "device.state",
@@ -116,6 +122,7 @@ async def simulate_environment(session: AsyncSession, tick: int) -> None:
     base_light = 650.0 if 7 <= hour <= 18 else 35.0
     seed = int(environment.get("seed", 42))
     rng = random.Random(seed + tick // 6)
+    sensor_devices: list[Device] = []
 
     for room in rooms:
         room_devices = devices_by_room.get(room.id, [])
@@ -183,6 +190,7 @@ async def simulate_environment(session: AsyncSession, tick: int) -> None:
                     "occupancy": occupancy,
                 }
                 device.reported_at = utcnow()
+                sensor_devices.append(device)
 
         await manager.broadcast(
             {
@@ -199,6 +207,12 @@ async def simulate_environment(session: AsyncSession, tick: int) -> None:
         )
 
     await session.commit()
+
+    for device in sensor_devices:
+        changed_entities = await sync_device_entities(session, device, source="device")
+        await session.commit()
+        for entity in changed_entities:
+            mqtt_bridge.publish_entity(entity, device)
 
 
 async def simulator_loop() -> None:

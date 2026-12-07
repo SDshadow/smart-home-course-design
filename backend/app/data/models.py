@@ -167,6 +167,53 @@ class DeviceStateLog(Base):
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
+class Entity(Base):
+    """Home-Assistant-style entity derived from a device capability group.
+
+    A device can expose several entities (climate + sensors, humidifier + sensor,
+    etc.). ``devices.state`` remains the aggregate projection used by the 2D/3D
+    editor, while entities are the canonical state used by dashboards,
+    automations and MQTT.
+    """
+
+    __tablename__ = "entities"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("devices.id", ondelete="CASCADE"), index=True
+    )
+    entity_id: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    unique_id: Mapped[str] = mapped_column(String(160), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(128))
+    domain: Mapped[str] = mapped_column(String(32), index=True)
+    key: Mapped[str] = mapped_column(String(64))
+    state: Mapped[str] = mapped_column(String(255), default="unknown")
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    unit: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    device_class: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    state_class: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    available: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_changed: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_reported: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (UniqueConstraint("device_id", "key", name="uq_entity_device_key"),)
+
+
+class EntityStateLog(Base):
+    __tablename__ = "entity_state_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entity_pk: Mapped[int] = mapped_column(
+        ForeignKey("entities.id", ondelete="CASCADE"), index=True
+    )
+    entity_id: Mapped[str] = mapped_column(String(128), index=True)
+    state: Mapped[str] = mapped_column(String(255))
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    source: Mapped[str] = mapped_column(String(32), default="system")
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
 class Command(Base):
     __tablename__ = "commands"
 

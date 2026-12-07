@@ -33,3 +33,21 @@ def test_health_login_and_core_reads():
         ac = next(item for item in types.json() if item["key"] == "ac")
         assert "target_temp" in ac["capabilities"]
         assert ac["isDevice"] is True
+
+        entities = client.get("/api/entities", headers=headers)
+        assert entities.status_code == 200
+        assert entities.json()["total"] >= 10
+        light = next(item for item in entities.json()["items"] if item["domain"] == "light")
+        assert light["entityId"].startswith("light.")
+
+        command = client.post(
+            f"/api/entities/{light['entityId']}/commands",
+            headers=headers,
+            json={"service": "turn_on"},
+        )
+        assert command.status_code == 200
+        assert command.json()["entity"]["state"] == "on"
+
+        history = client.get(f"/api/entities/{light['entityId']}/history", headers=headers)
+        assert history.status_code == 200
+        assert len(history.json()) >= 1

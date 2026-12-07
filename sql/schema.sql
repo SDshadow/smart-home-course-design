@@ -201,11 +201,43 @@ CREATE TABLE device_state_logs (
 	PRIMARY KEY (id), 
 	FOREIGN KEY(device_id) REFERENCES devices (id) ON DELETE CASCADE
 );
+CREATE TABLE entities (
+	id SERIAL NOT NULL, 
+	device_id INTEGER NOT NULL, 
+	entity_id VARCHAR(128) NOT NULL, 
+	unique_id VARCHAR(160) NOT NULL, 
+	name VARCHAR(128) NOT NULL, 
+	domain VARCHAR(32) NOT NULL, 
+	key VARCHAR(64) NOT NULL, 
+	state VARCHAR(255) NOT NULL, 
+	attributes JSONB NOT NULL, 
+	unit VARCHAR(32), 
+	device_class VARCHAR(64), 
+	state_class VARCHAR(64), 
+	available BOOLEAN NOT NULL, 
+	last_changed TIMESTAMP WITH TIME ZONE NOT NULL, 
+	last_reported TIMESTAMP WITH TIME ZONE NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_entity_device_key UNIQUE (device_id, key), 
+	FOREIGN KEY(device_id) REFERENCES devices (id) ON DELETE CASCADE
+);
+CREATE TABLE entity_state_logs (
+	id SERIAL NOT NULL, 
+	entity_pk INTEGER NOT NULL, 
+	entity_id VARCHAR(128) NOT NULL, 
+	state VARCHAR(255) NOT NULL, 
+	attributes JSONB NOT NULL, 
+	source VARCHAR(32) NOT NULL, 
+	ts TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(entity_pk) REFERENCES entities (id) ON DELETE CASCADE
+);
 
 CREATE INDEX ix_audit_logs_action ON audit_logs (action);
 CREATE INDEX ix_audit_logs_ts ON audit_logs (ts);
-CREATE INDEX ix_furniture_types_category ON furniture_types (category);
 CREATE UNIQUE INDEX ix_furniture_types_key ON furniture_types (key);
+CREATE INDEX ix_furniture_types_category ON furniture_types (category);
 CREATE UNIQUE INDEX ix_users_username ON users (username);
 CREATE INDEX ix_automation_rules_home_id ON automation_rules (home_id);
 CREATE INDEX ix_automation_rules_key ON automation_rules (key);
@@ -213,13 +245,13 @@ CREATE INDEX ix_rooms_home_id ON rooms (home_id);
 CREATE INDEX ix_scenes_home_id ON scenes (home_id);
 CREATE INDEX ix_scenes_key ON scenes (key);
 CREATE INDEX ix_env_samples_ts ON env_samples (ts);
-CREATE INDEX ix_env_samples_home_id ON env_samples (home_id);
 CREATE INDEX ix_env_samples_room_id ON env_samples (room_id);
-CREATE INDEX ix_furniture_home_type ON furniture (home_id, type_key);
+CREATE INDEX ix_env_samples_home_id ON env_samples (home_id);
+CREATE INDEX ix_furniture_type_key ON furniture (type_key);
 CREATE INDEX ix_furniture_room_id ON furniture (room_id);
 CREATE INDEX ix_furniture_home_id ON furniture (home_id);
-CREATE INDEX ix_furniture_type_key ON furniture (type_key);
 CREATE INDEX ix_furniture_object_id ON furniture (object_id);
+CREATE INDEX ix_furniture_home_type ON furniture (home_id, type_key);
 CREATE INDEX ix_scene_runs_scene_id ON scene_runs (scene_id);
 CREATE UNIQUE INDEX ix_scene_runs_request_id ON scene_runs (request_id);
 CREATE INDEX ix_devices_object_id ON devices (object_id);
@@ -233,3 +265,10 @@ CREATE UNIQUE INDEX ix_device_overrides_device_id ON device_overrides (device_id
 CREATE INDEX ix_device_state_logs_device_id ON device_state_logs (device_id);
 CREATE INDEX ix_device_state_logs_ts ON device_state_logs (ts);
 CREATE INDEX ix_device_state_logs_request_id ON device_state_logs (request_id);
+CREATE UNIQUE INDEX ix_entities_unique_id ON entities (unique_id);
+CREATE INDEX ix_entities_domain ON entities (domain);
+CREATE UNIQUE INDEX ix_entities_entity_id ON entities (entity_id);
+CREATE INDEX ix_entities_device_id ON entities (device_id);
+CREATE INDEX ix_entity_state_logs_entity_pk ON entity_state_logs (entity_pk);
+CREATE INDEX ix_entity_state_logs_entity_id ON entity_state_logs (entity_id);
+CREATE INDEX ix_entity_state_logs_ts ON entity_state_logs (ts);

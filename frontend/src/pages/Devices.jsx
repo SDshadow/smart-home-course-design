@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Activity, ChevronDown, History, Radio, Search } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
@@ -7,6 +8,7 @@ import NLBar from '../components/devices/NLBar';
 import Sparkline from '../components/devices/Sparkline';
 import { deviceApi } from '../api/endpoints';
 import { formatTime } from '../api/client';
+import { DOMAIN_LABELS, formatEntityState } from '../constants/labels';
 import { useCatalogStore } from '../store/useCatalogStore';
 import { useDeviceStore } from '../store/useDeviceStore';
 
@@ -67,6 +69,21 @@ function DeviceCard({ device }) {
           {device.online ? '在线' : '离线'}
         </span>
       </header>
+
+      {device.entities?.length > 0 && (
+        <div className="device-entities">
+          {device.entities.map((entity) => (
+            <Link
+              key={entity.entityId}
+              to={`/entities/${encodeURIComponent(entity.entityId)}`}
+              className="entity-chip"
+              title={entity.entityId}
+            >
+              {DOMAIN_LABELS[entity.domain] || entity.domain} · {formatEntityState(entity.domain, entity.state, entity.unit)}
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className="readonly-grid">
         {readonly.map(([key, schema]) => (

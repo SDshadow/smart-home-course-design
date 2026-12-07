@@ -72,6 +72,27 @@ export const automationApi = {
   updateSetting: (key, value) => api(`/settings/${key}`, { method: 'PUT', body: { value } }),
 };
 
+export const entityApi = {
+  list: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.domain) query.set('domain', params.domain);
+    if (params.areaId) query.set('area_id', params.areaId);
+    if (params.deviceId) query.set('device_id', params.deviceId);
+    if (params.q) query.set('q', params.q);
+    const suffix = query.toString() ? `?${query}` : '';
+    return api(`/entities${suffix}`);
+  },
+  get: (entityId) => api(`/entities/${encodeURIComponent(entityId)}`),
+  command: (entityId, service, data = {}) =>
+    api(`/entities/${encodeURIComponent(entityId)}/commands`, {
+      method: 'POST',
+      body: { service, data },
+    }),
+  history: (entityId, limit = 200) =>
+    api(`/entities/${encodeURIComponent(entityId)}/history?limit=${limit}`),
+  mqttStatus: () => api('/integrations/mqtt/status'),
+};
+
 export const nlApi = {
   parse: (text, room) => api('/nl/parse', { method: 'POST', body: { text, room } }),
   execute: (text, confirm = false, room) =>
