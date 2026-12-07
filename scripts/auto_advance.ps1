@@ -32,7 +32,7 @@ function Invoke-TestGate([string]$phase) {
   if ($SkipTests) { return $true }
 
   Write-Host "[$phase] backend pytest..." -ForegroundColor Cyan
-  & "$root\backend\.venv\Scripts\python.exe" -m pytest "$root\backend" -q
+  & "$root\backend\.venv\Scripts\python.exe" -m pytest "$root\backend" -q 2>&1 | Out-Host
   if ($LASTEXITCODE -ne 0) {
     Write-Host "[$phase] backend tests failed." -ForegroundColor Red
     return $false
@@ -41,21 +41,21 @@ function Invoke-TestGate([string]$phase) {
   Write-Host "[$phase] frontend lint..." -ForegroundColor Cyan
   Push-Location "$root\frontend"
   try {
-    & npm.cmd run lint
+    & npm.cmd run lint 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) {
       Write-Host "[$phase] frontend lint failed." -ForegroundColor Red
       return $false
     }
 
     Write-Host "[$phase] frontend unit tests..." -ForegroundColor Cyan
-    & npm.cmd run test:unit
+    & npm.cmd run test:unit 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) {
       Write-Host "[$phase] frontend unit tests failed." -ForegroundColor Red
       return $false
     }
 
     Write-Host "[$phase] frontend build..." -ForegroundColor Cyan
-    & npm.cmd run build
+    & npm.cmd run build 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) {
       Write-Host "[$phase] frontend build failed." -ForegroundColor Red
       return $false
@@ -63,7 +63,7 @@ function Invoke-TestGate([string]$phase) {
 
     if (-not $SkipE2E) {
       Write-Host "[$phase] frontend E2E (new feature specs)..." -ForegroundColor Cyan
-      & npx.cmd playwright test tests/automation-editor.spec.ts tests/notification-center.spec.ts tests/audit.spec.ts tests/dashboard-layout.spec.ts --reporter=line
+      & npx.cmd playwright test tests/automation-editor.spec.ts tests/notification-center.spec.ts tests/audit.spec.ts tests/dashboard-layout.spec.ts --reporter=line 2>&1 | Out-Host
       if ($LASTEXITCODE -ne 0) {
         Write-Host "[$phase] frontend E2E failed." -ForegroundColor Red
         return $false
