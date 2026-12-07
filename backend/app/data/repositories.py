@@ -307,6 +307,16 @@ class EntityRepository:
     async def list_all(self) -> list[Entity]:
         return list(await self.session.scalars(select(Entity).order_by(Entity.domain, Entity.entity_id)))
 
+    async def list_by_device_type(self, type_key: str) -> list[Entity]:
+        return list(
+            await self.session.scalars(
+                select(Entity)
+                .join(Device, Entity.device_id == Device.id)
+                .where(Device.type_key == type_key)
+                .order_by(Entity.entity_id)
+            )
+        )
+
     async def add_log(
         self,
         entity: Entity,

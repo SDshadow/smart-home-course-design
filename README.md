@@ -265,6 +265,30 @@ homeassistant/<domain>/smart_home/<entity_id>/config
 
 真实 Home Assistant 只要连接同一个 Mosquitto，即可自动发现设备；无需手写 YAML。
 
+反向导入同样可用：开启 `MQTT_DISCOVERY_IMPORT=true`（默认开启）后，后端订阅外部
+`homeassistant/+/+/config` 与 `homeassistant/+/+/+/config`，自动把外部 HA 设备/实体
+写入 `devices`（`type_key=external`）与 `entities`：
+
+- 同一 `device.identifiers` 的多个 discovery 配置归入同一设备
+- 实体 ID 形如 `sensor.ext_<设备标识>_<对象>`，并保留 `state_topic`、`value_template`
+- 订阅到外部 state topic 后自动更新实体状态并写入 `entity_state_logs`
+- 自身发布的 `smart_home` 节点会被忽略，避免自我导入
+- 重复的 retained config 幂等处理，重连后自动恢复订阅
+- `/api/integrations/mqtt/status` 返回 `importedEntities` / `importedMessages`
+
+```bash
+# 模拟一个外部设备，几秒后可在 /api/entities 中看到 sensor.ext_esp32_01_temp
+mosquitto_pub -h localhost -u smarthome -P smarthome -r \
+  -t "homeassistant/sensor/esp32/temp/config" \
+  -m '{"name":"阳台温度","unique_id":"esp32_temp","state_topic":"esp32/temp/state",
+       "value_template":"{{ value_json.temperature }}","unit_of_measurement":"°C",
+       "device":{"identifiers":["esp32-01"],"name":"ESP32 传感器"}}'
+mosquitto_pub -h localhost -u smarthome -P smarthome \
+  -t "esp32/temp/state" -m '{"temperature":23.6}'
+```
+
+导入的实体只读展示；控制外部设备需要由外部 HA 或设备自身的命令主题完成。
+
 ### 4.9 自动化引擎
 
 `automations` 表保存 HA 风格的 Trigger / Condition / Action：
@@ -321,7 +345,7 @@ homeassistant/<domain>/smart_home/<entity_id>/config
 | GET | `/api/entities/{entity_id}/history` | 实体状态历史 |
 | GET | `/api/entities/{entity_id}/statistics` | 数值实体统计（min/max/mean/分桶） |
 | GET | `/api/logbook` | 实体/场景/自动化统一时间线 |
-| GET | `/api/integrations/mqtt/status` | MQTT 连接状态 |
+| GET | `/api/integrations/mqtt/status` | MQTT 连接状态、发布/导入统计 |
 | GET/POST | `/api/automation` | 自动化列表、新建 |
 | PUT/DELETE | `/api/automation/{id}` | 修改、删除自动化 |
 | POST | `/api/automation/{id}/run` | 手动触发 |
@@ -371,6 +395,7 @@ cd backend
 - `tests/test_nl.py`：关键词降级解析、模糊指令确认
 - `tests/test_entities.py`：设备→实体映射、服务调用转换
 - `tests/test_mqtt_discovery.py`：HA Discovery 报文
+- `tests/test_discovery_import.py`：外部 discovery 主题解析、模板状态提取、导入幂等
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
 

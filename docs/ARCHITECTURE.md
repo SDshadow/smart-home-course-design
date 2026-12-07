@@ -176,6 +176,8 @@ sequenceDiagram
 - `MqttBridge` 在独立线程运行 paho-mqtt，通过 `run_coroutine_threadsafe` 把命令投递回 asyncio 事件循环。
 - Broker 不可用时只记录错误，不阻塞应用启动；模拟器与 WebSocket 继续工作。
 - MQTT 状态与页面/WS 状态同源，均来自实体同步。
+- 外部发现导入（`MQTT_DISCOVERY_IMPORT`，默认开启）：订阅 `homeassistant/+/+/config` 与四段式主题，忽略自身 `smart_home` 节点；`app/device/discovery.py` 负责纯解析，`app/data/discovery_import.py` 以 `device.identifiers` 聚合并幂等写入 `devices(type_key=external)` / `entities`。
+- 导入实体的 `state_topic` 会被动态订阅，状态变化经 `derive_state`（支持 `value_json` 与 ON/OFF 模板）写回实体和 `entity_state_logs`；重连时从数据库恢复订阅。
 
 ## 10. 自动化引擎
 

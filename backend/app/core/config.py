@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     mqtt_base_topic: str = "smarthome"
     mqtt_ha_discovery: bool = True
     mqtt_discovery_prefix: str = "homeassistant"
+    mqtt_discovery_import: bool = True
     mqtt_tls: bool = False
     mqtt_ca_cert: str | None = None
     mqtt_certfile: str | None = None

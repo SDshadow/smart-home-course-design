@@ -16,9 +16,15 @@ import json
 import logging
 import re
 import threading
+from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import settings
+from app.device.discovery import (
+    build_import,
+    derive_state,
+    parse_discovery_topic,
+)
 
 try:  # paho is optional for local unit tests
     import paho.mqtt.client as mqtt
@@ -43,6 +49,17 @@ def _topic_slug(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_]+", "_", value).strip("_")
 
 
+@dataclass(frozen=True)
+class ImportTarget:
+    """One imported entity and how to turn its state payload into a state."""
+
+    entity_id: str
+    domain: str
+    value_template: str | None
+    payload_on: str
+    payload_off: str
+
+
 class MqttBridge:
     def __init__(self) -> None:
         self.client: Any = None
@@ -50,8 +67,12 @@ class MqttBridge:
         self.connected = False
         self.last_error = ""
         self.published = 0
+        self.imported_entities = 0
+        self.imported_messages = 0
         self._trigger_events: list[dict[str, Any]] = []
         self._trigger_lock = threading.Lock()
+        self._import_targets: dict[str, list[ImportTarget]] = {}
+        self._import_lock = threading.Lock()
 
     @property
     def base_topic(self) -> str:
@@ -110,20 +131,39 @@ class MqttBridge:
         for suffix in COMMAND_SUFFIXES:
             client.subscribe(f"{self.base_topic}/+/{suffix}", qos=1)
         client.subscribe(f"{self.base_topic}/trigger/#", qos=1)
+        if settings.mqtt_discovery_import:
+            prefix = settings.mqtt_discovery_prefix.strip("/")
+            client.subscribe(f"{prefix}/+/+/config", qos=1)
+            client.subscribe(f"{prefix}/+/+/+/config", qos=1)
         if self.loop is not None:
             asyncio.run_coroutine_threadsafe(self._publish_all(), self.loop)
+            if settings.mqtt_discovery_import:
+                asyncio.run_coroutine_threadsafe(self._restore_imports(), self.loop)
 
     def _on_disconnect(self, client, userdata, *args) -> None:
         self.connected = False
 
     def _on_message(self, client, userdata, message) -> None:
         topic = message.topic or ""
+        raw = message.payload.decode("utf-8", errors="replace").strip()
+
+        if settings.mqtt_discovery_import and self._handle_discovery(topic, raw):
+            return
+
+        with self._import_lock:
+            targets = list(self._import_targets.get(topic, ()))
+        if targets:
+            if self.loop is not None:
+                asyncio.run_coroutine_threadsafe(
+                    self._apply_import_state(targets, raw), self.loop
+                )
+            return
+
         prefix = f"{self.base_topic}/"
         if not topic.startswith(prefix):
             return
         rest = topic[len(prefix) :]
         if rest.startswith("trigger/"):
-            raw = message.payload.decode("utf-8", errors="replace").strip()
             with self._trigger_lock:
                 self._trigger_events.append({"topic": topic, "payload": raw})
                 self._trigger_events = self._trigger_events[-100:]
@@ -135,7 +175,6 @@ class MqttBridge:
         if suffix not in COMMAND_SUFFIXES:
             return
 
-        raw = message.payload.decode("utf-8", errors="replace").strip()
         payload: Any = raw
         if raw.startswith("{"):
             try:
@@ -147,6 +186,129 @@ class MqttBridge:
             asyncio.run_coroutine_threadsafe(
                 self._handle_command(entity_id, suffix, payload), self.loop
             )
+
+    # ---- external discovery import ----
+    def _handle_discovery(self, topic: str, raw: str) -> bool:
+        """Consume discovery config topics; return False for unrelated topics."""
+
+        prefix = settings.mqtt_discovery_prefix.strip("/") + "/"
+        if not topic.startswith(prefix) or not topic.endswith("/config"):
+            return False
+        parsed = parse_discovery_topic(topic, settings.mqtt_discovery_prefix)
+        if parsed is None:
+            return True  # our own node or a malformed topic
+        try:
+            payload = json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            logger.warning("Ignoring invalid discovery payload on %s", topic)
+            return True
+        if not isinstance(payload, dict):
+            return True
+        if self.loop is not None:
+            asyncio.run_coroutine_threadsafe(self._import_discovery(parsed, payload), self.loop)
+        return True
+
+    async def _import_discovery(self, parsed: Any, payload: dict[str, Any]) -> None:
+        from app.data.db import SessionLocal
+        from app.data.discovery_import import import_discovery_entity
+
+        try:
+            spec = build_import(parsed, payload)
+            async with SessionLocal() as session:
+                await import_discovery_entity(session, spec)
+                await session.commit()
+            self.imported_messages += 1
+            if spec.state_topic:
+                self._register_import(
+                    spec.state_topic,
+                    ImportTarget(
+                        entity_id=spec.entity_id,
+                        domain=spec.domain,
+                        value_template=spec.value_template,
+                        payload_on=spec.payload_on,
+                        payload_off=spec.payload_off,
+                    ),
+                )
+            logger.info("Imported discovery entity %s", spec.entity_id)
+        except Exception as exc:  # noqa: BLE001 - discovery must never kill the bridge
+            self.last_error = f"discovery {parsed.node_id}: {exc}"
+            logger.warning("Discovery import failed: %s", self.last_error)
+
+    def _register_import(self, topic: str, target: ImportTarget) -> None:
+        with self._import_lock:
+            targets = self._import_targets.setdefault(topic, [])
+            if any(item.entity_id == target.entity_id for item in targets):
+                return
+            targets.append(target)
+            self.imported_entities = len(
+                {item.entity_id for items in self._import_targets.values() for item in items}
+            )
+        if self.client is not None:
+            try:
+                self.client.subscribe(topic, qos=1)
+            except Exception as exc:  # noqa: BLE001
+                self.last_error = str(exc)
+
+    async def _restore_imports(self) -> None:
+        """Re-subscribe imported state topics after a reconnect."""
+
+        from app.data.db import SessionLocal
+        from app.data.discovery_import import EXTERNAL_TYPE_KEY
+        from app.data.repositories import EntityRepository
+
+        try:
+            async with SessionLocal() as session:
+                entities = await EntityRepository(session).list_by_device_type(EXTERNAL_TYPE_KEY)
+        except Exception as exc:  # noqa: BLE001
+            self.last_error = f"discovery restore: {exc}"
+            logger.warning("Discovery restore failed: %s", exc)
+            return
+
+        for entity in entities:
+            attributes = entity.attributes or {}
+            topic = attributes.get("state_topic")
+            if not topic:
+                continue
+            self._register_import(
+                str(topic),
+                ImportTarget(
+                    entity_id=entity.entity_id,
+                    domain=entity.domain,
+                    value_template=attributes.get("value_template"),
+                    payload_on=attributes.get("payload_on") or "ON",
+                    payload_off=attributes.get("payload_off") or "OFF",
+                ),
+            )
+
+    async def _apply_import_state(self, targets: list[ImportTarget], raw: str) -> None:
+        from app.data.db import SessionLocal
+        from app.data.models import utcnow
+        from app.data.repositories import EntityRepository
+
+        try:
+            async with SessionLocal() as session:
+                repo = EntityRepository(session)
+                touched = False
+                for target in targets:
+                    entity = await repo.get(target.entity_id)
+                    if entity is None:
+                        continue
+                    state = derive_state(
+                        raw, target.value_template, target.payload_on, target.payload_off
+                    )
+                    now = utcnow()
+                    entity.available = True
+                    entity.last_reported = now
+                    if entity.state != state:
+                        entity.state = state
+                        entity.last_changed = now
+                        await repo.add_log(entity, source="mqtt_discovery")
+                    touched = True
+                if touched:
+                    await session.commit()
+        except Exception as exc:  # noqa: BLE001
+            self.last_error = f"discovery state: {exc}"
+            logger.warning("Imported state update failed: %s", exc)
 
     # ---- publishing ----
     def _publish(self, topic: str, payload: Any, *, retain: bool = True) -> None:
@@ -513,6 +675,9 @@ class MqttBridge:
             "published": self.published,
             "lastError": self.last_error,
             "pendingTriggers": len(self._trigger_events),
+            "discoveryImport": settings.mqtt_discovery_import,
+            "importedEntities": self.imported_entities,
+            "importedMessages": self.imported_messages,
         }
 
     def drain_events(self) -> list[dict[str, Any]]:
