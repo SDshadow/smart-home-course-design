@@ -52,7 +52,7 @@ test('builds an automation payload with the visual form', async ({ page }) => {
         });
       }
       if (path === '/api/entities') {
-        return route.fulfill({ json: entities });
+        return route.fulfill({ json: { total: entities.length, items: entities } });
       }
       return route.fulfill({ json: [] });
     },

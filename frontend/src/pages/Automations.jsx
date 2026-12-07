@@ -123,13 +123,13 @@ export default function Automations() {
 
   const load = async () => {
     try {
-      const [items, entityRows, status] = await Promise.all([
+      const [items, entityData, status] = await Promise.all([
         automationV2Api.list(),
-        entityApi.list().catch(() => []),
+        entityApi.list().catch(() => ({ items: [] })),
         automationV2Api.status().catch(() => null),
       ]);
       setAutomations(items);
-      setEntities(entityRows);
+      setEntities(Array.isArray(entityData) ? entityData : entityData?.items || []);
       setEngineStatus(status);
       setError('');
     } catch (err) {

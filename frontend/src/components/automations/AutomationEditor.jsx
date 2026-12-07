@@ -365,7 +365,10 @@ export default function AutomationEditor({ initial, entities = [], onSubmit, onC
   const [errors, setErrors] = useState([]);
 
   const entityIds = useMemo(
-    () => entities.map((entity) => entity.entityId || entity.id).filter(Boolean),
+    () =>
+      (Array.isArray(entities) ? entities : [])
+        .map((entity) => entity.entityId || entity.id)
+        .filter(Boolean),
     [entities],
   );
 
