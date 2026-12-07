@@ -81,11 +81,23 @@ New-Item STOP_AUTO
 
 - 只允许在 `main` 分支运行
 - 工作区不干净立即停止
-- 每轮开始前跑 `pytest`
+- 每轮开始前跑：
+  - 后端 `pytest`
+  - 前端 `lint`、`test:unit`、`build`
+  - 新增功能 E2E：`automation-editor` / `notification-center` / `audit` / `dashboard-layout`
+- 首次运行 E2E 前需要安装浏览器：`cd frontend; npx playwright install chromium`
+- 每轮结束后再跑一遍同样的门禁，防止子会话把回归留在最后一轮
 - 每轮只做一个任务
 - CLI 退出码非 0 立即停止
 - 最多 N 轮，防止无限循环
 - 停止文件 `STOP_AUTO`
 - 日志写入 `logs/auto-*.jsonl`
+
+可用参数：
+
+```powershell
+.\scripts\auto_advance.ps1 -MaxRounds 5 -SkipE2E   # 跳过 E2E（更快）
+.\scripts\auto_advance.ps1 -MaxRounds 1 -SkipTests # 只跑一轮且不做门禁
+```
 
 注意：`--auto` 会自动批准权限，只应在可信仓库中使用。

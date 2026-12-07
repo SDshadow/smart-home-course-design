@@ -3,7 +3,8 @@ param(
   [string]$Model = "opencode-go/deepseek-v4.1-flash",
   [string]$StopFile = "STOP_AUTO",
   [switch]$DryRun,
-  [switch]$SkipTests
+  [switch]$SkipTests,
+  [switch]$SkipE2E
 )
 
 $ErrorActionPreference = "Stop"
@@ -17,7 +18,7 @@ function Resolve-OpenCodeCli {
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
   if ($found) { return $found.FullName }
-  throw "未找到 opencode-cli.exe，请确认 OpenCode CLI 已安装。"
+  throw "opencode-cli.exe not found. Install OpenCode CLI first."
 }
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -27,48 +28,90 @@ $logDir = Join-Path $root "logs"
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $stopPath = Join-Path $root $StopFile
 
+function Invoke-TestGate([string]$phase) {
+  if ($SkipTests) { return $true }
+
+  Write-Host "[$phase] backend pytest..." -ForegroundColor Cyan
+  & "$root\backend\.venv\Scripts\python.exe" -m pytest "$root\backend" -q
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "[$phase] backend tests failed." -ForegroundColor Red
+    return $false
+  }
+
+  Write-Host "[$phase] frontend lint..." -ForegroundColor Cyan
+  Push-Location "$root\frontend"
+  try {
+    & npm.cmd run lint
+    if ($LASTEXITCODE -ne 0) {
+      Write-Host "[$phase] frontend lint failed." -ForegroundColor Red
+      return $false
+    }
+
+    Write-Host "[$phase] frontend unit tests..." -ForegroundColor Cyan
+    & npm.cmd run test:unit
+    if ($LASTEXITCODE -ne 0) {
+      Write-Host "[$phase] frontend unit tests failed." -ForegroundColor Red
+      return $false
+    }
+
+    Write-Host "[$phase] frontend build..." -ForegroundColor Cyan
+    & npm.cmd run build
+    if ($LASTEXITCODE -ne 0) {
+      Write-Host "[$phase] frontend build failed." -ForegroundColor Red
+      return $false
+    }
+
+    if (-not $SkipE2E) {
+      Write-Host "[$phase] frontend E2E (new feature specs)..." -ForegroundColor Cyan
+      & npx.cmd playwright test tests/automation-editor.spec.ts tests/notification-center.spec.ts tests/audit.spec.ts tests/dashboard-layout.spec.ts --reporter=line
+      if ($LASTEXITCODE -ne 0) {
+        Write-Host "[$phase] frontend E2E failed." -ForegroundColor Red
+        return $false
+      }
+    }
+  }
+  finally {
+    Pop-Location
+  }
+
+  return $true
+}
+
 Write-Host "CLI: $cli" -ForegroundColor Cyan
-Write-Host "仓库: $root" -ForegroundColor Cyan
-Write-Host "停止方式: 在仓库根目录创建 $StopFile" -ForegroundColor Yellow
+Write-Host "Repo: $root" -ForegroundColor Cyan
+Write-Host "Stop: create $StopFile in the repo root" -ForegroundColor Yellow
 
 $continueSession = $false
 
 for ($round = 1; $round -le $MaxRounds; $round++) {
   if (Test-Path $stopPath) {
-    Write-Host "检测到 $StopFile，停止。" -ForegroundColor Yellow
+    Write-Host "Detected $StopFile, stopping." -ForegroundColor Yellow
     break
   }
 
   $branch = git rev-parse --abbrev-ref HEAD 2>$null
   if ($branch -ne "main") {
-    Write-Host "当前分支不是 main（$branch），停止。" -ForegroundColor Red
+    Write-Host "Not on main ($branch), stopping." -ForegroundColor Red
     break
   }
 
   $dirty = git status --porcelain
   if ($dirty) {
-    Write-Host "工作区不干净，停止。请先提交或还原改动。" -ForegroundColor Red
+    Write-Host "Working tree is dirty, stopping. Commit or revert first." -ForegroundColor Red
     $dirty | Select-Object -First 10
     break
   }
 
-  if (-not $SkipTests) {
-    Write-Host "运行后端测试..." -ForegroundColor Cyan
-    & "$root\backend\.venv\Scripts\python.exe" -m pytest "$root\backend" -q
-    if ($LASTEXITCODE -ne 0) {
-      Write-Host "测试失败，停止。" -ForegroundColor Red
-      break
-    }
-  }
+  if (-not (Invoke-TestGate "pre-round $round")) { break }
 
   $prompt = @"
-读取 docs/ROADMAP.md，选择第一个标记为 [ ] 或 [~] 的任务，完成一个最小可交付闭环：
-1. 实现代码；
-2. 增加/更新测试并运行；
-3. 更新相关文档；
-4. git commit 并 git push。
-只完成一个任务，不要开始第二个任务。完成后输出 SUMMARY：任务编号、改动文件、测试结果、commit hash。
-不要修改 F1-F5 演示路径，不要 force push。
+Read docs/ROADMAP.md and pick the first task marked [ ] or [~]. Complete one minimal deliverable:
+1. implement the code;
+2. add/update tests and run them;
+3. update related docs;
+4. git commit and git push.
+Only finish one task. Do not start a second one. End with SUMMARY: task id, files changed, test results, commit hash.
+For frontend work, verify the actual UI flow in a browser or with a Playwright test that mocks the real API response shape. Do not modify the F1-F5 demo paths. Do not force push.
 "@
 
   $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -77,7 +120,7 @@ for ($round = 1; $round -le $MaxRounds; $round++) {
   if ($continueSession) { $args += "--continue" }
   $args += $prompt
 
-  Write-Host "第 $round 轮：调用 OpenCode CLI..." -ForegroundColor Cyan
+  Write-Host "Round ${round}: invoking OpenCode CLI..." -ForegroundColor Cyan
   if ($DryRun) {
     Write-Host ($cli + " " + ($args -join " ")) -ForegroundColor DarkGray
     break
@@ -86,12 +129,17 @@ for ($round = 1; $round -le $MaxRounds; $round++) {
   & $cli @args 2>&1 | Tee-Object -FilePath $logPath
   $exit = $LASTEXITCODE
   if ($exit -ne 0) {
-    Write-Host "CLI 退出码 $exit，停止。日志：$logPath" -ForegroundColor Red
+    Write-Host "CLI exited with $exit, stopping. Log: $logPath" -ForegroundColor Red
+    break
+  }
+
+  if (-not (Invoke-TestGate "post-round $round")) {
+    Write-Host "Post-round gate failed. Fix before continuing." -ForegroundColor Red
     break
   }
 
   $continueSession = $true
-  Write-Host "本轮完成，日志：$logPath" -ForegroundColor Green
+  Write-Host "Round $round done. Log: $logPath" -ForegroundColor Green
 }
 
-Write-Host "auto_advance 结束。" -ForegroundColor Cyan
+Write-Host "auto_advance finished." -ForegroundColor Cyan
