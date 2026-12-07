@@ -24,6 +24,8 @@
 | `scenes` / `scene_runs` | 场景定义与执行轨迹 |
 | `env_samples` | 环境采样 |
 | `automation_rules` / `device_overrides` | 自动规则与手动接管 |
+| `automations` | HA 风格自动化（trigger / conditions / actions） |
+| `automation_runs` | 自动化执行 trace |
 | `app_settings` | 温控/环境热配置 |
 | `audit_logs` | 关键操作审计 |
 

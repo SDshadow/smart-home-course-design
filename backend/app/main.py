@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, automation, catalog, devices, entities, env, floorplan, furniture, integrations, nl, scenes, ws
+from app.api.routes import auth, automation, automation_v2, catalog, devices, entities, env, floorplan, furniture, integrations, nl, scenes, ws
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.core.ws import manager
@@ -14,6 +14,7 @@ from app.data.db import dispose_db, init_db
 from app.device.simulator import simulator_loop
 from app.device.mqtt_bridge import mqtt_bridge
 from app.strategy.automation_service import automation_loop
+from app.strategy.automation_engine import automation_engine_loop
 
 
 @asynccontextmanager
@@ -25,6 +26,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         tasks.append(asyncio.create_task(simulator_loop()))
     if settings.automation_enabled:
         tasks.append(asyncio.create_task(automation_loop()))
+    if settings.automation_engine_enabled:
+        tasks.append(asyncio.create_task(automation_engine_loop()))
 
     mqtt_bridge.start(asyncio.get_running_loop())
 
@@ -77,5 +80,6 @@ app.include_router(integrations.router, prefix=settings.api_prefix)
 app.include_router(scenes.router, prefix=settings.api_prefix)
 app.include_router(env.router, prefix=settings.api_prefix)
 app.include_router(automation.router, prefix=settings.api_prefix)
+app.include_router(automation_v2.router, prefix=settings.api_prefix)
 app.include_router(nl.router, prefix=settings.api_prefix)
 app.include_router(ws.router)

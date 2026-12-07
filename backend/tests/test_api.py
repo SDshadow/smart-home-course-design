@@ -51,3 +51,8 @@ def test_health_login_and_core_reads():
         history = client.get(f"/api/entities/{light['entityId']}/history", headers=headers)
         assert history.status_code == 200
         assert len(history.json()) >= 1
+
+        automations = client.get("/api/automation", headers=headers)
+        assert automations.status_code == 200
+        assert len(automations.json()) >= 2
+        assert any(item["key"] == "high_temp_ac" for item in automations.json())

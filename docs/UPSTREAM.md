@@ -34,6 +34,9 @@
 11. **演示数据升级**：8m×6m 户型、4 个房间、37 件家具、13 台设备、5 个场景（回家/离家/睡眠/观影/晨起）、4 条自动规则
 12. **实体层**：Area → Device → Entity 三级模型，实体状态/属性/历史，实体详情页与服务调用
 13. **MQTT 接入**：Mosquitto 容器、retained 状态、`/set` 命令主题、外部 MQTT 客户端可控制实体
+14. **HA MQTT Discovery**：为全部实体发布 `homeassistant/.../config`，真实 HA 可自动发现
+15. **自动化引擎**：Trigger / Condition / Action + `automation_runs.trace`，支持手动运行与自动触发
+16. **持续路线图**：`docs/ROADMAP.md` 记录 HA 级任务拆分与完成状态
 
 ### 单位约定
 - Home3D 对象坐标单位为 **厘米**；`Canvas3D` 内 `SCALE = 100` 换算为米。

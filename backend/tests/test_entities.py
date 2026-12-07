@@ -65,6 +65,7 @@ def test_cover_humidifier_media_and_switch_commands():
 
     humidifier = _entity("humidifier")
     assert resolve_service_command(humidifier, "set_humidity", {"humidity": 50}) == ("target_humidity", 50)
+    assert resolve_service_command(humidifier, "set_mode", {"mode": "high"}) == ("fan_speed", "high")
 
     media = _entity("media_player")
     assert resolve_service_command(media, "volume_set", {"volume_level": 0.35}) == ("volume", 35)

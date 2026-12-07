@@ -231,6 +231,51 @@ mosquitto_sub -h localhost -t "smarthome/light.light_1/state" -C 1
 
 MQTT 未启用或 Broker 不可用时，模拟器、WebSocket 和页面控制仍可正常工作。
 
+### 4.8 Home Assistant MQTT Discovery
+
+开启 `MQTT_HA_DISCOVERY=true` 后，桥会为每个实体发布 HA Discovery 配置：
+
+```text
+homeassistant/<domain>/smart_home/<entity_id>/config
+```
+
+覆盖：
+
+- `light`：JSON schema、亮度、色温
+- `switch`：ON/OFF
+- `sensor` / `binary_sensor`：value_template 读取 `value_json.state`
+- `cover`：OPEN/CLOSE/set_position、当前位置
+- `climate`：mode/temperature/fan_mode 分主题命令与状态
+- `humidifier`：目标湿度、模式
+- `media_player`：音量、信号源
+
+真实 Home Assistant 只要连接同一个 Mosquitto，即可自动发现设备；无需手写 YAML。
+
+### 4.9 自动化引擎
+
+`automations` 表保存 HA 风格的 Trigger / Condition / Action：
+
+- 触发器：state、numeric_state（above/below/for）、time
+- 条件：state、numeric_state、time、and/or/not
+- 动作：service（支持多实体）、delay
+- 每次执行写入 `automation_runs.trace`，页面可查看逐动作结果
+- 引擎每 2 秒评估一次，运行状态可通过 `/api/automation/status` 查看
+
+示例：
+
+```json
+{
+  "trigger": {"platform": "numeric_state", "entity_id": "sensor.ac_1_current_temp", "above": 30, "for": 30},
+  "conditions": [{"condition": "state", "entity_id": "binary_sensor.sensor_1_occupancy", "state": "on"}],
+  "actions": [
+    {"service": "turn_on", "target": {"entity_id": "climate.ac_1"}},
+    {"service": "set_temperature", "target": {"entity_id": "climate.ac_1"}, "data": {"temperature": 26}}
+  ]
+}
+```
+
+更长期的 HA 级任务拆分见 `docs/ROADMAP.md`。
+
 ---
 
 ## 5. 主要接口
@@ -250,6 +295,12 @@ MQTT 未启用或 Broker 不可用时，模拟器、WebSocket 和页面控制仍
 | POST | `/api/entities/{entity_id}/commands` | HA 风格服务调用（`service` + `data`） |
 | GET | `/api/entities/{entity_id}/history` | 实体状态历史 |
 | GET | `/api/integrations/mqtt/status` | MQTT 连接状态 |
+| GET/POST | `/api/automation` | 自动化列表、新建 |
+| PUT/DELETE | `/api/automation/{id}` | 修改、删除自动化 |
+| POST | `/api/automation/{id}/run` | 手动触发 |
+| GET | `/api/automation/{id}/runs` | 运行历史 |
+| GET | `/api/automation/runs/{run_id}` | 单次 trace |
+| GET | `/api/automation/status` | 引擎 lastTick/pending/running |
 | GET | `/api/devices/{id}/state-logs` | 状态日志 |
 | GET | `/api/devices/{id}/history?capability=` | 能力历史曲线 |
 | GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行 |
@@ -273,8 +324,9 @@ MQTT 未启用或 Broker 不可用时，模拟器、WebSocket 和页面控制仍
 5. 「场景」执行“回家模式”，展示逐步骤进度与温控依据；再演示“观影模式”“晨起模式”。
 6. 「实体」查看 `climate.ac_1`、`sensor.ac_1_current_temp` 等实体，进入详情页切换灯/调温度，观察属性、历史与 MQTT 主题。
 7. 用 `mosquitto_pub` 向 `smarthome/light.light_1/set` 发布命令，页面与 MQTT 状态同步变化。
-8. 「环境」注入湿度 80%，等待高湿自动除湿规则触发；再手动关掉除湿机，说明接管让位。
-9. 「设置」修改夏季舒适区间 → 立即生效；注册一个“加湿器”类型 → 侧边栏自动出现，无需改前端代码。
+8. 「自动化」手动运行“傍晚自动合帘”，查看 trace；等待高温规则触发，观察空调自动开启。
+9. 「环境」注入湿度 80%，等待高湿自动除湿规则触发；再手动关掉除湿机，说明接管让位。
+10. 「设置」修改夏季舒适区间 → 立即生效；注册一个“加湿器”类型 → 侧边栏自动出现，无需改前端代码。
 
 ---
 
@@ -289,7 +341,9 @@ cd backend
 - `tests/test_capabilities.py`：能力校验（类型、范围、只读）
 - `tests/test_nl.py`：关键词降级解析、模糊指令确认
 - `tests/test_entities.py`：设备→实体映射、服务调用转换
-- `tests/test_api.py`：登录、户型、设备、场景、实体与实体命令冒烟
+- `tests/test_mqtt_discovery.py`：HA Discovery 报文
+- `tests/test_automation_engine.py`：trigger/condition 评估
+- `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 

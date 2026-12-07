@@ -78,3 +78,24 @@ class EntityCommandRequest(BaseModel):
     service: str = Field(min_length=1, max_length=64)
     data: dict[str, Any] = Field(default_factory=dict)
     requestId: str | None = None
+
+
+class AutomationCreateRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=64)
+    description: str = ""
+    enabled: bool = True
+    mode: str = "single"
+    trigger: dict[str, Any] = Field(default_factory=dict)
+    conditions: list[dict[str, Any]] = Field(default_factory=list)
+    actions: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class AutomationUpdateRequest(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    enabled: bool | None = None
+    mode: str | None = None
+    trigger: dict[str, Any] | None = None
+    conditions: list[dict[str, Any]] | None = None
+    actions: list[dict[str, Any]] | None = None

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
 from app.data.models import (
+    Automation,
     AutomationRule,
     Device,
     EnvSample,
@@ -513,6 +514,59 @@ SCENES: list[dict[str, Any]] = [
 ]
 
 
+AUTOMATIONS: list[dict[str, Any]] = [
+    {
+        "key": "evening_curtains",
+        "name": "傍晚自动合帘",
+        "description": "每天 19:00 合上客厅、主卧、书房窗帘",
+        "enabled": True,
+        "mode": "single",
+        "trigger": {"platform": "time", "at": "19:00:00"},
+        "conditions": [],
+        "actions": [
+            {
+                "service": "close_cover",
+                "target": {
+                    "entity_id": [
+                        "cover.curtain_1",
+                        "cover.curtain_2",
+                        "cover.curtain_3",
+                    ]
+                },
+            }
+        ],
+    },
+    {
+        "key": "high_temp_ac",
+        "name": "高温自动制冷",
+        "description": "客厅温度高于 30℃ 持续 30 秒，且有人时开启空调 26℃",
+        "enabled": True,
+        "mode": "single",
+        "trigger": {
+            "platform": "numeric_state",
+            "entity_id": "sensor.ac_1_current_temp",
+            "above": 30,
+            "for": 30,
+        },
+        "conditions": [
+            {
+                "condition": "state",
+                "entity_id": "binary_sensor.sensor_1_occupancy",
+                "state": "on",
+            }
+        ],
+        "actions": [
+            {"service": "turn_on", "target": {"entity_id": "climate.ac_1"}},
+            {
+                "service": "set_temperature",
+                "target": {"entity_id": "climate.ac_1"},
+                "data": {"temperature": 26},
+            },
+        ],
+    },
+]
+
+
 RULES: list[dict[str, Any]] = [
     {
         "key": "humidity_guard",
@@ -579,8 +633,21 @@ async def _exists(session: AsyncSession, model: Any) -> bool:
     return await session.scalar(select(model).limit(1)) is not None
 
 
+async def _ensure_automations(session: AsyncSession) -> None:
+    home = await session.scalar(select(Home).order_by(Home.id).limit(1))
+    if home is None:
+        return
+    existing = set(
+        await session.scalars(select(Automation.key).where(Automation.home_id == home.id))
+    )
+    for item in AUTOMATIONS:
+        if item["key"] not in existing:
+            session.add(Automation(home_id=home.id, **item))
+
+
 async def ensure_seed(session: AsyncSession) -> None:
     if await _exists(session, User):
+        await _ensure_automations(session)
         return
 
     admin = User(
@@ -681,6 +748,9 @@ async def ensure_seed(session: AsyncSession) -> None:
 
     for rule in RULES:
         session.add(AutomationRule(home_id=home.id, **rule))
+
+    for automation in AUTOMATIONS:
+        session.add(Automation(home_id=home.id, **automation))
 
     now = datetime.now(timezone.utc)
     month = now.month

@@ -90,6 +90,11 @@ def resolve_service_command(
             if value is None:
                 raise ValidationError("缺少 humidity 参数")
             return "target_humidity", int(value)
+        if service in {"set_mode", "set_fan_mode", "mode", "fan_mode"}:
+            value = data.get("mode") or data.get("fan_mode")
+            if value is None:
+                raise ValidationError("缺少 mode 参数")
+            return "fan_speed", value
 
     elif domain == "media_player":
         if service in {"turn_on", "on"}:

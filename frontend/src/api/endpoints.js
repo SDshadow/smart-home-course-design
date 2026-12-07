@@ -93,6 +93,17 @@ export const entityApi = {
   mqttStatus: () => api('/integrations/mqtt/status'),
 };
 
+export const automationV2Api = {
+  list: () => api('/automation'),
+  create: (payload) => api('/automation', { method: 'POST', body: payload }),
+  update: (automationId, payload) =>
+    api(`/automation/${automationId}`, { method: 'PUT', body: payload }),
+  remove: (automationId) => api(`/automation/${automationId}`, { method: 'DELETE' }),
+  run: (automationId) => api(`/automation/${automationId}/run`, { method: 'POST' }),
+  runs: (automationId) => api(`/automation/${automationId}/runs`),
+  runDetail: (runId) => api(`/automation/runs/${runId}`),
+};
+
 export const nlApi = {
   parse: (text, room) => api('/nl/parse', { method: 'POST', body: { text, room } }),
   execute: (text, confirm = false, room) =>

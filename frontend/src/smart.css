@@ -1636,6 +1636,72 @@ input[type='range'] {
   font-size: 0.62rem;
 }
 
+.automation-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-panel);
+}
+
+.automation-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--sh-muted);
+}
+
+.automation-form label:nth-child(n + 3) {
+  grid-column: span 2;
+}
+
+.automation-form input,
+.automation-form textarea {
+  background: var(--sh-panel-solid);
+  border: 1px solid var(--sh-border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  color: var(--sh-text);
+  font-size: 0.76rem;
+  outline: none;
+}
+
+.automation-form textarea {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.automation-form button {
+  width: fit-content;
+}
+
+.automation-trigger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(139, 92, 246, 0.1);
+  color: #c4b5fd;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .automation-form {
+    grid-template-columns: 1fr;
+  }
+
+  .automation-form label:nth-child(n + 3) {
+    grid-column: span 1;
+  }
+}
+
 @media (max-width: 900px) {
   .entity-detail-grid {
     grid-template-columns: 1fr;

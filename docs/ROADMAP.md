@@ -1,0 +1,85 @@
+# Home Assistant 级推进路线图
+
+本文件是无人值守推进的 backlog。每个任务完成后必须：实现 → 测试 → 更新文档 → 提交 → 推送 `main`，保持主分支可运行。
+
+状态：`[x]` 已完成 · `[~]` 进行中 · `[ ]` 待做
+
+## H1 互操作 / 设备接入
+
+- [x] H1.1 MQTT Discovery：为 light/switch/sensor/binary_sensor/cover/climate/humidifier/media_player 发布 `homeassistant/.../config`
+- [x] H1.2 HA 命令报文：支持 ON/OFF、JSON light、cover OPEN/CLOSE/set_position、climate 分主题命令、humidifier、media_player
+- [ ] H1.3 MQTT 认证与 TLS：用户名/密码、ACL、可选 TLS 端口
+- [ ] H1.4 外部发现导入：订阅外部 `homeassistant/+/+/config`，自动创建设备/实体
+- [ ] H1.5 设备可用性：LWT、心跳、离线超时与重连状态
+- [ ] H1.6 集成管理页：MQTT 状态、主题、重新发布发现、手动重连
+
+## H2 自动化引擎
+
+- [x] H2.1 数据模型：`automations` / `automation_runs`（trigger、conditions、actions、mode、trace）
+- [x] H2.2 触发器：state、numeric_state（above/below/for）、time
+- [x] H2.3 条件：state、numeric_state、time、and/or/not
+- [x] H2.4 动作：service、delay、多实体目标、逐动作 trace
+- [x] H2.5 前端：自动化列表、启用/停用、手动运行、trace 面板、JSON 新增
+- [x] H2.6 执行状态接口：`/api/automation/status`（lastTick、pending、running）
+- [ ] H2.7 高级动作：choose、repeat、parallel、scene、notification
+- [ ] H2.8 MQTT / webhook / sun 触发器
+- [ ] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
+- [ ] H2.10 自动化编辑器：可视化表单替代 JSON textarea
+- [ ] H2.11 运行历史与失败重试策略
+
+## H3 可观测性 / 历史
+
+- [ ] H3.1 实体统计 API：min/max/mean/last、5 分钟/小时/天分桶
+- [ ] H3.2 Logbook：按时间聚合实体/设备/场景/自动化事件
+- [ ] H3.3 历史保留策略：降采样、清理任务、长期统计表
+- [ ] H3.4 通知中心：站内通知、Webhook、邮件/企业微信（可选）
+- [ ] H3.5 审计日志查询页
+
+## H4 仪表盘
+
+- [ ] H4.1 Dashboard 数据模型：布局、卡片、可见性
+- [ ] H4.2 实体卡片：灯/温控/窗帘/传感器/媒体/开关
+- [ ] H4.3 区域总览：按房间聚合状态、快捷场景
+- [ ] H4.4 可拖拽布局与保存
+- [ ] H4.5 移动端布局
+
+## H5 安全 / 运维
+
+- [ ] H5.1 用户与角色：管理员/成员/访客权限矩阵
+- [ ] H5.2 API Token / 长期访问令牌
+- [ ] H5.3 登录限流、失败锁定、审计
+- [ ] H5.4 配置备份/恢复（导出 JSON、定时快照）
+- [ ] H5.5 健康检查与指标：`/api/health` 扩展、队列/WS/MQTT 指标
+
+## H6 Assist / 语音
+
+- [ ] H6.1 意图注册表：`HassTurnOn`、`HassTurnOff`、`HassSetTemperature` 等
+- [ ] H6.2 对话 API 与多轮上下文
+- [ ] H6.3 实体别名与房间/设备消歧
+- [ ] H6.4 语音前端（浏览器 Web Speech / 可选 Whisper）
+- [ ] H6.5 危险操作确认与白名单
+
+## 当前迭代
+
+已完成：
+
+- 实体模型（Area → Device → Entity）与 21 个实体
+- 实体详情页、设备实体标签、实体历史
+- Mosquitto + 自定义 MQTT 主题 + HA Discovery（22 个 discovery 主题）
+- 自动化引擎 v1：trigger/condition/action + trace + 手动运行
+- 30 个后端测试、前端 lint/build 通过
+
+下一批（按顺序）：
+
+1. H3.1 实体统计 API + 详情页统计卡片
+2. H3.2 Logbook API + 页面
+3. H1.3 MQTT 认证/TLS
+4. H2.7 高级动作（choose/repeat/scene/notification）
+5. H4.1/H4.2 Dashboard 卡片
+
+## 验收口径
+
+- 每项任务必须有自动化测试或可复现的 API/浏览器验证
+- 不破坏已有 F1–F5、E1/E3 演示路径
+- `docker compose up -d --build` 后四个服务健康
+- 文档、README、API 说明同步更新

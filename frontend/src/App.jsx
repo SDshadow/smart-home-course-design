@@ -5,6 +5,7 @@ import Editor from './pages/Editor';
 import Devices from './pages/Devices';
 import Entities from './pages/Entities';
 import EntityDetail from './pages/EntityDetail';
+import Automations from './pages/Automations';
 import Environment from './pages/Environment';
 import Login from './pages/Login';
 import Scenes from './pages/Scenes';
@@ -86,6 +87,14 @@ export default function App() {
           element={
             <RequireAuth>
               <EntityDetail />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/automations"
+          element={
+            <RequireAuth>
+              <Automations />
             </RequireAuth>
           }
         />

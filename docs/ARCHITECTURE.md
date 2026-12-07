@@ -172,3 +172,20 @@ sequenceDiagram
 - `MqttBridge` 在独立线程运行 paho-mqtt，通过 `run_coroutine_threadsafe` 把命令投递回 asyncio 事件循环。
 - Broker 不可用时只记录错误，不阻塞应用启动；模拟器与 WebSocket 继续工作。
 - MQTT 状态与页面/WS 状态同源，均来自实体同步。
+
+## 10. 自动化引擎
+
+```mermaid
+flowchart LR
+    T[Trigger<br/>state / numeric_state / time] --> C{Conditions<br/>state / numeric / time / and-or-not}
+    C -->|通过| A[Actions<br/>service / delay]
+    C -->|不通过| X[忽略]
+    A --> R[automation_runs.trace]
+```
+
+- `automations`：key、trigger、conditions、actions、enabled、mode、last_triggered
+- `automation_runs`：trigger、status、trace、started_at、finished_at
+- 引擎每 2 秒读取实体状态并评估触发器；`for` 通过内存中的 `since` 计时
+- 执行动作时调用 `EntityService`，逐动作写入 trace；失败标记 `partial`
+- `mode=single` 时同一自动化不会并发执行
+- `/api/automation/status` 暴露 lastTick、pending、running，便于排障

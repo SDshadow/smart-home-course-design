@@ -9,7 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.data.models import (
     AppSetting,
     AuditLog,
+    Automation,
     AutomationRule,
+    AutomationRun,
     Command,
     Device,
     DeviceOverride,
@@ -25,6 +27,7 @@ from app.data.models import (
     Scene,
     SceneRun,
     User,
+    utcnow,
 )
 
 
@@ -468,6 +471,55 @@ class AutomationRepository:
 
     async def get(self, rule_id: int) -> AutomationRule | None:
         return await self.session.get(AutomationRule, rule_id)
+
+
+class AutomationRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def list_by_home(self, home_id: int) -> list[Automation]:
+        return list(
+            await self.session.scalars(
+                select(Automation)
+                .where(Automation.home_id == home_id)
+                .order_by(Automation.id)
+            )
+        )
+
+    async def list_enabled(self, home_id: int) -> list[Automation]:
+        return [
+            item
+            for item in await self.list_by_home(home_id)
+            if item.enabled
+        ]
+
+    async def get(self, automation_id: int) -> Automation | None:
+        return await self.session.get(Automation, automation_id)
+
+    async def create_run(self, automation: Automation, trigger: dict[str, Any] | None = None) -> AutomationRun:
+        run = AutomationRun(
+            automation_id=automation.id,
+            trigger=trigger or automation.trigger or {},
+            status="running",
+            trace=[],
+        )
+        self.session.add(run)
+        automation.last_triggered = utcnow()
+        await self.session.flush()
+        return run
+
+    async def get_run(self, run_id: int) -> AutomationRun | None:
+        return await self.session.get(AutomationRun, run_id)
+
+    async def recent_runs(self, automation_id: int, limit: int = 20) -> list[AutomationRun]:
+        return list(
+            await self.session.scalars(
+                select(AutomationRun)
+                .where(AutomationRun.automation_id == automation_id)
+                .order_by(AutomationRun.started_at.desc())
+                .limit(limit)
+            )
+        )
 
 
 class AuditRepository:

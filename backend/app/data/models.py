@@ -297,6 +297,42 @@ class AutomationRule(Base):
     __table_args__ = (UniqueConstraint("home_id", "key", name="uq_rule_home_key"),)
 
 
+class Automation(Base):
+    """HA-style automation: trigger + conditions + actions."""
+
+    __tablename__ = "automations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    home_id: Mapped[int] = mapped_column(ForeignKey("homes.id", ondelete="CASCADE"), index=True)
+    key: Mapped[str] = mapped_column(String(64), index=True)
+    name: Mapped[str] = mapped_column(String(64))
+    description: Mapped[str] = mapped_column(String(255), default="")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    mode: Mapped[str] = mapped_column(String(16), default="single")  # single | restart | queued
+    max_runs: Mapped[int] = mapped_column(Integer, default=1)
+    trigger: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    conditions: Mapped[list[dict[str, Any]]] = mapped_column(JSONType, default=list)
+    actions: Mapped[list[dict[str, Any]]] = mapped_column(JSONType, default=list)
+    last_triggered: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (UniqueConstraint("home_id", "key", name="uq_automation_home_key"),)
+
+
+class AutomationRun(Base):
+    __tablename__ = "automation_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    automation_id: Mapped[int] = mapped_column(
+        ForeignKey("automations.id", ondelete="CASCADE"), index=True
+    )
+    trigger: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    status: Mapped[str] = mapped_column(String(16), default="running")
+    trace: Mapped[list[dict[str, Any]]] = mapped_column(JSONType, default=list)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class DeviceOverride(Base):
     """Manual takeover: while active, low-priority automation yields to the user."""
 

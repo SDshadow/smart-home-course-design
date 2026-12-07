@@ -1,0 +1,367 @@
+"""HA-style automation engine: trigger -> conditions -> actions with trace."""
+
+import asyncio
+import logging
+from datetime import datetime, time as dtime, timezone
+from typing import Any
+
+from app.control.entities import EntityService
+from app.core.ws import manager
+from app.data.db import SessionLocal
+from app.data.models import Automation, utcnow
+from app.data.repositories import (
+    AutomationRepository,
+    EntityRepository,
+    HomeRepository,
+)
+
+_task_refs: set[asyncio.Task[Any]] = set()
+logger = logging.getLogger(__name__)
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def _entity_state(states: dict[str, Any], entity_id: str) -> str | None:
+    entity = states.get(entity_id)
+    return entity.state if entity is not None else None
+
+
+def _to_number(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_time(value: str | None) -> dtime | None:
+    if not value:
+        return None
+    try:
+        parts = [int(part) for part in value.split(":")]
+        while len(parts) < 3:
+            parts.append(0)
+        return dtime(parts[0], parts[1], parts[2])
+    except (ValueError, TypeError):
+        return None
+
+
+def evaluate_condition(condition: dict[str, Any], states: dict[str, Any], now: datetime) -> bool:
+    if not condition:
+        return True
+    kind = condition.get("condition")
+    if kind == "and":
+        return all(evaluate_condition(item, states, now) for item in condition.get("conditions", []))
+    if kind == "or":
+        return any(evaluate_condition(item, states, now) for item in condition.get("conditions", []))
+    if kind == "not":
+        nested = condition.get("conditions") or condition.get("condition")
+        return not evaluate_condition(nested if isinstance(nested, dict) else {}, states, now)
+    if kind == "state":
+        entity_id = condition.get("entity_id")
+        expected = condition.get("state", condition.get("to"))
+        current = _entity_state(states, entity_id)
+        if current is None:
+            return False
+        return current in {str(item) for item in _as_list(expected)}
+    if kind == "numeric_state":
+        current = _to_number(_entity_state(states, condition.get("entity_id")))
+        if current is None:
+            return False
+        above = condition.get("above")
+        below = condition.get("below")
+        if above is not None and current <= float(above):
+            return False
+        if below is not None and current >= float(below):
+            return False
+        return True
+    if kind == "time":
+        after = _parse_time(condition.get("after"))
+        before = _parse_time(condition.get("before"))
+        current = now.time()
+        if after and current < after:
+            return False
+        if before and current > before:
+            return False
+        return True
+    return False
+
+
+class AutomationEngine:
+    def __init__(self) -> None:
+        self._last_states: dict[str, str] = {}
+        self._last_numeric: dict[str, float | None] = {}
+        self._since: dict[tuple[int, str], datetime] = {}
+        self._fired: set[tuple[int, str, str]] = set()
+        self._time_fired: set[tuple[int, str]] = set()
+        self._running: set[int] = set()
+        self.last_tick: str | None = None
+        self.last_error = ""
+
+    def _holds(self, trigger: dict[str, Any], states: dict[str, Any]) -> bool:
+        platform = trigger.get("platform")
+        if platform == "state":
+            current = _entity_state(states, trigger.get("entity_id"))
+            expected = {str(item) for item in _as_list(trigger.get("to"))}
+            return current is not None and current in expected
+        if platform == "numeric_state":
+            current = _to_number(_entity_state(states, trigger.get("entity_id")))
+            if current is None:
+                return False
+            above = trigger.get("above")
+            below = trigger.get("below")
+            if above is not None and current <= float(above):
+                return False
+            if below is not None and current >= float(below):
+                return False
+            return True
+        return False
+
+    def evaluate_trigger(self, automation: Automation, states: dict[str, Any], now: datetime) -> bool:
+        trigger = automation.trigger or {}
+        platform = trigger.get("platform")
+        key = str(trigger.get("entity_id") or platform)
+
+        if platform == "time":
+            at = _parse_time(trigger.get("at"))
+            if at is None:
+                return False
+            if (now.hour, now.minute) != (at.hour, at.minute):
+                return False
+            marker = (automation.id, now.strftime("%Y-%m-%d"))
+            if marker in self._time_fired:
+                return False
+            self._time_fired.add(marker)
+            return True
+
+        if platform not in {"state", "numeric_state"}:
+            return False
+
+        holds = self._holds(trigger, states)
+        since_key = (automation.id, key)
+        for_seconds = trigger.get("for")
+        fired_key = (automation.id, key, now.strftime("%Y-%m-%d"))
+
+        if for_seconds:
+            if not holds:
+                self._since.pop(since_key, None)
+                self._fired.discard(fired_key)
+                return False
+            since = self._since.setdefault(since_key, now)
+            if (now - since).total_seconds() < float(for_seconds):
+                return False
+            if fired_key in self._fired:
+                return False
+            self._fired.add(fired_key)
+            return True
+
+        if platform == "state":
+            current = _entity_state(states, trigger.get("entity_id"))
+            previous = self._last_states.get(trigger.get("entity_id"))
+            expected_from = trigger.get("from")
+            if not holds or previous == current:
+                return False
+            if expected_from is not None and previous not in {str(item) for item in _as_list(expected_from)}:
+                return False
+            return True
+
+        # numeric_state without for: trigger on crossing into range
+        current_number = _to_number(_entity_state(states, trigger.get("entity_id")))
+        previous_number = self._last_numeric.get(trigger.get("entity_id"))
+        if not holds:
+            return False
+        if previous_number is None:
+            return True
+        above = trigger.get("above")
+        below = trigger.get("below")
+        previous_holds = True
+        if above is not None and previous_number <= float(above):
+            previous_holds = False
+        if below is not None and previous_number >= float(below):
+            previous_holds = False
+        return not previous_holds
+
+    def remember(self, states: dict[str, Any]) -> None:
+        for entity_id, entity in states.items():
+            self._last_states[entity_id] = entity.state
+            self._last_numeric[entity_id] = _to_number(entity.state)
+
+    async def tick(self) -> None:
+        try:
+            await self._tick_once()
+            self.last_tick = datetime.now().isoformat()
+            self.last_error = ""
+        except Exception as exc:  # noqa: BLE001
+            self.last_error = str(exc)
+            logger.exception("automation tick failed")
+
+    async def _tick_once(self) -> None:
+        async with SessionLocal() as session:
+            home = await HomeRepository(session).first()
+            if home is None:
+                return
+            automations = await AutomationRepository(session).list_enabled(home.id)
+            entities = await EntityRepository(session).list_by_home(home.id)
+            states = {entity.entity_id: entity for entity in entities}
+            now = datetime.now()
+
+            for automation in automations:
+                if automation.id in self._running:
+                    continue
+                try:
+                    if not self.evaluate_trigger(automation, states, now):
+                        continue
+                    if not all(
+                        evaluate_condition(condition, states, now)
+                        for condition in (automation.conditions or [])
+                    ):
+                        continue
+                except Exception:
+                    continue
+                await self.start_run(automation.id, trigger=automation.trigger, actor="automation")
+
+            self.remember(states)
+
+    async def start_run(
+        self, automation_id: int, *, trigger: dict[str, Any] | None = None, actor: str = "automation"
+    ) -> int | None:
+        async with SessionLocal() as session:
+            repo = AutomationRepository(session)
+            automation = await repo.get(automation_id)
+            if automation is None or not automation.enabled:
+                return None
+            if automation.id in self._running:
+                return None
+            run = await repo.create_run(automation, trigger=trigger)
+            await session.commit()
+            run_id = run.id
+            self._running.add(automation.id)
+
+        task = asyncio.create_task(self._execute(run_id, automation_id, actor))
+        _task_refs.add(task)
+        task.add_done_callback(_task_refs.discard)
+        return run_id
+
+    async def _execute(self, run_id: int, automation_id: int, actor: str) -> None:
+        trace: list[dict[str, Any]] = []
+        status = "ok"
+        try:
+            async with SessionLocal() as session:
+                repo = AutomationRepository(session)
+                automation = await repo.get(automation_id)
+                run = await repo.get_run(run_id)
+                if automation is None or run is None:
+                    return
+
+                await manager.broadcast(
+                    {
+                        "type": "automation.run",
+                        "runId": run_id,
+                        "automationId": automation_id,
+                        "name": automation.name,
+                        "status": "running",
+                        "message": "自动化触发",
+                    }
+                )
+
+                for index, action in enumerate(automation.actions or []):
+                    if "delay" in action:
+                        seconds = action["delay"]
+                        if isinstance(seconds, dict):
+                            seconds = seconds.get("seconds", 0)
+                        await asyncio.sleep(float(seconds))
+                        trace.append(
+                            {
+                                "step": len(trace) + 1,
+                                "action": "delay",
+                                "seconds": seconds,
+                                "status": "ok",
+                            }
+                        )
+                        continue
+
+                    service = action.get("service")
+                    target = action.get("target") or {}
+                    entity_ids = _as_list(target.get("entity_id"))
+                    data = action.get("data") or {}
+                    for entity_id in entity_ids:
+                        try:
+                            await EntityService(session).command(
+                                str(entity_id), service, data, actor=actor
+                            )
+                            trace.append(
+                                {
+                                    "step": len(trace) + 1,
+                                    "action": "service",
+                                    "entityId": str(entity_id),
+                                    "service": service,
+                                    "data": data,
+                                    "status": "ok",
+                                }
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            status = "partial"
+                            trace.append(
+                                {
+                                    "step": len(trace) + 1,
+                                    "action": "service",
+                                    "entityId": str(entity_id),
+                                    "service": service,
+                                    "status": "failed",
+                                    "error": str(exc),
+                                }
+                            )
+                    await session.commit()
+
+                run = await repo.get_run(run_id)
+                if run is not None:
+                    run.status = status
+                    run.trace = trace
+                    run.finished_at = utcnow()
+                    await session.commit()
+
+                await manager.broadcast(
+                    {
+                        "type": "automation.run",
+                        "runId": run_id,
+                        "automationId": automation_id,
+                        "name": automation.name,
+                        "status": status,
+                        "trace": trace,
+                    }
+                )
+        except Exception as exc:  # noqa: BLE001
+            status = "failed"
+            trace.append({"status": "failed", "error": str(exc)})
+        finally:
+            self._running.discard(automation_id)
+
+
+    def status(self) -> dict[str, Any]:
+        return {
+            "lastTick": self.last_tick,
+            "lastError": self.last_error,
+            "running": sorted(self._running),
+            "pending": [
+                {"automationId": automation_id, "key": key, "since": since.isoformat()}
+                for (automation_id, key), since in self._since.items()
+            ],
+        }
+
+
+async def automation_engine_loop() -> None:
+    engine = automation_engine
+    while True:
+        try:
+            await engine.tick()
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001 - keep the engine alive
+            pass
+        await asyncio.sleep(2)
+
+
+automation_engine = AutomationEngine()

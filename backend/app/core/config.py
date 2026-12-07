@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     simulator_enabled: bool = True
     automation_enabled: bool = True
+    automation_engine_enabled: bool = True
     simulator_failure_rate: float = 0.02
     simulator_tick_s: float = 3.0
     automation_tick_s: float = 5.0
@@ -38,6 +39,8 @@ class Settings(BaseSettings):
     mqtt_username: str | None = None
     mqtt_password: str | None = None
     mqtt_base_topic: str = "smarthome"
+    mqtt_ha_discovery: bool = True
+    mqtt_discovery_prefix: str = "homeassistant"
 
     llm_base_url: str | None = None
     llm_api_key: str | None = None

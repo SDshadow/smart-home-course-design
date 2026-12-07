@@ -1,18 +1,20 @@
-"""MQTT bridge: expose entity states and accept service calls over MQTT.
+"""MQTT bridge: entity states, service calls and Home Assistant discovery.
 
-Topic contract (default base ``smarthome``):
+Custom contract (default base ``smarthome``):
 
 - ``smarthome/<entity_id>/state``   retained JSON state
 - ``smarthome/<entity_id>/set``     JSON ``{"service":"turn_on","data":{}}``
 - ``smarthome/<entity_id>/config``  retained metadata
 
-The bridge is optional; when MQTT is disabled the simulator still works.
+HA discovery (when enabled) publishes
+``homeassistant/<domain>/smart_home/<object_id>/config`` with per-domain
+state/command topics, so a real Home Assistant can auto-discover the entities.
 """
 
 import asyncio
 import json
 import logging
-from datetime import datetime
+import re
 from typing import Any
 
 from app.core.config import settings
@@ -23,6 +25,21 @@ except ImportError:  # pragma: no cover - handled at runtime
     mqtt = None
 
 logger = logging.getLogger(__name__)
+
+COMMAND_SUFFIXES = {
+    "set",
+    "set_position",
+    "mode_set",
+    "temperature_set",
+    "fan_mode_set",
+    "humidity_set",
+    "volume_set",
+    "source_set",
+}
+
+
+def _topic_slug(value: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_]+", "_", value).strip("_")
 
 
 class MqttBridge:
@@ -81,7 +98,8 @@ class MqttBridge:
     def _on_connect(self, client, userdata, flags, reason_code, *args) -> None:
         self.connected = True
         self.last_error = ""
-        client.subscribe(f"{self.base_topic}/+/set", qos=1)
+        for suffix in COMMAND_SUFFIXES:
+            client.subscribe(f"{self.base_topic}/+/{suffix}", qos=1)
         if self.loop is not None:
             asyncio.run_coroutine_threadsafe(self._publish_all(), self.loop)
 
@@ -91,26 +109,41 @@ class MqttBridge:
     def _on_message(self, client, userdata, message) -> None:
         topic = message.topic or ""
         prefix = f"{self.base_topic}/"
-        if not topic.startswith(prefix) or not topic.endswith("/set"):
+        if not topic.startswith(prefix):
             return
-        entity_id = topic[len(prefix) : -len("/set")]
-        try:
-            payload = json.loads(message.payload.decode("utf-8") or "{}")
-        except Exception:  # noqa: BLE001
-            payload = {}
+        rest = topic[len(prefix) :]
+        if "/" not in rest:
+            return
+        entity_id, suffix = rest.rsplit("/", 1)
+        if suffix not in COMMAND_SUFFIXES:
+            return
 
-        service = payload.get("service")
-        if not service:
-            service = "turn_on" if payload.get("state") == "on" else "turn_off"
-        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        raw = message.payload.decode("utf-8", errors="replace").strip()
+        payload: Any = raw
+        if raw.startswith("{"):
+            try:
+                payload = json.loads(raw)
+            except Exception:  # noqa: BLE001
+                payload = raw
+
         if self.loop is not None:
             asyncio.run_coroutine_threadsafe(
-                self._handle_command(entity_id, service, data), self.loop
+                self._handle_command(entity_id, suffix, payload), self.loop
             )
 
     # ---- publishing ----
-    def publish_entity(self, entity: Any, device: Any | None = None) -> None:
+    def _publish(self, topic: str, payload: Any, *, retain: bool = True) -> None:
         if not self.connected or self.client is None:
+            return
+        body = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False, default=str)
+        try:
+            self.client.publish(topic, body, qos=1, retain=retain)
+            self.published += 1
+        except Exception as exc:  # noqa: BLE001
+            self.last_error = str(exc)
+
+    def publish_entity(self, entity: Any, device: Any | None = None) -> None:
+        if not self.connected:
             return
         payload = {
             "entity_id": entity.entity_id,
@@ -120,19 +153,40 @@ class MqttBridge:
             "last_changed": entity.last_changed.isoformat() if entity.last_changed else None,
             "last_reported": entity.last_reported.isoformat() if entity.last_reported else None,
         }
-        try:
-            self.client.publish(
-                f"{self.base_topic}/{entity.entity_id}/state",
-                json.dumps(payload, ensure_ascii=False, default=str),
-                qos=1,
-                retain=True,
-            )
-            self.published += 1
-        except Exception as exc:  # noqa: BLE001
-            self.last_error = str(exc)
+        self._publish(f"{self.base_topic}/{entity.entity_id}/state", payload)
+        self._publish(
+            f"{self.base_topic}/{entity.entity_id}/availability",
+            "online" if entity.available else "offline",
+        )
 
-    def publish_config(self, entity: Any, device: Any | None = None) -> None:
-        if not self.connected or self.client is None:
+        attrs = entity.attributes or {}
+        if entity.domain == "climate":
+            self._publish(f"{self.base_topic}/{entity.entity_id}/mode_state", entity.state)
+            self._publish(f"{self.base_topic}/{entity.entity_id}/temperature_state", attrs.get("temperature"))
+            self._publish(
+                f"{self.base_topic}/{entity.entity_id}/current_temperature",
+                attrs.get("current_temperature"),
+            )
+            self._publish(f"{self.base_topic}/{entity.entity_id}/fan_mode_state", attrs.get("fan_mode"))
+        elif entity.domain == "humidifier":
+            self._publish(
+                f"{self.base_topic}/{entity.entity_id}/humidity_state", attrs.get("target_humidity")
+            )
+            self._publish(f"{self.base_topic}/{entity.entity_id}/mode_state", attrs.get("mode"))
+        elif entity.domain == "media_player":
+            self._publish(
+                f"{self.base_topic}/{entity.entity_id}/volume_state", attrs.get("volume_level")
+            )
+            self._publish(f"{self.base_topic}/{entity.entity_id}/source_state", attrs.get("source"))
+
+    def publish_config(
+        self,
+        entity: Any,
+        device: Any | None = None,
+        type_name: str | None = None,
+        area_name: str | None = None,
+    ) -> None:
+        if not self.connected:
             return
         payload = {
             "entity_id": entity.entity_id,
@@ -152,19 +206,162 @@ class MqttBridge:
                 "integration": "simulator",
             },
         }
-        try:
-            self.client.publish(
-                f"{self.base_topic}/{entity.entity_id}/config",
-                json.dumps(payload, ensure_ascii=False, default=str),
-                qos=1,
-                retain=True,
+        self._publish(f"{self.base_topic}/{entity.entity_id}/config", payload)
+
+        if settings.mqtt_ha_discovery:
+            self._publish(
+                f"{settings.mqtt_discovery_prefix}/{entity.domain}/smart_home/"
+                f"{_topic_slug(entity.entity_id)}/config",
+                self._ha_discovery_payload(entity, device, type_name, area_name),
             )
-        except Exception as exc:  # noqa: BLE001
-            self.last_error = str(exc)
+
+    def _ha_discovery_payload(
+        self,
+        entity: Any,
+        device: Any | None,
+        type_name: str | None,
+        area_name: str | None,
+    ) -> dict[str, Any]:
+        eid = entity.entity_id
+        base = self.base_topic
+        state_topic = f"{base}/{eid}/state"
+        command_topic = f"{base}/{eid}/set"
+        device_info: dict[str, Any] = {
+            "identifiers": [f"smart_home_device_{device.id}" if device else f"smart_home_{_topic_slug(eid)}"],
+            "name": device.name if device else entity.name,
+            "manufacturer": "Smart Home Course",
+            "model": type_name or (device.type_key if device else "virtual"),
+        }
+        if area_name:
+            device_info["suggested_area"] = area_name
+
+        payload: dict[str, Any] = {
+            "name": entity.name,
+            "unique_id": entity.unique_id,
+            "availability_topic": f"{base}/{eid}/availability",
+            "payload_available": "online",
+            "payload_not_available": "offline",
+            "device": device_info,
+            "origin": {"name": "Smart Home", "sw_version": "0.4.0"},
+        }
+
+        domain = entity.domain
+        if domain == "light":
+            payload.update(
+                {
+                    "schema": "json",
+                    "state_topic": state_topic,
+                    "command_topic": command_topic,
+                    "brightness": True,
+                    "brightness_scale": 100,
+                    "color_temp_kelvin": True,
+                    "min_kelvin": 2700,
+                    "max_kelvin": 6500,
+                }
+            )
+        elif domain == "switch":
+            payload.update(
+                {
+                    "state_topic": state_topic,
+                    "value_template": "{{ 'ON' if value_json.state == 'on' else 'OFF' }}",
+                    "command_topic": command_topic,
+                    "payload_on": "ON",
+                    "payload_off": "OFF",
+                    "state_on": "on",
+                    "state_off": "off",
+                }
+            )
+        elif domain == "sensor":
+            payload.update(
+                {
+                    "state_topic": state_topic,
+                    "value_template": "{{ value_json.state }}",
+                    "unit_of_measurement": entity.unit,
+                    "device_class": entity.device_class,
+                    "state_class": entity.state_class,
+                }
+            )
+        elif domain == "binary_sensor":
+            payload.update(
+                {
+                    "state_topic": state_topic,
+                    "value_template": "{{ 'ON' if value_json.state == 'on' else 'OFF' }}",
+                    "device_class": entity.device_class,
+                }
+            )
+        elif domain == "cover":
+            payload.update(
+                {
+                    "state_topic": state_topic,
+                    "value_template": "{{ value_json.state }}",
+                    "command_topic": command_topic,
+                    "payload_open": "OPEN",
+                    "payload_close": "CLOSE",
+                    "payload_stop": "STOP",
+                    "position_topic": state_topic,
+                    "position_template": "{{ value_json.attributes.current_position }}",
+                    "set_position_topic": f"{base}/{eid}/set_position",
+                    "set_position_template": "{{ position }}",
+                    "position_open": 100,
+                    "position_closed": 0,
+                    "device_class": "curtain",
+                }
+            )
+        elif domain == "climate":
+            payload.update(
+                {
+                    "modes": ["off", "cool", "heat", "fan", "dry", "auto"],
+                    "mode_state_topic": f"{base}/{eid}/mode_state",
+                    "mode_command_topic": f"{base}/{eid}/mode_set",
+                    "temperature_state_topic": f"{base}/{eid}/temperature_state",
+                    "temperature_command_topic": f"{base}/{eid}/temperature_set",
+                    "current_temperature_topic": f"{base}/{eid}/current_temperature",
+                    "fan_mode_state_topic": f"{base}/{eid}/fan_mode_state",
+                    "fan_mode_command_topic": f"{base}/{eid}/fan_mode_set",
+                    "fan_modes": ["low", "mid", "high", "auto"],
+                    "temperature_unit": "C",
+                    "min_temp": 16,
+                    "max_temp": 30,
+                    "temp_step": 1,
+                }
+            )
+        elif domain == "humidifier":
+            payload.update(
+                {
+                    "state_topic": state_topic,
+                    "value_template": "{{ value_json.state }}",
+                    "target_humidity_state_topic": f"{base}/{eid}/humidity_state",
+                    "target_humidity_command_topic": f"{base}/{eid}/humidity_set",
+                    "mode_state_topic": f"{base}/{eid}/mode_state",
+                    "mode_command_topic": f"{base}/{eid}/mode_set",
+                    "modes": ["low", "mid", "high", "auto"],
+                    "device_class": "dehumidifier",
+                    "min_humidity": 30,
+                    "max_humidity": 70,
+                }
+            )
+        elif domain == "media_player":
+            payload.update(
+                {
+                    "state_topic": state_topic,
+                    "value_template": "{{ value_json.state }}",
+                    "volume_state_topic": f"{base}/{eid}/volume_state",
+                    "volume_command_topic": f"{base}/{eid}/volume_set",
+                    "source_state_topic": f"{base}/{eid}/source_state",
+                    "source_command_topic": f"{base}/{eid}/source_set",
+                }
+            )
+        return payload
 
     async def _publish_all(self) -> None:
         from app.data.db import SessionLocal
-        from app.data.repositories import DeviceRepository, EntityRepository, HomeRepository
+        from app.data.repositories import (
+            DeviceRepository,
+            EntityRepository,
+            FurnitureTypeRepository,
+            HomeRepository,
+            RoomRepository,
+        )
 
         async with SessionLocal() as session:
             home = await HomeRepository(session).first()
@@ -175,21 +372,114 @@ class MqttBridge:
                 device.id: device
                 for device in await DeviceRepository(session).list_by_home(home.id)
             }
+            types = await FurnitureTypeRepository(session).map_by_keys()
+            rooms = {room.id: room for room in await RoomRepository(session).list_by_home(home.id)}
             for entity in entities:
                 device = devices.get(entity.device_id)
-                self.publish_config(entity, device)
+                type_row = types.get(device.type_key) if device else None
+                room = rooms.get(device.room_id) if device and device.room_id else None
+                self.publish_config(
+                    entity,
+                    device,
+                    type_row.name if type_row else None,
+                    room.name if room else None,
+                )
                 self.publish_entity(entity, device)
 
     # ---- command handling ----
-    async def _handle_command(self, entity_id: str, service: str, data: dict[str, Any]) -> None:
+    async def _handle_command(self, entity_id: str, suffix: str, payload: Any) -> None:
         from app.control.entities import EntityService
         from app.data.db import SessionLocal
 
         try:
             async with SessionLocal() as session:
-                await EntityService(session).command(
-                    entity_id, service, data, actor="mqtt"
-                )
+                service = EntityService(session)
+                entity = await service.get(entity_id)
+                domain = entity.domain
+
+                if suffix == "set":
+                    if isinstance(payload, dict) and payload.get("service"):
+                        await service.command(
+                            entity_id,
+                            payload["service"],
+                            payload.get("data") or {},
+                            actor="mqtt",
+                        )
+                        return
+                    raw_state = payload.get("state") if isinstance(payload, dict) else payload
+                    state = str(raw_state or "").upper()
+                    if domain == "cover":
+                        if state == "OPEN":
+                            await service.command(entity_id, "open_cover", {}, actor="mqtt")
+                        elif state == "CLOSE":
+                            await service.command(entity_id, "close_cover", {}, actor="mqtt")
+                        return
+                    if state in {"ON", "OFF"}:
+                        await service.command(
+                            entity_id, "turn_on" if state == "ON" else "turn_off", {}, actor="mqtt"
+                        )
+                        if domain == "light" and state == "ON" and isinstance(payload, dict):
+                            brightness = payload.get("brightness")
+                            if brightness is not None:
+                                await service.command(
+                                    entity_id,
+                                    "set_brightness",
+                                    {"brightness": brightness},
+                                    actor="mqtt",
+                                )
+                            kelvin = payload.get("color_temp_kelvin")
+                            if kelvin is not None:
+                                await service.command(
+                                    entity_id,
+                                    "set_color_temp",
+                                    {"color_temp_kelvin": kelvin},
+                                    actor="mqtt",
+                                )
+                    return
+
+                if suffix == "set_position":
+                    position = int(float(str(payload)))
+                    await service.command(
+                        entity_id, "set_cover_position", {"position": position}, actor="mqtt"
+                    )
+                elif suffix == "temperature_set":
+                    await service.command(
+                        entity_id,
+                        "set_temperature",
+                        {"temperature": float(str(payload))},
+                        actor="mqtt",
+                    )
+                elif suffix == "fan_mode_set":
+                    await service.command(
+                        entity_id, "set_fan_mode", {"fan_mode": str(payload)}, actor="mqtt"
+                    )
+                elif suffix == "mode_set":
+                    if domain == "climate":
+                        await service.command(
+                            entity_id, "set_hvac_mode", {"hvac_mode": str(payload)}, actor="mqtt"
+                        )
+                    elif domain == "humidifier":
+                        await service.command(
+                            entity_id, "set_fan_mode", {"fan_mode": str(payload)}, actor="mqtt"
+                        )
+                elif suffix == "humidity_set":
+                    await service.command(
+                        entity_id,
+                        "set_humidity",
+                        {"humidity": float(str(payload))},
+                        actor="mqtt",
+                    )
+                elif suffix == "volume_set":
+                    await service.command(
+                        entity_id,
+                        "volume_set",
+                        {"volume_level": float(str(payload))},
+                        actor="mqtt",
+                    )
+                elif suffix == "source_set":
+                    await service.command(
+                        entity_id, "select_source", {"source": str(payload)}, actor="mqtt"
+                    )
         except Exception as exc:  # noqa: BLE001
             self.last_error = f"{entity_id}: {exc}"
             logger.warning("MQTT command failed: %s", self.last_error)
@@ -201,6 +491,8 @@ class MqttBridge:
             "host": settings.mqtt_host,
             "port": settings.mqtt_port,
             "baseTopic": self.base_topic,
+            "haDiscovery": settings.mqtt_ha_discovery,
+            "discoveryPrefix": settings.mqtt_discovery_prefix,
             "published": self.published,
             "lastError": self.last_error,
         }
