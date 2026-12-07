@@ -200,7 +200,8 @@ flowchart LR
 - 支持 MQTT 触发器：`{"platform":"mqtt","topic":"smarthome/trigger/arrive","payload":"home"}`
 - 支持 webhook 触发器：`POST /api/webhook/{webhook_id}` 直接匹配并启动 run，请求体写入 `automation_runs.trigger.payload`
 - 支持 sun 触发器：`app/strategy/sun.py` 用 NOAA 简化算法计算日出/日落，按 `SUN_LATITUDE/LONGITUDE/TIMEZONE_OFFSET` 配置，支持 `offset`，每天一次
-- 动作模板：`app/strategy/templates.py` 递归渲染 `{{ trigger.payload.* }}`，精确占位保留数字/布尔/对象类型；完整 `states()` 模板见 H2.9
+- 动作模板：`app/strategy/templates.py` 递归渲染 `{{ trigger.payload.* }}`、`{{ states('sensor.x') }}`、`state_attr()`、`is_state()` 与常用过滤器，精确占位保留数字/布尔/对象类型
+- 动作变量：`variables` 动作更新当前序列的模板上下文；`template` 条件按实体状态求值，不支持任意 Jinja 控制流/算术比较
 - `/api/automation/status` 额外返回当天 `sun.sunrise/sunset`
 - 支持 `parallel` 并发分支、`scene` 调用场景、`notification` 站内通知
 - 执行动作时调用 `EntityService`，逐动作写入 trace；失败标记 `partial`

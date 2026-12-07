@@ -317,12 +317,15 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 
 - 触发器：state、numeric_state（above/below/for）、time、mqtt、webhook、sun
 - 条件：state、numeric_state、time、and/or/not
-- 动作：service（支持多实体）、delay、choose、repeat、notification、scene、parallel
+- 动作：service（支持多实体）、delay、choose、repeat、notification、scene、parallel、variables
 - `notification` 动作通过 WebSocket 推送，前端右上角显示 toast
 - 每次执行写入 `automation_runs.trace`，页面可查看逐动作结果
 - 引擎每 2 秒评估一次，运行状态可通过 `/api/automation/status` 查看
 - `sun` 触发器按 `SUN_LATITUDE` / `SUN_LONGITUDE` / `SUN_TIMEZONE_OFFSET` 计算日出日落，支持 `offset`（如 `-00:30:00`），每天只触发一次
 - `webhook` 触发器由 `POST /api/webhook/{webhook_id}` 触发，请求体存入 run trigger；动作的 `data`、通知标题/正文支持 `{{ trigger.payload.* }}` 模板
+- 模板支持 `{{ states('sensor.x') }}`、`{{ state_attr('sensor.x', 'unit') }}`、`{{ is_state('light.x', 'on') }}` 与 `| int` / `| float` / `| round` / `| lower` / `| upper` 过滤器
+- `variables` 动作可为后续动作定义变量，模板精确占位会保留数字/布尔/列表/对象类型
+- 条件支持 `{"condition":"template","value":"{{ is_state('light.light_1','on') }}"}`；不执行任意 Jinja 控制流或算术比较
 - `notification` / `service` 动作中的模板支持嵌套路径与类型保留（如温度数值仍为数字）
 
 示例：
@@ -354,6 +357,25 @@ Webhook + 模板：
 ```bash
 curl -X POST http://localhost:8000/api/webhook/doorbell \
   -H "Content-Type: application/json" -d '{"place":"前门","temp":26}'
+```
+
+变量与实体状态模板：
+
+```json
+{
+  "trigger": {"platform": "webhook", "webhook_id": "doorbell"},
+  "conditions": [
+    {"condition": "template", "value": "{{ is_state('binary_sensor.sensor_1_occupancy', 'on') }}"}
+  ],
+  "actions": [
+    {"variables": {
+      "who": "{{ trigger.payload.place }}",
+      "room_temp": "{{ states('sensor.sensor_1_temperature') | float | round }}"
+    }},
+    {"notification": "{{ who }} 有人按门铃，客厅 {{ room_temp }}℃", "title": "门铃"},
+    {"service": "turn_on", "target": {"entity_id": "light.light_1"}}
+  ]
+}
 ```
 
 日出/日落（默认北京坐标，可通过环境变量覆盖）：
@@ -454,7 +476,7 @@ cd backend
 - `tests/test_availability.py`：availability/LWT 解析、心跳超时、外部设备离线与恢复
 - `tests/test_integrations.py`：MQTT 状态/主题接口、重连与重发布权限及离线行为
 - `tests/test_webhook.py`：webhook 触发、payload 模板渲染、无匹配与纯文本请求
-- `tests/test_sun_templates.py`：日出日落计算、sun 触发器窗口/偏移、模板类型保留
+- `tests/test_sun_templates.py`：日出日落计算、sun 触发器窗口/偏移、states/attr/is_state 模板、变量与模板条件
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
 

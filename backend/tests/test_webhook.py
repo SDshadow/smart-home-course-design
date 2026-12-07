@@ -29,9 +29,15 @@ def test_webhook_fires_matching_automation_and_renders_payload():
                 "conditions": [],
                 "actions": [
                     {
-                        "notification": "收到 {{ trigger.payload.message }}",
+                        "variables": {
+                            "who": "{{ trigger.payload.message }}",
+                            "room_temp": "{{ states('sensor.sensor_1_temperature') }}",
+                        }
+                    },
+                    {
+                        "notification": "{{ who }}: {{ room_temp }}℃",
                         "title": "门铃 {{ trigger.payload.place }}",
-                    }
+                    },
                 ],
             },
         )
@@ -59,7 +65,10 @@ def test_webhook_fires_matching_automation_and_renders_payload():
             assert detail["status"] in {"ok", "partial"}
             assert detail["trigger"]["platform"] == "webhook"
             assert detail["trigger"]["payload"]["message"] == "门口有人"
-            assert detail["trace"][0]["message"] == "收到 门口有人"
+            sensor = client.get("/api/entities/sensor.sensor_1_temperature").json()
+            assert detail["trace"][0]["action"] == "variables"
+            assert detail["trace"][1]["action"] == "notification"
+            assert detail["trace"][1]["message"] == f"门口有人: {sensor['state']}℃"
         finally:
             client.delete(f"/api/automation/{automation_id}", headers=headers)
 

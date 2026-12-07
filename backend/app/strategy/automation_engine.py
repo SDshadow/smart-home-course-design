@@ -93,6 +93,16 @@ def evaluate_condition(condition: dict[str, Any], states: dict[str, Any], now: d
         if before and current > before:
             return False
         return True
+    if kind == "template":
+        expression = condition.get("value") or condition.get("template")
+        if not isinstance(expression, str) or not expression.strip():
+            return False
+        result = render_template(expression, {"states": states})
+        if isinstance(result, bool):
+            return result
+        if isinstance(result, (int, float)):
+            return bool(result)
+        return str(result).strip().lower() in {"true", "on", "yes", "1"}
     return False
 
 
@@ -347,10 +357,27 @@ class AutomationEngine:
         entity_service = EntityService(session)
 
         for action in actions:
+            if "variables" in action:
+                rendered: dict[str, Any] = {}
+                variables = action.get("variables")
+                for key, item in (variables if isinstance(variables, dict) else {}).items():
+                    rendered[key] = render_template(item, context)
+                    context[key] = rendered[key]
+                trace.append(
+                    {
+                        "step": len(trace) + 1,
+                        "action": "variables",
+                        "keys": list(rendered),
+                        "status": "ok",
+                    }
+                )
+                continue
+
             if "delay" in action:
                 seconds = action["delay"]
                 if isinstance(seconds, dict):
                     seconds = seconds.get("seconds", 0)
+                seconds = render_template(seconds, context)
                 await asyncio.sleep(float(seconds))
                 trace.append(
                     {
@@ -463,7 +490,7 @@ class AutomationEngine:
                             branch_trace,
                             actor,
                             home_id,
-                            context,
+                            dict(context),
                         )
                         return branch_trace, branch_ok
 
@@ -481,7 +508,7 @@ class AutomationEngine:
                 from app.data.repositories import SceneRepository
                 from app.strategy.scene_service import SceneService
 
-                key = action.get("scene")
+                key = render_template(action.get("scene"), context)
                 scene = None
                 if home_id is not None:
                     scenes = await SceneRepository(session).list_by_home(home_id)
@@ -522,7 +549,9 @@ class AutomationEngine:
                 continue
 
             service = action.get("service")
-            target = action.get("target") or {}
+            target = render_template(action.get("target") or {}, context)
+            if not isinstance(target, dict):
+                target = {}
             entity_ids = _as_list(target.get("entity_id"))
             data = render_template(action.get("data") or {}, context)
             if not entity_ids:
@@ -594,6 +623,7 @@ class AutomationEngine:
 
                 entities = await EntityRepository(session).list_by_home(automation.home_id)
                 states = {entity.entity_id: entity for entity in entities}
+                context["states"] = states
                 ok = await self._run_actions(
                     session,
                     automation.actions or [],

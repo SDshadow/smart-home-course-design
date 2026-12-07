@@ -1,8 +1,9 @@
 from datetime import date, datetime, timedelta
+from types import SimpleNamespace
 
 from app.core.config import settings
 from app.data.models import Automation
-from app.strategy.automation_engine import AutomationEngine
+from app.strategy.automation_engine import AutomationEngine, evaluate_condition
 from app.strategy.sun import event_time, parse_offset, sun_times
 from app.strategy.templates import render_template
 
@@ -107,3 +108,47 @@ def test_render_template_preserves_types_and_nested_values():
         {"temperature": "{{ trigger.payload.temperature }}", "raw": "x"}, context
     ) == {"temperature": 26, "raw": "x"}
     assert render_template(["{{ trigger.payload.message }}"], context) == ["门口有人"]
+
+
+def test_render_template_states_helpers_and_filters():
+    states = {
+        "sensor.temp": SimpleNamespace(state="26.5", attributes={"unit": "°C"}),
+        "light.light_1": SimpleNamespace(state="on", attributes={}),
+    }
+    context = {"states": states, "who": "访客"}
+
+    assert render_template("{{ states('sensor.temp') }}", context) == "26.5"
+    assert render_template('{{ states("sensor.temp") }}', context) == "26.5"
+    assert render_template("{{ state_attr('sensor.temp', 'unit') }}", context) == "°C"
+    assert render_template("{{ is_state('light.light_1', 'on') }}", context) is True
+    assert render_template("{{ is_state('light.light_1', 'off') }}", context) is False
+    assert render_template("{{ states('sensor.temp') | float }}", context) == 26.5
+    assert render_template("{{ states('sensor.temp') | float | round }}", context) == 26
+    assert (
+        render_template("{{ who }}: {{ states('sensor.temp') }}℃", context)
+        == "访客: 26.5℃"
+    )
+    assert render_template("{{ states('sensor.missing') }}", context) == "unknown"
+
+
+def test_template_condition_uses_entity_states():
+    states = {
+        "light.light_1": SimpleNamespace(state="on", attributes={}),
+        "sensor.temp": SimpleNamespace(state="24.0", attributes={}),
+    }
+    now = datetime(2026, 6, 21, 12, 0, 0)
+    assert evaluate_condition(
+        {"condition": "template", "value": "{{ is_state('light.light_1', 'on') }}"},
+        states,
+        now,
+    )
+    assert not evaluate_condition(
+        {"condition": "template", "value": "{{ is_state('light.light_1', 'off') }}"},
+        states,
+        now,
+    )
+    assert evaluate_condition(
+        {"condition": "template", "value": "{{ states('sensor.temp') | float > 20 }}"},
+        states,
+        now,
+    ) is False  # comparisons are out of scope for the minimal renderer

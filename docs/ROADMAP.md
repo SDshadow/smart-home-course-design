@@ -25,7 +25,7 @@
 - [x] H2.7 高级动作：choose 条件分支、repeat 重复、notification 通知
 - [x] H2.8 scene / parallel 动作、MQTT 触发器
 - [x] H2.8b webhook / sun 触发器、模板变量
-- [ ] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
+- [x] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
 - [ ] H2.10 自动化编辑器：可视化表单替代 JSON textarea
 - [ ] H2.11 运行历史与失败重试策略
 
@@ -80,7 +80,8 @@
 - 设备可用性：桥 LWT/心跳、外部设备 availability 订阅、离线超时与自动恢复
 - 集成管理页：MQTT 状态/主题总览、手动重连、重新发布 Discovery
 - 自动化 webhook / sun 触发器与 `trigger.payload` 模板变量
-- 49 个后端测试、前端 lint/build 通过
+- 自动化模板增强：`states()` / `state_attr()` / `is_state()`、模板条件与 action variables
+- 51 个后端测试、前端 lint/build 通过
 
 下一批（按顺序）：
 
