@@ -20,6 +20,7 @@
 | `entities` | HA 风格实体（climate/light/cover/sensor…），规范状态 |
 | `entity_state_logs` | 实体状态历史（详情页曲线/时间线） |
 | `device_state_logs` | 设备能力历史 |
+| `automations` / `automation_runs` | HA 风格自动化与执行 trace |
 | `commands` | 命令与重试/超时结果 |
 | `scenes` / `scene_runs` | 场景定义与执行轨迹 |
 | `env_samples` | 环境采样 |

@@ -15,6 +15,7 @@ from app.device.simulator import simulator_loop
 from app.device.mqtt_bridge import mqtt_bridge
 from app.strategy.automation_service import automation_loop
 from app.strategy.automation_engine import automation_engine_loop
+from app.data.maintenance import history_cleanup_loop
 
 
 @asynccontextmanager
@@ -28,6 +29,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         tasks.append(asyncio.create_task(automation_loop()))
     if settings.automation_engine_enabled:
         tasks.append(asyncio.create_task(automation_engine_loop()))
+    if settings.history_cleanup_enabled:
+        tasks.append(asyncio.create_task(history_cleanup_loop()))
 
     mqtt_bridge.start(asyncio.get_running_loop())
 

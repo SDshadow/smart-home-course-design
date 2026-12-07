@@ -74,6 +74,12 @@ class MqttBridge:
 
             if settings.mqtt_username:
                 client.username_pw_set(settings.mqtt_username, settings.mqtt_password or "")
+            if settings.mqtt_tls:
+                client.tls_set(
+                    ca_certs=settings.mqtt_ca_cert or None,
+                    certfile=settings.mqtt_certfile or None,
+                    keyfile=settings.mqtt_keyfile or None,
+                )
             client.on_connect = self._on_connect
             client.on_disconnect = self._on_disconnect
             client.on_message = self._on_message

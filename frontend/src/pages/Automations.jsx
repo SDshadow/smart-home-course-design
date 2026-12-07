@@ -55,6 +55,7 @@ function actionText(action = {}) {
       typeof action.notification === 'object' ? action.notification.message : action.notification;
     return `通知：${message}`;
   }
+  if (action.scene) return `执行场景：${action.scene}`;
   const target = action.target?.entity_id;
   const entities = Array.isArray(target) ? target.join(' / ') : target || '未指定实体';
   return `${action.service} → ${entities}`;

@@ -37,6 +37,9 @@
 14. **HA MQTT Discovery**：为全部实体发布 `homeassistant/.../config`，真实 HA 可自动发现
 15. **自动化引擎**：Trigger / Condition / Action + `automation_runs.trace`，支持手动运行与自动触发
 16. **持续路线图**：`docs/ROADMAP.md` 记录 HA 级任务拆分与完成状态
+17. **MQTT 认证/ACL**：Mosquitto 启动时生成密码文件与 ACL，默认禁止匿名
+18. **历史保留**：`HISTORY_RETENTION_DAYS` + 定时清理任务
+19. **自动化高级动作**：choose / repeat / notification / scene
 
 ### 单位约定
 - Home3D 对象坐标单位为 **厘米**；`Canvas3D` 内 `SCALE = 100` 换算为米。

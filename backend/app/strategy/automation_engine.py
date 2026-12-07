@@ -252,6 +252,7 @@ class AutomationEngine:
         states: dict[str, Any],
         trace: list[dict[str, Any]],
         actor: str,
+        home_id: int | None = None,
     ) -> bool:
         ok = True
         entity_service = EntityService(session)
@@ -295,7 +296,7 @@ class AutomationEngine:
                 )
                 if chosen:
                     ok = await self._run_actions(
-                        session, chosen.get("sequence") or [], states, trace, actor
+                        session, chosen.get("sequence") or [], states, trace, actor, home_id
                     ) and ok
                 continue
 
@@ -318,6 +319,7 @@ class AutomationEngine:
                         states,
                         trace,
                         actor,
+                        home_id,
                     ) and ok
                 continue
 
@@ -340,6 +342,50 @@ class AutomationEngine:
                         "status": "ok",
                     }
                 )
+                continue
+
+            if "scene" in action:
+                from app.data.repositories import SceneRepository
+                from app.strategy.scene_service import SceneService
+
+                key = action.get("scene")
+                scene = None
+                if home_id is not None:
+                    scenes = await SceneRepository(session).list_by_home(home_id)
+                    scene = next((item for item in scenes if item.key == key), None)
+                if scene is None:
+                    ok = False
+                    trace.append(
+                        {
+                            "step": len(trace) + 1,
+                            "action": "scene",
+                            "scene": key,
+                            "status": "failed",
+                            "error": "场景不存在",
+                        }
+                    )
+                else:
+                    try:
+                        await SceneService(session).start(scene.id, actor=actor)
+                        trace.append(
+                            {
+                                "step": len(trace) + 1,
+                                "action": "scene",
+                                "scene": key,
+                                "status": "ok",
+                            }
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        ok = False
+                        trace.append(
+                            {
+                                "step": len(trace) + 1,
+                                "action": "scene",
+                                "scene": key,
+                                "status": "failed",
+                                "error": str(exc),
+                            }
+                        )
                 continue
 
             service = action.get("service")
@@ -411,7 +457,7 @@ class AutomationEngine:
                 entities = await EntityRepository(session).list_by_home(automation.home_id)
                 states = {entity.entity_id: entity for entity in entities}
                 ok = await self._run_actions(
-                    session, automation.actions or [], states, trace, actor
+                    session, automation.actions or [], states, trace, actor, automation.home_id
                 )
                 if not ok:
                     status = "partial"

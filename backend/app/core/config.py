@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     simulator_failure_rate: float = 0.02
     simulator_tick_s: float = 3.0
     automation_tick_s: float = 5.0
+    history_cleanup_enabled: bool = True
+    history_retention_days: int = 30
+    history_cleanup_interval_s: int = 21600
 
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
@@ -41,6 +44,10 @@ class Settings(BaseSettings):
     mqtt_base_topic: str = "smarthome"
     mqtt_ha_discovery: bool = True
     mqtt_discovery_prefix: str = "homeassistant"
+    mqtt_tls: bool = False
+    mqtt_ca_cert: str | None = None
+    mqtt_certfile: str | None = None
+    mqtt_keyfile: str | None = None
 
     llm_base_url: str | None = None
     llm_api_key: str | None = None

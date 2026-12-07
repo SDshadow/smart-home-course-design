@@ -21,8 +21,12 @@ services:
   mqtt:
     image: eclipse-mosquitto:2
     container_name: smart-home-mqtt
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:-smarthome}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-smarthome}
+    entrypoint: ["/bin/sh", "/mosquitto/config/start.sh"]
     volumes:
-      - ./docker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./docker/mosquitto:/mosquitto/config:ro
     ports:
       - "1883:1883"
 
@@ -38,6 +42,8 @@ services:
       MQTT_ENABLED: "true"
       MQTT_HOST: mqtt
       MQTT_PORT: "1883"
+      MQTT_USERNAME: ${MQTT_USERNAME:-smarthome}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-smarthome}
       MQTT_BASE_TOPIC: smarthome
       MQTT_HA_DISCOVERY: "true"
       MQTT_DISCOVERY_PREFIX: homeassistant

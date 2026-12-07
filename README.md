@@ -42,7 +42,7 @@ docker compose up -d --build
 - 前端：http://localhost:8080
 - 接口文档：http://localhost:8000/docs
 - PostgreSQL：`localhost:5432`（smarthome / smarthome）
-- MQTT：`localhost:1883`（匿名，主题前缀 `smarthome`）
+- MQTT：`localhost:1883`（用户名/密码 `smarthome` / `smarthome`，主题前缀 `smarthome`）
 
 停止：`docker compose down`；清空数据：`docker compose down -v`。
 
@@ -224,10 +224,13 @@ MQTT 主题契约（默认前缀 `smarthome`）：
 示例：
 
 ```bash
-mosquitto_pub -h localhost -t "smarthome/light.light_1/set" \
-  -m '{"service":"turn_on","data":{}}'
-mosquitto_sub -h localhost -t "smarthome/light.light_1/state" -C 1
+mosquitto_pub -h localhost -u smarthome -P smarthome \
+  -t "smarthome/light.light_1/set" -m '{"service":"turn_on","data":{}}'
+mosquitto_sub -h localhost -u smarthome -P smarthome \
+  -t "smarthome/light.light_1/state" -C 1
 ```
+
+演示密码由 Mosquitto 容器启动时生成，可在根目录 `.env` 中通过 `MQTT_USERNAME` / `MQTT_PASSWORD` 覆盖。
 
 MQTT 未启用或 Broker 不可用时，模拟器、WebSocket 和页面控制仍可正常工作。
 
@@ -257,7 +260,7 @@ homeassistant/<domain>/smart_home/<entity_id>/config
 
 - 触发器：state、numeric_state（above/below/for）、time
 - 条件：state、numeric_state、time、and/or/not
-- 动作：service（支持多实体）、delay、choose、repeat、notification
+- 动作：service（支持多实体）、delay、choose、repeat、notification、scene
 - 每次执行写入 `automation_runs.trace`，页面可查看逐动作结果
 - 引擎每 2 秒评估一次，运行状态可通过 `/api/automation/status` 查看
 

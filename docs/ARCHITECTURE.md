@@ -169,6 +169,9 @@ sequenceDiagram
 ```
 
 - 主题前缀可配置（`MQTT_BASE_TOPIC`），默认 `smarthome`。
+- Broker 默认启用用户名/密码 + ACL（`MQTT_USERNAME` / `MQTT_PASSWORD`），不再允许匿名连接。
+- 认证信息由容器启动脚本生成到 `/tmp/mosquitto`，不写入镜像或仓库。
+- 客户端 TLS 参数已支持（`MQTT_TLS` / `MQTT_CA_CERT` / `MQTT_CERTFILE` / `MQTT_KEYFILE`），Broker TLS listener 仍在路线图中。
 - `MqttBridge` 在独立线程运行 paho-mqtt，通过 `run_coroutine_threadsafe` 把命令投递回 asyncio 事件循环。
 - Broker 不可用时只记录错误，不阻塞应用启动；模拟器与 WebSocket 继续工作。
 - MQTT 状态与页面/WS 状态同源，均来自实体同步。

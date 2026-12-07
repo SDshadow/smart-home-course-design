@@ -8,7 +8,8 @@
 
 - [x] H1.1 MQTT Discovery：为 light/switch/sensor/binary_sensor/cover/climate/humidifier/media_player 发布 `homeassistant/.../config`
 - [x] H1.2 HA 命令报文：支持 ON/OFF、JSON light、cover OPEN/CLOSE/set_position、climate 分主题命令、humidifier、media_player
-- [ ] H1.3 MQTT 认证与 TLS：用户名/密码、ACL、可选 TLS 端口
+- [x] H1.3 MQTT 用户名/密码 + ACL（容器启动时生成密码文件）
+- [ ] H1.3b MQTT TLS listener / 客户端证书
 - [ ] H1.4 外部发现导入：订阅外部 `homeassistant/+/+/config`，自动创建设备/实体
 - [ ] H1.5 设备可用性：LWT、心跳、离线超时与重连状态
 - [ ] H1.6 集成管理页：MQTT 状态、主题、重新发布发现、手动重连
@@ -22,7 +23,7 @@
 - [x] H2.5 前端：自动化列表、启用/停用、手动运行、trace 面板、JSON 新增
 - [x] H2.6 执行状态接口：`/api/automation/status`（lastTick、pending、running）
 - [x] H2.7 高级动作：choose 条件分支、repeat 重复、notification 通知
-- [ ] H2.8 scene / parallel 动作、MQTT / webhook / sun 触发器
+- [~] H2.8 scene 动作已完成；parallel / MQTT / webhook / sun 触发器待做
 - [ ] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
 - [ ] H2.10 自动化编辑器：可视化表单替代 JSON textarea
 - [ ] H2.11 运行历史与失败重试策略
@@ -31,7 +32,7 @@
 
 - [x] H3.1 实体统计 API：min/max/mean/last、5 分钟/小时/天分桶
 - [x] H3.2 Logbook：按时间聚合实体/设备/场景/自动化事件
-- [ ] H3.3 历史保留策略：降采样、清理任务、长期统计表
+- [x] H3.3 历史保留策略：`HISTORY_RETENTION_DAYS` + 定时清理任务
 - [ ] H3.4 通知中心：站内通知、Webhook、邮件/企业微信（可选）
 - [ ] H3.5 审计日志查询页
 
@@ -67,16 +68,18 @@
 - 实体详情页、设备实体标签、实体历史
 - Mosquitto + 自定义 MQTT 主题 + HA Discovery（22 个 discovery 主题）
 - 自动化引擎 v1：trigger/condition/action + trace + 手动运行
-- 高级动作：choose / repeat / notification
+- 高级动作：choose / repeat / notification / scene
 - 实体统计 API + 详情页统计卡片
 - Logbook 统一时间线
+- MQTT 用户名/密码 + ACL
+- 历史保留定时清理
 - 30 个后端测试、前端 lint/build 通过
 
 下一批（按顺序）：
 
-1. H1.3 MQTT 认证/TLS
-2. H2.8 scene / parallel 动作
-3. H3.3 历史保留与降采样
+1. H1.3b MQTT TLS
+2. H2.8 parallel / MQTT / webhook / sun 触发器
+3. H3.4 通知中心
 4. H4.1/H4.2 Dashboard 卡片
 5. H1.4 外部 MQTT 发现导入
 
