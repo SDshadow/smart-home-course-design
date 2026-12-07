@@ -462,6 +462,14 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 后端定时任务默认每 24 小时生成一份 `scheduled` 自动快照，只保留最近 10 份；可用 `BACKUP_SNAPSHOT_ENABLED`、`BACKUP_SNAPSHOT_INTERVAL_S`、`BACKUP_SNAPSHOT_RETENTION` 调整
 - 设置页「配置备份与恢复」面板仅管理员可见，支持立即快照、导出 JSON、上传恢复、快照恢复与删除
 
+### 4.17 健康检查与运行时指标
+
+- `GET /api/health` 公开只读，返回 `status`（`ok` / `degraded`）、`reasons`、`uptimeSeconds`、`timestamp` 与服务版本
+- `checks` 汇总数据库连通性与延迟、WebSocket 客户端数、MQTT 启用/连接状态、自动化引擎状态与最近错误
+- `metrics` 暴露 `wsClients`、`databaseLatencyMs`、`mqttPublished`、`mqttReconnects`、`mqttImportedEntities`、`automationRunning`、`automationPending`、`automationLastTick`
+- `queues` 暴露自动化待触发队列、MQTT 待处理触发器与 WebSocket 连接数，便于容器探针和排障
+- 数据库检查失败、已启用但未连接的 MQTT、或自动化引擎最近一次 tick 失败时返回 `degraded` 并列出原因；HTTP 仍为 `200`，探针可读取 JSON 决定告警策略
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -513,6 +521,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | GET | `/api/notifications` | 持久化通知历史 + 未读数（`limit`、`unread_only`） |
 | POST | `/api/notifications/{id}/read` | 单条标记已读 |
 | POST | `/api/notifications/read-all` | 全部标记已读 |
+| GET | `/api/health` | 健康检查、依赖状态与运行时/队列指标（公开只读） |
 | GET | `/api/audit` | 审计日志查询（仅 `admin`） |
 | GET | `/api/audit/actions` | 审计动作下拉选项（仅 `admin`） |
 | GET/PUT | `/api/dashboard/layout` | 读取/保存概览区块顺序与显隐（保存需 `edit`） |
@@ -575,6 +584,7 @@ cd backend
 - `tests/test_api_tokens.py`：长期 Token 创建/列表/撤销、最近使用时间、越权隔离、角色继承与失效后 401
 - `tests/test_login_guard.py`：失败计数/锁定/自动解锁、滑动窗口、IP 限流、429 + Retry-After 与审计记录
 - `tests/test_backup.py`：配置导出脱敏、快照创建/恢复/删除、无效备份校验与快照保留策略
+- `tests/test_health.py`：`/api/health` 数据库/WS/MQTT/自动化指标、队列计数与 degraded 原因汇总
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 

@@ -235,3 +235,11 @@ flowchart LR
 - 恢复末尾调用 `sync_all_entities`，保证实体与恢复后的设备状态一致。
 - `config_snapshots` 保存 `payload/label/kind/created_at`；`snapshot_loop` 按 `BACKUP_SNAPSHOT_INTERVAL_S` 生成 `scheduled` 快照并保留 `BACKUP_SNAPSHOT_RETENTION` 份。
 - 所有备份接口仅管理员可调用，导出/恢复/快照增删都会写入审计日志。
+
+## 13. 健康检查与指标
+
+- `GET /api/health` 由 `app/api/routes/health.py` 提供，无需登录，只返回聚合状态，不暴露实体状态、Token 或用户数据。
+- 数据库检查执行 `SELECT 1` 并记录耗时；WebSocket 连接数来自 `ConnectionManager`；MQTT 指标来自 `mqtt_bridge.status()`；自动化指标来自 `automation_engine.status()`。
+- `summarize_health()` 是纯函数：数据库不可用、MQTT 已启用但未连接、自动化最近 tick 失败时标记 `degraded`，并在 `reasons` 中列出原因。
+- `metrics` 覆盖发布数、重连数、导入实体数、自动化运行/待触发数量与 `lastTick`；`queues` 明确暴露自动化待触发、MQTT 待处理触发器与 WS 客户端数量。
+- 端点始终返回 HTTP `200`，容器探针或监控系统可依据响应体 `status` 决定是否告警，避免 MQTT 等可选依赖短暂离线导致容器反复重启。
