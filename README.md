@@ -444,6 +444,15 @@ curl -X POST http://localhost:8000/api/auth/tokens \
 curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 ```
 
+### 4.15 登录限流、失败锁定与审计
+
+- 默认同一用户名在 300 秒内失败 5 次即锁定 300 秒，锁定期间返回 `429` 并带 `Retry-After` 头；换 IP 不能绕过账号锁定
+- 同一客户端 IP 默认每 60 秒最多 100 次失败尝试，超过后返回 `429`，防止批量撞库
+- 成功登录会清除该账号的失败计数；失败、触发锁定、锁定期间被拦截分别写入审计动作 `auth.login.failed`、`auth.login.locked`、`auth.login.blocked`
+- 审计详情记录原因、剩余重试秒数与客户端 IP，不记录密码；管理员可在 `/audit` 按动作筛选
+- 可通过 `LOGIN_MAX_ATTEMPTS`、`LOGIN_WINDOW_SECONDS`、`LOGIN_LOCKOUT_SECONDS`、`LOGIN_IP_MAX_ATTEMPTS`、`LOGIN_IP_WINDOW_SECONDS` 调整
+- 限流状态保存在进程内存中，多 worker 各自计数；审计表是持久记录。登录锁定按用户名生效，不依赖反向代理传递的客户端 IP
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -464,7 +473,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/auth/login` | 登录，返回 JWT、角色与权限 |
+| POST | `/api/auth/login` | 登录，返回 JWT、角色与权限（失败限流后 429 + Retry-After） |
 | GET | `/api/auth/me` | 当前用户、角色与权限 |
 | GET/POST | `/api/auth/tokens` | 列出/创建长期 API Token（明文仅返回一次） |
 | DELETE | `/api/auth/tokens/{id}` | 撤销当前用户自己的 API Token |
@@ -550,6 +559,7 @@ cd backend
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟；运行历史、重试状态、通知中心与审计查询
 - `tests/test_permissions.py`：admin/member/guest 权限矩阵、访客只读、成员编辑与管理员专属审计/MQTT 操作
 - `tests/test_api_tokens.py`：长期 Token 创建/列表/撤销、最近使用时间、越权隔离、角色继承与失效后 401
+- `tests/test_login_guard.py`：失败计数/锁定/自动解锁、滑动窗口、IP 限流、429 + Retry-After 与审计记录
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 

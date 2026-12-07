@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 720
 
+    login_max_attempts: int = 5
+    login_window_seconds: int = 300
+    login_lockout_seconds: int = 300
+    login_ip_max_attempts: int = 100
+    login_ip_window_seconds: int = 60
+
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

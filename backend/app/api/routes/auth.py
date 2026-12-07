@@ -1,12 +1,13 @@
 from datetime import timedelta, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.api.schemas import ApiTokenCreateRequest, LoginRequest, TokenResponse, UserOut
 from app.api.serializers import iso
+from app.core.login_guard import login_guard
 from app.core.permissions import permissions_for
 from app.core.security import (
     create_access_token,
@@ -22,13 +23,46 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(payload: LoginRequest, session: AsyncSession = Depends(get_session)) -> TokenResponse:
-    user = await UserRepository(session).get_by_username(payload.username)
+async def login(
+    payload: LoginRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+) -> TokenResponse:
+    username = payload.username.strip()
+    client_ip = request.client.host if request.client else "unknown"
+    decision = login_guard.check(username, client_ip)
+    if decision.locked:
+        await AuditRepository(session).add(
+            username[:64] or "anonymous",
+            "auth.login.blocked",
+            f"ip:{client_ip}",
+            {"reason": decision.reason, "retryAfterS": decision.retry_after},
+        )
+        await session.commit()
+        _raise_login_throttled(decision)
+
+    user = await UserRepository(session).get_by_username(username)
     if user is None or not verify_password(payload.password, user.password_hash):
+        decision = login_guard.record_failure(username, client_ip)
+        action = (
+            "auth.login.locked" if decision.reason == "account_locked" else "auth.login.failed"
+        )
+        await AuditRepository(session).add(
+            username[:64] or "anonymous",
+            action,
+            f"ip:{client_ip}",
+            {"reason": decision.reason, "retryAfterS": decision.retry_after},
+        )
+        await session.commit()
+        if decision.locked:
+            _raise_login_throttled(decision)
         raise HTTPException(status_code=401, detail="用户名或密码错误")
 
+    login_guard.record_success(username, client_ip)
     token = create_access_token(str(user.id), {"role": user.role, "username": user.username})
-    await AuditRepository(session).add(user.username, "auth.login", f"user:{user.id}")
+    await AuditRepository(session).add(
+        user.username, "auth.login", f"user:{user.id}", {"ip": client_ip}
+    )
     await session.commit()
     return TokenResponse(
         access_token=token,
@@ -39,6 +73,18 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_sessi
             role=user.role,
             permissions=permissions_for(user.role),
         ),
+    )
+
+
+def _raise_login_throttled(decision) -> None:
+    if decision.reason == "ip_rate_limited":
+        detail = f"登录请求过于频繁，请 {decision.retry_after} 秒后重试"
+    else:
+        detail = f"登录失败次数过多，账号已临时锁定，请 {decision.retry_after} 秒后重试"
+    raise HTTPException(
+        status_code=429,
+        detail=detail,
+        headers={"Retry-After": str(decision.retry_after)},
     )
 
 
