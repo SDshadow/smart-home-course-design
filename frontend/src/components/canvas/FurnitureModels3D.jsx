@@ -1,10 +1,127 @@
-import React from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
 import { RoundedBox } from '@react-three/drei';
+import * as THREE from 'three';
 
 import { useDeviceStore } from '../../store/useDeviceStore';
+import {
+  fabricMaps,
+  rugMaps,
+  stoneMaps,
+  woodFurnitureMaps,
+} from '../../utils/proceduralTextures';
 
 const m = (cm) => (cm || 0) / 100;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+const colorCache = new Map();
+
+/** Keep the user's hue but mute it so furniture reads as material, not plastic. */
+function gradeColor(input) {
+  if (typeof input !== 'string' || !input.startsWith('#')) return input;
+  if (colorCache.has(input)) return colorCache.get(input);
+  const color = new THREE.Color(input);
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+  const muted = new THREE.Color().setHSL(
+    hsl.h,
+    clamp(hsl.s * 0.55, 0, 0.45),
+    clamp(hsl.l * 0.88, 0.12, 0.82),
+  );
+  const hex = `#${muted.getHexString()}`;
+  colorCache.set(input, hex);
+  return hex;
+}
+
+const SurfaceKindContext = createContext('painted');
+
+const SURFACE_BY_SUBTYPE = {
+  sofa: 'fabric',
+  bed: 'fabric',
+  chair: 'fabric',
+  curtain: 'fabric',
+  floor: 'rug',
+  table: 'wood',
+  desk: 'wood',
+  wardrobe: 'wood',
+  bookshelf: 'wood',
+  tvunit: 'wood',
+  door: 'wood',
+  counter: 'stone',
+  fridge: 'metal',
+  stove: 'metal',
+  sink: 'metal',
+  bathtub: 'ceramic',
+  toilet: 'ceramic',
+  basin: 'ceramic',
+  shower: 'ceramic',
+  light: 'metal',
+};
+
+function surfaceMaterial(kind, color, overrides = {}) {
+  const { roughness, metalness, emissive, emissiveIntensity } = overrides;
+  const common = {
+    color,
+    emissive: emissive || '#000000',
+    emissiveIntensity,
+  };
+
+  if (kind === 'fabric') {
+    const maps = fabricMaps();
+    return {
+      ...common,
+      ...maps,
+      roughness: roughness ?? 0.9,
+      metalness: metalness ?? 0.015,
+      bumpScale: 0.012,
+      envMapIntensity: 0.5,
+    };
+  }
+  if (kind === 'wood') {
+    const maps = woodFurnitureMaps();
+    return {
+      ...common,
+      ...maps,
+      roughness: roughness ?? 0.62,
+      metalness: metalness ?? 0.03,
+      bumpScale: 0.018,
+      envMapIntensity: 0.7,
+    };
+  }
+  if (kind === 'stone') {
+    const maps = stoneMaps();
+    return {
+      ...common,
+      ...maps,
+      roughness: roughness ?? 0.3,
+      metalness: metalness ?? 0.02,
+      bumpScale: 0.008,
+      envMapIntensity: 1.1,
+    };
+  }
+  if (kind === 'metal') {
+    return {
+      ...common,
+      roughness: roughness ?? 0.3,
+      metalness: metalness ?? 0.72,
+      envMapIntensity: 1.35,
+    };
+  }
+  if (kind === 'ceramic') {
+    return {
+      ...common,
+      roughness: roughness ?? 0.24,
+      metalness: metalness ?? 0.04,
+      envMapIntensity: 1.1,
+    };
+  }
+
+  return {
+    ...common,
+    roughness: roughness ?? 0.7,
+    metalness: metalness ?? 0.04,
+    envMapIntensity: 0.65,
+  };
+}
 
 function RBox({
   args,
@@ -12,13 +129,22 @@ function RBox({
   rotation,
   color,
   radius = 0.03,
-  roughness = 0.62,
-  metalness = 0.04,
+  roughness,
+  metalness,
   castShadow = true,
   receiveShadow = true,
   emissive,
   emissiveIntensity = 0,
+  surface,
 }) {
+  const inherited = useContext(SurfaceKindContext);
+  const material = surfaceMaterial(surface || inherited, color, {
+    roughness,
+    metalness,
+    emissive,
+    emissiveIntensity,
+  });
+
   return (
     <RoundedBox
       args={args}
@@ -29,18 +155,13 @@ function RBox({
       castShadow={castShadow}
       receiveShadow={receiveShadow}
     >
-      <meshStandardMaterial
-        color={color}
-        roughness={roughness}
-        metalness={metalness}
-        emissive={emissive || '#000000'}
-        emissiveIntensity={emissiveIntensity}
-      />
+      <meshStandardMaterial {...material} />
     </RoundedBox>
   );
 }
 
 function Legs({ width, depth, height, color = '#4b3a2f', size = 0.05 }) {
+  const material = surfaceMaterial('wood', color, { roughness: 0.58, metalness: 0.04 });
   const x = width / 2 - size * 0.9;
   const z = depth / 2 - size * 0.9;
   return (
@@ -53,7 +174,7 @@ function Legs({ width, depth, height, color = '#4b3a2f', size = 0.05 }) {
       ].map(([px, pz], index) => (
         <mesh key={index} position={[px, height / 2, pz]} castShadow>
           <boxGeometry args={[size, height, size]} />
-          <meshStandardMaterial color={color} roughness={0.8} />
+          <meshStandardMaterial {...material} />
         </mesh>
       ))}
     </>
@@ -131,12 +252,12 @@ function Sofa({ w, d, h, color }) {
 function Bed({ w, d, color }) {
   const width = m(w);
   const depth = m(d);
-  const duvetColor = '#c7d2fe';
+  const duvetColor = '#ddd4c4';
 
   return (
     <group>
       <Legs width={width * 0.95} depth={depth * 0.95} height={0.12} />
-      <RBox args={[width, 0.22, depth]} position={[0, 0.22, 0]} color="#7c4a2d" radius={0.04} />
+      <RBox args={[width, 0.22, depth]} position={[0, 0.22, 0]} color="#7c4a2d" radius={0.04} surface="wood" />
       <RBox
         args={[width - 0.08, 0.24, depth - 0.08]}
         position={[0, 0.43, 0]}
@@ -170,7 +291,7 @@ function Bed({ w, d, color }) {
       <RBox
         args={[width + 0.04, 0.85, 0.1]}
         position={[0, 0.55, -depth / 2 - 0.01]}
-        color={color || '#4c1d95'}
+        color={color || '#4a3a30'}
         radius={0.05}
       />
     </group>
@@ -263,6 +384,7 @@ function TVUnit({ w, d, color }) {
           color="#1f2937"
           radius={0.01}
           roughness={0.45}
+          surface="painted"
         />
       ))}
     </group>
@@ -277,11 +399,18 @@ function TV({ w, d }) {
     <group>
       <mesh position={[0, 1.18, 0]} castShadow>
         <boxGeometry args={[width, height, 0.055]} />
-        <meshStandardMaterial color="#05070d" roughness={0.3} metalness={0.3} />
+        <meshStandardMaterial color="#05070d" roughness={0.18} metalness={0.45} envMapIntensity={1.5} />
       </mesh>
       <mesh position={[0, 1.18, 0.032]}>
         <planeGeometry args={[width - 0.05, height - 0.05]} />
-        <meshStandardMaterial color="#0b1b33" emissive="#1d4ed8" emissiveIntensity={0.14} roughness={0.25} />
+        <meshStandardMaterial
+          color="#0b1b33"
+          emissive="#1d4ed8"
+          emissiveIntensity={0.14}
+          roughness={0.12}
+          metalness={0.2}
+          envMapIntensity={1.3}
+        />
       </mesh>
       <mesh position={[0, 1.18 - height / 2 - 0.06, 0]}>
         <boxGeometry args={[0.1, 0.12, 0.1]} />
@@ -380,7 +509,14 @@ function Window({ w, h }) {
     <group>
       <mesh position={[0, height / 2, 0]}>
         <boxGeometry args={[width, height, 0.035]} />
-        <meshStandardMaterial color="#bae6fd" transparent opacity={0.42} roughness={0.08} metalness={0.25} />
+        <meshStandardMaterial
+          color="#dbeafe"
+          transparent
+          opacity={0.3}
+          roughness={0.04}
+          metalness={0.1}
+          envMapIntensity={1.8}
+        />
       </mesh>
       <RBox args={[width + 0.06, 0.06, 0.09]} position={[0, height + 0.01, 0]} color="#94a3b8" radius={0.01} />
       <RBox args={[width + 0.06, 0.06, 0.09]} position={[0, -0.01, 0]} color="#94a3b8" radius={0.01} />
@@ -503,8 +639,8 @@ function Counter({ w, d, h, color }) {
 
   return (
     <group>
-      <RBox args={[width, height - 0.08, depth]} position={[0, (height - 0.08) / 2, 0]} color={color} radius={0.02} />
-      <RBox args={[width + 0.04, 0.07, depth + 0.04]} position={[0, height, 0]} color="#d6d3d1" radius={0.02} roughness={0.25} />
+      <RBox args={[width, height - 0.08, depth]} position={[0, (height - 0.08) / 2, 0]} color={color} radius={0.02} surface="wood" />
+      <RBox args={[width + 0.04, 0.07, depth + 0.04]} position={[0, height, 0]} color="#e8e4dd" radius={0.02} roughness={0.24} surface="stone" />
       {[-1, 0, 1].map((side) => (
         <RBox
           key={side}
@@ -512,6 +648,7 @@ function Counter({ w, d, h, color }) {
           position={[side * width / 3, (height - 0.08) / 2, depth / 2 + 0.01]}
           color="#57534e"
           radius={0.01}
+          surface="painted"
         />
       ))}
     </group>
@@ -525,18 +662,20 @@ function Fridge({ w, d, h, color }) {
 
   return (
     <group>
-      <RBox args={[width, height, depth]} position={[0, height / 2, 0]} color={color} radius={0.04} roughness={0.35} metalness={0.25} />
+      <RBox args={[width, height, depth]} position={[0, height / 2, 0]} color={color} radius={0.04} roughness={0.3} metalness={0.65} />
       <RBox
         args={[width - 0.02, height * 0.62, 0.02]}
         position={[0, height * 0.69, depth / 2 + 0.01]}
         color="#f1f5f9"
         radius={0.01}
+        surface="painted"
       />
       <RBox
         args={[width - 0.02, height * 0.32, 0.02]}
         position={[0, height * 0.17, depth / 2 + 0.01]}
         color="#f1f5f9"
         radius={0.01}
+        surface="painted"
       />
       {[0.4, 0.82].map((ratio) => (
         <mesh key={ratio} position={[width / 2 - 0.09, height * ratio, depth / 2 + 0.05]} castShadow>
@@ -587,25 +726,33 @@ function Sink({ w, d, h }) {
 
   return (
     <group>
-      <RBox args={[width, height - 0.04, depth]} position={[0, (height - 0.04) / 2, 0]} color="#9ca3af" radius={0.02} />
-      <RBox args={[width + 0.02, 0.06, depth + 0.02]} position={[0, height, 0]} color="#d6d3d1" radius={0.01} />
+      <RBox args={[width, height - 0.04, depth]} position={[0, (height - 0.04) / 2, 0]} color="#9ca3af" radius={0.02} surface="metal" />
+      <RBox args={[width + 0.02, 0.06, depth + 0.02]} position={[0, height, 0]} color="#e8e4dd" radius={0.01} surface="stone" />
       <mesh position={[0, height - 0.06, 0]}>
         <boxGeometry args={[width * 0.66, 0.12, depth * 0.62]} />
-        <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.25} />
+        <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.25} envMapIntensity={1.4} />
       </mesh>
       <mesh position={[0, height + 0.16, -depth * 0.26]}>
         <cylinderGeometry args={[0.016, 0.016, 0.34, 10]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.15} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.15} envMapIntensity={1.6} />
       </mesh>
     </group>
   );
 }
 
 function Floor({ w, d, color }) {
+  const maps = useMemo(() => rugMaps(2), []);
   return (
     <mesh position={[0, 0.008, 0]} receiveShadow>
       <boxGeometry args={[m(w), 0.015, m(d)]} />
-      <meshStandardMaterial color={color} roughness={0.95} />
+      <meshStandardMaterial
+        color={color}
+        {...maps}
+        bumpScale={0.03}
+        roughness={0.96}
+        metalness={0.01}
+        envMapIntensity={0.35}
+      />
     </mesh>
   );
 }
@@ -618,7 +765,7 @@ function Planter({ w, h, color }) {
     <group>
       <mesh position={[0, height * 0.3, 0]} castShadow>
         <cylinderGeometry args={[size * 0.55, size * 0.42, height * 0.6, 18]} />
-        <meshStandardMaterial color="#b45309" roughness={0.8} />
+        <meshStandardMaterial color="#8a6046" roughness={0.8} />
       </mesh>
       {[
         [0, 0.7, 0, 0.42],
@@ -633,7 +780,7 @@ function Planter({ w, h, color }) {
           castShadow
         >
           <sphereGeometry args={[scale * size, 10, 10]} />
-          <meshStandardMaterial color={color || '#15803d'} roughness={0.9} />
+          <meshStandardMaterial color={color || '#4d6b3a'} roughness={0.9} />
         </mesh>
       ))}
     </group>
@@ -696,6 +843,7 @@ function Curtain({ w, d, color, obj }) {
   const panelWidth = Math.max(0.04, (width / 2) * (0.18 + closedRatio * 0.82));
   const panelHeight = 2.45;
   const spread = width / 2 - panelWidth / 2;
+  const maps = useMemo(() => fabricMaps(), []);
 
   const panels = [-1, 1].map((side) => (
     <group key={side}>
@@ -710,7 +858,14 @@ function Curtain({ w, d, color, obj }) {
           castShadow
         >
           <boxGeometry args={[panelWidth / 4.4, panelHeight, 0.035]} />
-          <meshStandardMaterial color={color || '#e2e8f0'} roughness={0.95} />
+          <meshStandardMaterial
+            color={color || '#e2e8f0'}
+            {...maps}
+            bumpScale={0.018}
+            roughness={0.94}
+            metalness={0.01}
+            envMapIntensity={0.4}
+          />
         </mesh>
       ))}
     </group>
@@ -720,7 +875,7 @@ function Curtain({ w, d, color, obj }) {
     <group>
       <mesh position={[0, 2.6, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
         <cylinderGeometry args={[0.018, 0.018, width + 0.1, 10]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} envMapIntensity={1.4} />
       </mesh>
       {panels}
     </group>
@@ -857,13 +1012,17 @@ const MODELS = {
 
 export default function FurnitureModel3D({ obj }) {
   const Model = MODELS[obj.subType] || Generic;
+  const surface = SURFACE_BY_SUBTYPE[obj.subType] || 'painted';
   return (
-    <Model
-      w={obj.width || 100}
-      d={obj.height || 100}
-      h={obj.depth || 80}
-      color={obj.color}
-      obj={obj}
-    />
+    <SurfaceKindContext.Provider value={surface}>
+      <Model
+        w={obj.width || 100}
+        d={obj.height || 100}
+        h={obj.depth || 80}
+        color={obj.color ? gradeColor(obj.color) : obj.color}
+        obj={obj}
+      />
+    </SurfaceKindContext.Provider>
   );
 }
+

@@ -80,7 +80,7 @@ export const useUIStore = create((set) => ({
   activeRoomId: null,
   setActiveRoomId: (activeRoomId) => set({ activeRoomId }),
 
-  xrayWalls: true,
+  xrayWalls: false,
   toggleXrayWalls: () => set((state) => ({ xrayWalls: !state.xrayWalls })),
 
   cancelActiveTool: () =>

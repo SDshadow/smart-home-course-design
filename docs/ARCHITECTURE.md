@@ -57,6 +57,15 @@ flowchart TB
 - **投影**：每次保存在同一事务内同步 `furniture` 行与 `devices` 行；删除图元级联删除设备。
 - **状态**：`devices.state` 由服务端维护；前端 `useDeviceStore` 只是 WebSocket 投影，不本地裁决。
 
+### 2.1 3D 渲染管线
+
+- `Canvas3D.jsx` 负责相机、灯光、地面与墙体；渲染器使用 AgX tone mapping、PCF 阴影，`dpr` 上限 1.6。
+- `SceneEnvironment.jsx` 用 drei `Environment` + `Lightformer` 在运行时烘 PMREM 环境贴图，形成暖色黄昏 IBL，不依赖 HDR 文件或网络。
+- `SceneEffects.jsx` 通过 `@react-three/postprocessing` 组合 N8AO、Bloom 与 Vignette；AO 使用半分辨率与深度去噪，灯具与屏幕只在高亮区域泛光。
+- `utils/proceduralTextures.js` 用 Canvas 生成木地板、木纹、织物、石材、石膏和地毯的 albedo / roughness / bump 贴图，模块级缓存，颜色由家具自身颜色调制。
+- `FurnitureModels3D.jsx` 通过 `SurfaceKindContext` 把家具类型映射到 fabric / wood / stone / metal / ceramic / painted 材质预设；`gradeColor()` 降低用户选色的饱和度，避免塑料感。
+- 地面木纹、墙体石膏、地毯织物、布艺与木作共用同一套贴图资产，拖拽、选中、2D/3D 切换逻辑不变。
+
 ## 3. 命令链路
 
 ```mermaid

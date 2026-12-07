@@ -198,8 +198,12 @@ POST /api/devices/{id}/commands
 - `frontend/src/components/canvas/FurnitureModels3D.jsx` 维护“家具类型 → 3D 模型”注册表，未知类型自动落到通用模型。
 - 沙发、床、衣柜、电视/电视柜、书桌、书架、橱柜、冰箱、灶台、水槽、卫浴、绿植、空调、吊灯、窗帘、除湿机、加湿器、插座、传感器均有独立模型。
 - 空调、灯、窗帘、除湿机等设备叠加实时状态效果（出风面板、点光源、开合度、状态灯）。
-- 默认开启「透视墙体」，便于查看室内家具；可在底部工具栏关闭。
+- 默认显示实体墙体；底部工具栏可开启「透视墙体」查看室内家具。
 - 3D 中支持拖拽家具、拖拽墙体并联动门窗，与 2D 共用同一份 store。
+- 环境渲染：暖色黄昏主光 + 冷色补光 + 半球光，`Environment` 用 Lightformer 运行时生成 PMREM 环境贴图，AgX tone mapping，PCF 阴影与 ContactShadows。
+- PBR 材质：`utils/proceduralTextures.js` 用 Canvas 运行时生成木地板、木纹、织物、石材、石膏与地毯贴图，按对象颜色着色，不依赖外部图片资源。
+- 后处理：`@react-three/postprocessing` 的 N8AO（环境光遮蔽）、Bloom（灯具/屏幕辉光）与 Vignette（暗角），由 `components/canvas/SceneEffects.jsx` 统一配置。
+- 性能：默认 `dpr` 上限 1.6、AO 半分辨率、阴影 2048；程序化贴图在模块内缓存，拖动/选中/2D 逻辑不受影响。
 
 ### 4.7 实体模型与 MQTT
 
@@ -592,7 +596,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 
 1. 登录 → 「概览」查看区域实体、快捷场景与自动化状态。
 2. 「户型编辑」：拖墙、放一台空调/灯/窗帘，拖动后右上角显示「已同步」。
-3. 切到 3D：同一份数据实时投影；默认「透视墙体」可查看室内家具，点击可取消透视。
+3. 切到 3D：同一份数据实时投影；默认实体墙体，底部「透视墙体」可切换查看室内家具。
 4. 「设备中心」：开关灯、调亮度/目标温度，观察状态与最近上报时间变化；点击「查看历史曲线」。
 5. 自然语言输入“把客厅空调调到26度”，展示解析结果与执行。
 6. 「场景」执行“回家模式”，展示逐步骤进度与温控依据；再演示“观影模式”“晨起模式”。
@@ -656,6 +660,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/mobile-layout.spec.ts`：390×844 手机视口模拟 API，验证两列指标、单列实体卡、无横向溢出与布局面板可用
 - `tests/role-access.spec.ts`：模拟 API，验证访客只读/成员可控制/管理员审计导航与角色徽标
 - `tests/settings-backup.spec.ts`：模拟 API，验证管理员导出下载、创建/恢复/删除快照与上传 JSON 恢复
+- `tests/render-3d.spec.ts`：打开 3D 视图，验证 WebGL2 上下文、画布尺寸、首帧非空与 2D 回切，控制台无错误
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
@@ -673,7 +678,8 @@ npx playwright test tests/automation-editor.spec.ts
 ## 9. 最终验收
 
 - 路线图 H1–H6 全部完成
-- 后端 84 passed；前端单元 21 passed；新功能 E2E 17 passed
+- 后端 84 passed；前端单元 21 passed；新功能 E2E 18 passed
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
+
 

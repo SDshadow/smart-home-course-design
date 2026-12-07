@@ -19,7 +19,7 @@
 |---|---|
 | 后端 pytest | **84 passed** |
 | 前端单元测试 | **21 passed** |
-| 新功能 Playwright E2E | **17 passed** |
+| 新功能 Playwright E2E | **18 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
 
@@ -34,6 +34,7 @@
 - 配置备份（1）
 - NL 危险操作确认与白名单（2）
 - 语音助手（3）
+- 3D 渲染冒烟（1）
 
 `scripts/auto_advance.ps1` 在每轮 CLI 推进前后都会执行上述后端、前端与 E2E 门禁。
 
@@ -83,6 +84,15 @@
 - 通知中心未读角标与全部已读正常
 - 审计日志可按动作筛选并展开详情
 
+## 3D 渲染升级（2026-12-07）
+
+- 光照：暖色黄昏主光 + 冷色补光 + 半球光 + 室内暖色点光；AgX tone mapping，PCF 阴影 + ContactShadows。
+- 环境：drei `Environment` + `Lightformer` 运行时烘 PMREM，不依赖 HDR 文件或外网。
+- 材质：Canvas 运行时生成木地板、木纹、织物、石材、石膏、地毯贴图，模块级缓存；家具按 fabric / wood / stone / metal / ceramic / painted 预设套用，并对用户选色做低饱和处理。
+- 后处理：`@react-three/postprocessing` 组合 N8AO、Bloom、Vignette；新增依赖 `@react-three/postprocessing`、`postprocessing`，并将 `@react-three/fiber` 升至 9.8.2。
+- 交互：墙体默认实体，底栏可切换透视；2D/3D 切换、拖拽、选中均保持正常。
+- 门禁新增 `tests/render-3d.spec.ts`：WebGL2 上下文、画布尺寸、帧截图非空、2D 回切与控制台无错误。
+
 ## 已知限制
 
 - 原 Home3D 户型编辑器的 12 个历史 Playwright 用例仍为既有失败，未纳入本轮门禁；新功能与 F1–F5 主路径不受影响。
@@ -90,3 +100,4 @@
 - 语音识别在非安全上下文（非 localhost / 非 HTTPS）可能被浏览器禁用。
 - 登录限流状态保存在进程内存，多 worker 各自计数；审计记录持久化。
 - 自动快照按天运行，保留份数由 `BACKUP_SNAPSHOT_RETENTION` 控制。
+

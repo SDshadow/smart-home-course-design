@@ -84,7 +84,7 @@ New-Item STOP_AUTO
 - 每轮开始前跑：
   - 后端 `pytest`
   - 前端 `lint`、`test:unit`、`build`
-  - 新增功能 E2E：`automation-editor` / `notification-center` / `audit` / `dashboard-layout` / `mobile-layout` / `role-access` / `settings-backup` / `nl-safety` / `assist-voice`（共 17 个用例）
+  - 新增功能 E2E：`automation-editor` / `notification-center` / `audit` / `dashboard-layout` / `mobile-layout` / `role-access` / `settings-backup` / `nl-safety` / `assist-voice` / `render-3d`（共 18 个用例）
 - 首次运行 E2E 前需要安装浏览器：`cd frontend; npx playwright install chromium`
 - 每轮结束后再跑一遍同样的门禁，防止子会话把回归留在最后一轮
 - 每轮只做一个任务
@@ -101,3 +101,4 @@ New-Item STOP_AUTO
 ```
 
 注意：`--auto` 会自动批准权限，只应在可信仓库中使用。
+

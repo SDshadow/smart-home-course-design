@@ -27,9 +27,9 @@ export default function DeviceEffect3D({ obj }) {
       {device.typeKey === 'light' && state.power && (
         <pointLight
           position={[0, 2.28, 0]}
-          color="#ffd9a0"
-          intensity={0.5 + (Number(state.brightness) || 60) / 55}
-          distance={8}
+          color="#ffbd7a"
+          intensity={2 + (Number(state.brightness) || 60) * 0.03}
+          distance={6}
           decay={2}
           castShadow={false}
         />
@@ -43,7 +43,7 @@ export default function DeviceEffect3D({ obj }) {
       )}
 
       {device.typeKey === 'tv' && state.power && (
-        <pointLight position={[0, 1.2, 0.4]} color="#3b82f6" intensity={0.35} distance={3} decay={2} />
+        <pointLight position={[0, 1.2, 0.4]} color="#6f8cff" intensity={2.4} distance={4} decay={2} />
       )}
 
       {device.typeKey === 'dehumidifier' && state.power && (
@@ -62,3 +62,5 @@ export default function DeviceEffect3D({ obj }) {
     </group>
   );
 }
+
+

@@ -1,19 +1,22 @@
-import React, { Suspense, useRef, useState } from 'react';
+import React, { Suspense, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { ContactShadows, Grid, OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 
 import { useDesignStore } from '../../store/useDesignStore';
 import { useUIStore } from '../../store/useUIStore';
 import { propagateWallMove } from '../../engine/dependencyEngine';
+import { plasterMaps, woodFloorMaps } from '../../utils/proceduralTextures';
 import DeviceEffect3D from '../devices/DeviceEffect3D';
 import FurnitureModel3D from './FurnitureModels3D';
+import SceneEffects from './SceneEffects';
+import SceneEnvironment from './SceneEnvironment';
 import { getObjectBounds3D } from './furnitureBounds3D';
 
 const SCALE = 100;
 const WALL_HEIGHT = 2.7;
 
-function Wall3D({ obj, isSelected, onClick }) {
+function Wall3D({ obj, isSelected, onClick, wallMaps }) {
   const xray = useUIStore((state) => state.xrayWalls);
   const [x1, y1] = obj.start;
   const [x2, y2] = obj.end;
@@ -37,9 +40,14 @@ function Wall3D({ obj, isSelected, onClick }) {
       >
         <boxGeometry args={[length, WALL_HEIGHT, thickness]} />
         <meshStandardMaterial
-          color={isSelected ? '#8b5cf6' : '#e7e5e4'}
-          roughness={0.88}
+          color={isSelected ? '#8b5cf6' : '#e6dccb'}
+          map={wallMaps?.map}
+          roughnessMap={wallMaps?.roughnessMap}
+          bumpMap={wallMaps?.bumpMap}
+          bumpScale={0.012}
+          roughness={0.82}
           metalness={0.02}
+          envMapIntensity={0.55}
           transparent={xray}
           opacity={xray ? 0.3 : 1}
           depthWrite={!xray}
@@ -48,17 +56,31 @@ function Wall3D({ obj, isSelected, onClick }) {
       </mesh>
       <mesh position={[midX, 0.04, midZ]} rotation={[0, angle, 0]} receiveShadow>
         <boxGeometry args={[length + 0.02, 0.08, thickness + 0.04]} />
-        <meshStandardMaterial color="#d6d3d1" roughness={0.9} transparent={xray} opacity={xray ? 0.35 : 1} depthWrite={!xray} />
+        <meshStandardMaterial
+          color="#c8b69c"
+          roughness={0.55}
+          metalness={0.03}
+          envMapIntensity={0.7}
+          transparent={xray}
+          opacity={xray ? 0.35 : 1}
+          depthWrite={!xray}
+        />
       </mesh>
       <mesh position={[midX, WALL_HEIGHT + 0.02, midZ]} rotation={[0, angle, 0]} castShadow>
         <boxGeometry args={[length + 0.02, 0.04, thickness + 0.03]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.8} transparent={xray} opacity={xray ? 0.4 : 1} depthWrite={!xray} />
+        <meshStandardMaterial
+          color="#d9cdbb"
+          roughness={0.6}
+          transparent={xray}
+          opacity={xray ? 0.4 : 1}
+          depthWrite={!xray}
+        />
       </mesh>
     </group>
   );
 }
 
-function DraggableObject({ obj, objects, isSelected, onClick, onGrabStart, onDragStart, onDrag, onDragEnd }) {
+function DraggableObject({ obj, objects, isSelected, onClick, onGrabStart, onDragStart, onDrag, onDragEnd, wallMaps }) {
   const { camera, gl } = useThree();
   const [isDragging, setIsDragging] = useState(false);
   const floorPlane = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
@@ -163,7 +185,7 @@ function DraggableObject({ obj, objects, isSelected, onClick, onGrabStart, onDra
       onPointerCancel={handlePointerUp}
     >
       {isWall ? (
-        <Wall3D obj={obj} isSelected={isSelected} onClick={onClick} />
+        <Wall3D obj={obj} isSelected={isSelected} onClick={onClick} wallMaps={wallMaps} />
       ) : (
         <>
           <FurnitureModel3D obj={obj} />
@@ -183,13 +205,19 @@ function DraggableObject({ obj, objects, isSelected, onClick, onGrabStart, onDra
 function SceneContent({ objects, selectedIds, selectObject, clearSelection, updateObject, startDragHistory, viewMode }) {
   const [isDragging, setIsDragging] = useState(false);
   const hasObjects = objects.length > 0;
+  const wallMaps = useMemo(() => plasterMaps(2.4), []);
+  const floorMaps = useMemo(() => woodFloorMaps(140, 140), []);
 
   return (
     <>
-      <ambientLight intensity={0.58} />
+      <SceneEnvironment intensity={0.5} />
+
+      <ambientLight intensity={0.08} color="#ffe4c4" />
+      <hemisphereLight args={['#ffc58a', '#241812', 0.22]} />
       <directionalLight
-        position={[9, 13, 8]}
-        intensity={1.5}
+        position={[10, 9, 7]}
+        color="#ffcf9e"
+        intensity={1.7}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -198,10 +226,12 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
         shadow-camera-right={16}
         shadow-camera-top={16}
         shadow-camera-bottom={-16}
-        shadow-bias={-0.0004}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.025}
       />
-      <directionalLight position={[-7, 8, -6]} intensity={0.35} />
-      <hemisphereLight args={['#c7e6ff', '#b98b5f', 0.32]} />
+      <directionalLight position={[-8, 6, -7]} color="#8aa4ff" intensity={0.45} />
+      <directionalLight position={[-4, 3, 10]} color="#ff9d5c" intensity={0.22} />
+      <pointLight position={[4.5, 3.6, 4]} color="#ffb877" intensity={3.5} distance={12} decay={2} />
 
       <Suspense fallback={null}>
         {objects.map((obj) => (
@@ -217,6 +247,7 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
             }}
             onDrag={updateObject}
             onDragEnd={() => setIsDragging(false)}
+            wallMaps={wallMaps}
           />
         ))}
       </Suspense>
@@ -233,22 +264,28 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
         }}
       >
         <planeGeometry args={[400, 400]} />
-        <meshStandardMaterial color="#f5f5f4" roughness={0.96} />
+        <meshStandardMaterial
+          color={floorMaps ? '#ffffff' : '#f5f0e8'}
+          map={floorMaps?.map}
+          roughnessMap={floorMaps?.roughnessMap}
+          bumpMap={floorMaps?.bumpMap}
+          bumpScale={0.02}
+          roughness={0.6}
+          metalness={0.03}
+          envMapIntensity={0.65}
+        />
       </mesh>
 
-      <Grid
-        infiniteGrid
-        fadeDistance={60}
-        fadeStrength={2}
-        sectionColor="#d6d3d1"
-        cellColor="#e7e5e4"
-        sectionSize={1}
-        cellSize={0.2}
-        position={[0, 0.001, 0]}
-      />
-
       {hasObjects && (
-        <ContactShadows position={[0, 0.002, 0]} opacity={0.22} scale={45} blur={2.4} far={8} />
+        <ContactShadows
+          position={[0, 0.003, 0]}
+          opacity={0.38}
+          scale={45}
+          blur={2.8}
+          far={9}
+          resolution={1024}
+          color="#1a120c"
+        />
       )}
 
       <OrbitControls
@@ -272,9 +309,19 @@ export default function Canvas3D() {
 
   return (
     <div className="absolute inset-0 w-full h-full" data-testid="canvas-3d">
-      <Canvas shadows dpr={[1, 1.75]} camera={{ position: [10, 12, 13.5], fov: 45 }}>
-        <color attach="background" args={['#0b0f1a']} />
-        <fog attach="fog" args={['#0b0f1a', 38, 70]} />
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 1.6]}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.AgXToneMapping,
+          toneMappingExposure: 1.02,
+        }}
+        camera={{ position: [10, 12, 13.5], fov: 45 }}
+      >
+        <color attach="background" args={['#140e09']} />
+        <fog attach="fog" args={['#140e09', 34, 72]} />
         <SceneContent
           objects={objects}
           selectedIds={selectedIds}
@@ -284,7 +331,12 @@ export default function Canvas3D() {
           startDragHistory={_pushHistory}
           viewMode={viewMode}
         />
+        <SceneEffects />
       </Canvas>
     </div>
   );
 }
+
+
+
+
