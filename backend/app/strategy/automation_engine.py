@@ -245,6 +245,147 @@ class AutomationEngine:
         task.add_done_callback(_task_refs.discard)
         return run_id
 
+    async def _run_actions(
+        self,
+        session: Any,
+        actions: list[dict[str, Any]],
+        states: dict[str, Any],
+        trace: list[dict[str, Any]],
+        actor: str,
+    ) -> bool:
+        ok = True
+        entity_service = EntityService(session)
+
+        for action in actions:
+            if "delay" in action:
+                seconds = action["delay"]
+                if isinstance(seconds, dict):
+                    seconds = seconds.get("seconds", 0)
+                await asyncio.sleep(float(seconds))
+                trace.append(
+                    {
+                        "step": len(trace) + 1,
+                        "action": "delay",
+                        "seconds": seconds,
+                        "status": "ok",
+                    }
+                )
+                continue
+
+            if "choose" in action:
+                options = action.get("choose") or []
+                chosen = None
+                for option in options:
+                    conditions = option.get("conditions") or (
+                        [option["condition"]] if option.get("condition") else []
+                    )
+                    if all(
+                        evaluate_condition(condition, states, datetime.now())
+                        for condition in conditions
+                    ):
+                        chosen = option
+                        break
+                trace.append(
+                    {
+                        "step": len(trace) + 1,
+                        "action": "choose",
+                        "status": "ok" if chosen else "skipped",
+                        "message": "条件分支" if chosen else "没有条件分支命中",
+                    }
+                )
+                if chosen:
+                    ok = await self._run_actions(
+                        session, chosen.get("sequence") or [], states, trace, actor
+                    ) and ok
+                continue
+
+            if "repeat" in action:
+                spec = action.get("repeat") or {}
+                count = int(spec.get("count", 1)) if isinstance(spec, dict) else int(spec)
+                count = max(0, min(count, 50))
+                trace.append(
+                    {
+                        "step": len(trace) + 1,
+                        "action": "repeat",
+                        "count": count,
+                        "status": "ok",
+                    }
+                )
+                for _ in range(count):
+                    ok = await self._run_actions(
+                        session,
+                        spec.get("sequence", []) if isinstance(spec, dict) else [],
+                        states,
+                        trace,
+                        actor,
+                    ) and ok
+                continue
+
+            if "notification" in action:
+                message = action.get("notification")
+                if isinstance(message, dict):
+                    message = message.get("message", "")
+                await manager.broadcast(
+                    {
+                        "type": "notification",
+                        "title": action.get("title", "自动化通知"),
+                        "message": str(message),
+                    }
+                )
+                trace.append(
+                    {
+                        "step": len(trace) + 1,
+                        "action": "notification",
+                        "message": str(message),
+                        "status": "ok",
+                    }
+                )
+                continue
+
+            service = action.get("service")
+            target = action.get("target") or {}
+            entity_ids = _as_list(target.get("entity_id"))
+            data = action.get("data") or {}
+            if not entity_ids:
+                trace.append(
+                    {
+                        "step": len(trace) + 1,
+                        "action": "service",
+                        "service": service,
+                        "status": "skipped",
+                        "message": "未指定目标实体",
+                    }
+                )
+                continue
+
+            for entity_id in entity_ids:
+                try:
+                    await entity_service.command(str(entity_id), service, data, actor=actor)
+                    trace.append(
+                        {
+                            "step": len(trace) + 1,
+                            "action": "service",
+                            "entityId": str(entity_id),
+                            "service": service,
+                            "data": data,
+                            "status": "ok",
+                        }
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    ok = False
+                    trace.append(
+                        {
+                            "step": len(trace) + 1,
+                            "action": "service",
+                            "entityId": str(entity_id),
+                            "service": service,
+                            "status": "failed",
+                            "error": str(exc),
+                        }
+                    )
+            await session.commit()
+        return ok
+
     async def _execute(self, run_id: int, automation_id: int, actor: str) -> None:
         trace: list[dict[str, Any]] = []
         status = "ok"
@@ -267,54 +408,13 @@ class AutomationEngine:
                     }
                 )
 
-                for index, action in enumerate(automation.actions or []):
-                    if "delay" in action:
-                        seconds = action["delay"]
-                        if isinstance(seconds, dict):
-                            seconds = seconds.get("seconds", 0)
-                        await asyncio.sleep(float(seconds))
-                        trace.append(
-                            {
-                                "step": len(trace) + 1,
-                                "action": "delay",
-                                "seconds": seconds,
-                                "status": "ok",
-                            }
-                        )
-                        continue
-
-                    service = action.get("service")
-                    target = action.get("target") or {}
-                    entity_ids = _as_list(target.get("entity_id"))
-                    data = action.get("data") or {}
-                    for entity_id in entity_ids:
-                        try:
-                            await EntityService(session).command(
-                                str(entity_id), service, data, actor=actor
-                            )
-                            trace.append(
-                                {
-                                    "step": len(trace) + 1,
-                                    "action": "service",
-                                    "entityId": str(entity_id),
-                                    "service": service,
-                                    "data": data,
-                                    "status": "ok",
-                                }
-                            )
-                        except Exception as exc:  # noqa: BLE001
-                            status = "partial"
-                            trace.append(
-                                {
-                                    "step": len(trace) + 1,
-                                    "action": "service",
-                                    "entityId": str(entity_id),
-                                    "service": service,
-                                    "status": "failed",
-                                    "error": str(exc),
-                                }
-                            )
-                    await session.commit()
+                entities = await EntityRepository(session).list_by_home(automation.home_id)
+                states = {entity.entity_id: entity for entity in entities}
+                ok = await self._run_actions(
+                    session, automation.actions or [], states, trace, actor
+                )
+                if not ok:
+                    status = "partial"
 
                 run = await repo.get_run(run_id)
                 if run is not None:

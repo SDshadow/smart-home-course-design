@@ -257,7 +257,7 @@ homeassistant/<domain>/smart_home/<entity_id>/config
 
 - 触发器：state、numeric_state（above/below/for）、time
 - 条件：state、numeric_state、time、and/or/not
-- 动作：service（支持多实体）、delay
+- 动作：service（支持多实体）、delay、choose、repeat、notification
 - 每次执行写入 `automation_runs.trace`，页面可查看逐动作结果
 - 引擎每 2 秒评估一次，运行状态可通过 `/api/automation/status` 查看
 

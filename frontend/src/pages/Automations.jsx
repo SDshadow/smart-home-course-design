@@ -45,6 +45,16 @@ function actionText(action = {}) {
     const seconds = typeof action.delay === 'object' ? action.delay.seconds : action.delay;
     return `等待 ${seconds} 秒`;
   }
+  if (action.choose) return `条件分支（${action.choose.length} 个分支）`;
+  if (action.repeat) {
+    const count = typeof action.repeat === 'object' ? action.repeat.count : action.repeat;
+    return `重复 ${count} 次`;
+  }
+  if (action.notification) {
+    const message =
+      typeof action.notification === 'object' ? action.notification.message : action.notification;
+    return `通知：${message}`;
+  }
   const target = action.target?.entity_id;
   const entities = Array.isArray(target) ? target.join(' / ') : target || '未指定实体';
   return `${action.service} → ${entities}`;

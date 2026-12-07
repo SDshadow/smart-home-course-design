@@ -21,8 +21,8 @@
 - [x] H2.4 动作：service、delay、多实体目标、逐动作 trace
 - [x] H2.5 前端：自动化列表、启用/停用、手动运行、trace 面板、JSON 新增
 - [x] H2.6 执行状态接口：`/api/automation/status`（lastTick、pending、running）
-- [ ] H2.7 高级动作：choose、repeat、parallel、scene、notification
-- [ ] H2.8 MQTT / webhook / sun 触发器
+- [x] H2.7 高级动作：choose 条件分支、repeat 重复、notification 通知
+- [ ] H2.8 scene / parallel 动作、MQTT / webhook / sun 触发器
 - [ ] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
 - [ ] H2.10 自动化编辑器：可视化表单替代 JSON textarea
 - [ ] H2.11 运行历史与失败重试策略
@@ -67,6 +67,7 @@
 - 实体详情页、设备实体标签、实体历史
 - Mosquitto + 自定义 MQTT 主题 + HA Discovery（22 个 discovery 主题）
 - 自动化引擎 v1：trigger/condition/action + trace + 手动运行
+- 高级动作：choose / repeat / notification
 - 实体统计 API + 详情页统计卡片
 - Logbook 统一时间线
 - 30 个后端测试、前端 lint/build 通过
@@ -74,7 +75,7 @@
 下一批（按顺序）：
 
 1. H1.3 MQTT 认证/TLS
-2. H2.7 高级动作（choose/repeat/scene/notification）
+2. H2.8 scene / parallel 动作
 3. H3.3 历史保留与降采样
 4. H4.1/H4.2 Dashboard 卡片
 5. H1.4 外部 MQTT 发现导入
