@@ -10,6 +10,7 @@ from app.api.routes import auth, automation, automation_v2, catalog, devices, en
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.core.ws import manager
+from app.data.availability import device_availability_loop
 from app.data.db import dispose_db, init_db
 from app.device.simulator import simulator_loop
 from app.device.mqtt_bridge import mqtt_bridge
@@ -31,8 +32,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         tasks.append(asyncio.create_task(automation_engine_loop()))
     if settings.history_cleanup_enabled:
         tasks.append(asyncio.create_task(history_cleanup_loop()))
+    if settings.device_availability_enabled:
+        tasks.append(asyncio.create_task(device_availability_loop()))
 
     mqtt_bridge.start(asyncio.get_running_loop())
+    if settings.mqtt_enabled:
+        tasks.append(asyncio.create_task(mqtt_bridge.heartbeat_loop()))
 
     try:
         yield

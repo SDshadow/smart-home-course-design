@@ -29,7 +29,10 @@ def test_light_discovery_payload():
     assert payload["brightness"] is True
     assert payload["command_topic"].endswith("/light.obj_1/set")
     assert payload["device"]["suggested_area"] == "客厅"
-    assert payload["availability_topic"].endswith("/availability")
+    topics = {item["topic"] for item in payload["availability"]}
+    assert any(topic.endswith("/light.obj_1/availability") for topic in topics)
+    assert any(topic.endswith("/bridge/availability") for topic in topics)
+    assert payload["availability_mode"] == "all"
 
 
 def test_sensor_discovery_uses_value_template():

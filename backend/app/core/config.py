@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     mqtt_ca_cert: str | None = None
     mqtt_certfile: str | None = None
     mqtt_keyfile: str | None = None
+    mqtt_bridge_heartbeat_s: float = 30.0
+
+    device_availability_enabled: bool = True
+    device_offline_timeout_s: int = 120
+    device_availability_check_s: float = 15.0
 
     llm_base_url: str | None = None
     llm_api_key: str | None = None

@@ -36,6 +36,9 @@ def test_build_import_spec_from_discovery_payload():
             "unique_id": "esp32_temp",
             "state_topic": "esp32/temp/state",
             "value_template": "{{ value_json.temperature }}",
+            "availability_topic": "esp32/status",
+            "payload_available": "up",
+            "payload_not_available": "down",
             "unit_of_measurement": "°C",
             "device_class": "temperature",
             "state_class": "measurement",
@@ -52,6 +55,9 @@ def test_build_import_spec_from_discovery_payload():
     assert spec.device_name == "ESP32 传感器"
     assert spec.state_topic == "esp32/temp/state"
     assert spec.value_template == "{{ value_json.temperature }}"
+    assert spec.availability_topic == "esp32/status"
+    assert spec.payload_available == "up"
+    assert spec.payload_not_available == "down"
     assert spec.unit == "°C"
     assert spec.device_class == "temperature"
     assert spec.unique_id == "esp32_temp"

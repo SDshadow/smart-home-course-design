@@ -36,6 +36,8 @@ def _attributes(spec: ImportSpec) -> dict[str, Any]:
         attributes["value_template"] = spec.value_template
     if spec.availability_topic:
         attributes["availability_topic"] = spec.availability_topic
+        attributes["payload_available"] = spec.payload_available
+        attributes["payload_not_available"] = spec.payload_not_available
     if spec.payload_on != "ON" or spec.payload_off != "OFF":
         attributes["payload_on"] = spec.payload_on
         attributes["payload_off"] = spec.payload_off

@@ -178,6 +178,10 @@ sequenceDiagram
 - MQTT 状态与页面/WS 状态同源，均来自实体同步。
 - 外部发现导入（`MQTT_DISCOVERY_IMPORT`，默认开启）：订阅 `homeassistant/+/+/config` 与四段式主题，忽略自身 `smart_home` 节点；`app/device/discovery.py` 负责纯解析，`app/data/discovery_import.py` 以 `device.identifiers` 聚合并幂等写入 `devices(type_key=external)` / `entities`。
 - 导入实体的 `state_topic` 会被动态订阅，状态变化经 `derive_state`（支持 `value_json` 与 ON/OFF 模板）写回实体和 `entity_state_logs`；重连时从数据库恢复订阅。
+- 可用性：桥客户端设置 retained LWT `smarthome/bridge/availability`，连接时发布 `online`、正常停止时发布 `offline`；Discovery 的 `availability` 列表同时引用实体主题与桥主题，`availability_mode=all`。
+- 桥每 30s 发布 `smarthome/bridge/heartbeat`；`reconnects/lastConnectedAt/lastDisconnectedAt/lastHeartbeatAt` 通过 `/api/integrations/mqtt/status` 暴露。
+- 外部导入设备的 `availability_topic` 被订阅并映射到 `device.online` / `entity.available`；状态消息同时刷新 `reported_at` 作为心跳。
+- `app/data/availability.py` 的定时任务只对 `external` 设备执行离线超时（默认 120s），离线/恢复通过 WebSocket `device.availability` 推送，模拟设备不受影响。
 
 ## 10. 自动化引擎
 

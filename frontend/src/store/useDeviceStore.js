@@ -98,6 +98,19 @@ export const useDeviceStore = create((set, get) => ({
       return;
     }
 
+    if (message.type === 'device.availability') {
+      const state = get();
+      const existing = state.byId[message.deviceId];
+      if (!existing) return;
+      const next = {
+        ...existing,
+        online: message.online,
+        reportedAt: message.reportedAt ?? existing.reportedAt,
+      };
+      set({ byId: { ...state.byId, [message.deviceId]: next } });
+      return;
+    }
+
     if (message.type === 'env.latest') {
       set((state) => ({
         ...state,

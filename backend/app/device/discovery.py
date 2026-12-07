@@ -73,6 +73,8 @@ class ImportSpec:
     state_topic: str | None
     value_template: str | None
     availability_topic: str | None
+    payload_available: str
+    payload_not_available: str
     payload_on: str
     payload_off: str
     unit: str | None
@@ -173,6 +175,8 @@ def build_import(topic: DiscoveryTopic, payload: dict[str, Any]) -> ImportSpec:
         state_topic=_first_str(payload, *_STATE_TOPIC_KEYS),
         value_template=_first_str(payload, "value_template"),
         availability_topic=_availability_topic(payload),
+        payload_available=str(payload.get("payload_available") or "online"),
+        payload_not_available=str(payload.get("payload_not_available") or "offline"),
         payload_on=str(payload.get("payload_on") or "ON"),
         payload_off=str(payload.get("payload_off") or "OFF"),
         unit=_first_str(payload, "unit_of_measurement"),

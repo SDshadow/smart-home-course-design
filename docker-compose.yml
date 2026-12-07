@@ -73,6 +73,9 @@ services:
       MQTT_HA_DISCOVERY: "true"
       MQTT_DISCOVERY_PREFIX: homeassistant
       MQTT_DISCOVERY_IMPORT: "true"
+      MQTT_BRIDGE_HEARTBEAT_S: "30"
+      DEVICE_AVAILABILITY_ENABLED: "true"
+      DEVICE_OFFLINE_TIMEOUT_S: "120"
     volumes:
       - mqtt-certs:/certs:ro
     depends_on:

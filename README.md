@@ -221,6 +221,8 @@ MQTT 主题契约（默认前缀 `smarthome`）：
 | 服务端 → 客户端 | `smarthome/<entity_id>/state` | retained JSON 状态、属性、可用性 |
 | 服务端 → 客户端 | `smarthome/<entity_id>/config` | retained 实体元数据 |
 | 客户端 → 服务端 | `smarthome/<entity_id>/set` | `{"service":"turn_on","data":{}}` |
+| 服务端 ↔ Broker | `smarthome/bridge/availability` | 桥 LWT，retained `online` / `offline` |
+| 服务端 → 客户端 | `smarthome/bridge/heartbeat` | 桥心跳 JSON（连接、导入数、重连次数） |
 
 示例：
 
@@ -289,6 +291,17 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 
 导入的实体只读展示；控制外部设备需要由外部 HA 或设备自身的命令主题完成。
 
+#### 设备可用性与重连
+
+- 桥连接时设置 LWT：异常断线由 Broker 将 `smarthome/bridge/availability` 置为 `offline`；正常启动/重连发布 `online`。
+- HA Discovery 的 `availability` 同时包含实体主题与桥主题，`availability_mode=all`，桥掉线时 HA 中的实体统一显示不可用。
+- 桥每 `MQTT_BRIDGE_HEARTBEAT_S`（默认 30s）发布 `smarthome/bridge/heartbeat`，包含连接状态、导入实体数和重连次数。
+- 外部导入设备的 `availability_topic` 会被订阅，收到 `online`/`offline`（含设备 LWT）后同步 `device.online` 与 `entity.available`。
+- 外部设备超过 `DEVICE_OFFLINE_TIMEOUT_S`（默认 120s）没有状态/可用性消息时自动标记离线，后台每 15s 扫描一次；重新收到消息即恢复在线。
+- 离线超时只作用于导入的 `external` 设备，模拟器与 F1–F5 演示设备不受影响。
+- WebSocket 推送 `device.availability` 事件，设备页在线状态实时刷新。
+- `/api/integrations/mqtt/status` 返回 `lastConnectedAt`、`lastDisconnectedAt`、`lastHeartbeatAt`、`reconnects`、`deviceOfflineTimeout`。
+
 ### 4.9 自动化引擎
 
 `automations` 表保存 HA 风格的 Trigger / Condition / Action：
@@ -345,7 +358,7 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 | GET | `/api/entities/{entity_id}/history` | 实体状态历史 |
 | GET | `/api/entities/{entity_id}/statistics` | 数值实体统计（min/max/mean/分桶） |
 | GET | `/api/logbook` | 实体/场景/自动化统一时间线 |
-| GET | `/api/integrations/mqtt/status` | MQTT 连接状态、发布/导入统计 |
+| GET | `/api/integrations/mqtt/status` | MQTT 连接状态、发布/导入/可用性统计 |
 | GET/POST | `/api/automation` | 自动化列表、新建 |
 | PUT/DELETE | `/api/automation/{id}` | 修改、删除自动化 |
 | POST | `/api/automation/{id}/run` | 手动触发 |
@@ -396,6 +409,7 @@ cd backend
 - `tests/test_entities.py`：设备→实体映射、服务调用转换
 - `tests/test_mqtt_discovery.py`：HA Discovery 报文
 - `tests/test_discovery_import.py`：外部 discovery 主题解析、模板状态提取、导入幂等
+- `tests/test_availability.py`：availability/LWT 解析、心跳超时、外部设备离线与恢复
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
 

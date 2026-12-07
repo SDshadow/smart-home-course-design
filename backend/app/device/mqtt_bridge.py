@@ -17,9 +17,11 @@ import logging
 import re
 import threading
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
 
 from app.core.config import settings
+from app.core.ws import manager
 from app.device.discovery import (
     build_import,
     derive_state,
@@ -60,6 +62,15 @@ class ImportTarget:
     payload_off: str
 
 
+@dataclass(frozen=True)
+class AvailabilityTarget:
+    """One imported entity availability topic (device LWT / heartbeat)."""
+
+    entity_id: str
+    payload_available: str
+    payload_not_available: str
+
+
 class MqttBridge:
     def __init__(self) -> None:
         self.client: Any = None
@@ -69,14 +80,32 @@ class MqttBridge:
         self.published = 0
         self.imported_entities = 0
         self.imported_messages = 0
+        self.reconnects = 0
+        self.last_connected_at: str | None = None
+        self.last_disconnected_at: str | None = None
+        self.last_heartbeat_at: str | None = None
+        self._had_connection = False
         self._trigger_events: list[dict[str, Any]] = []
         self._trigger_lock = threading.Lock()
         self._import_targets: dict[str, list[ImportTarget]] = {}
+        self._availability_targets: dict[str, list[AvailabilityTarget]] = {}
         self._import_lock = threading.Lock()
 
     @property
     def base_topic(self) -> str:
         return settings.mqtt_base_topic.strip("/")
+
+    @property
+    def availability_topic(self) -> str:
+        return f"{self.base_topic}/bridge/availability"
+
+    @property
+    def heartbeat_topic(self) -> str:
+        return f"{self.base_topic}/bridge/heartbeat"
+
+    @staticmethod
+    def _now_iso() -> str:
+        return datetime.now(timezone.utc).isoformat()
 
     def start(self, loop: asyncio.AbstractEventLoop) -> None:
         if not settings.mqtt_enabled:
@@ -104,6 +133,7 @@ class MqttBridge:
                     certfile=settings.mqtt_certfile or None,
                     keyfile=settings.mqtt_keyfile or None,
                 )
+            client.will_set(self.availability_topic, "offline", qos=1, retain=True)
             client.on_connect = self._on_connect
             client.on_disconnect = self._on_disconnect
             client.on_message = self._on_message
@@ -117,6 +147,7 @@ class MqttBridge:
     def stop(self) -> None:
         if self.client is not None:
             try:
+                self._publish(self.availability_topic, "offline")
                 self.client.loop_stop()
                 self.client.disconnect()
             except Exception:  # noqa: BLE001
@@ -126,8 +157,13 @@ class MqttBridge:
 
     # ---- callbacks (runs in paho thread) ----
     def _on_connect(self, client, userdata, flags, reason_code, *args) -> None:
+        if self._had_connection:
+            self.reconnects += 1
+        self._had_connection = True
         self.connected = True
         self.last_error = ""
+        self.last_connected_at = self._now_iso()
+        self._publish(self.availability_topic, "online")
         for suffix in COMMAND_SUFFIXES:
             client.subscribe(f"{self.base_topic}/+/{suffix}", qos=1)
         client.subscribe(f"{self.base_topic}/trigger/#", qos=1)
@@ -142,6 +178,7 @@ class MqttBridge:
 
     def _on_disconnect(self, client, userdata, *args) -> None:
         self.connected = False
+        self.last_disconnected_at = self._now_iso()
 
     def _on_message(self, client, userdata, message) -> None:
         topic = message.topic or ""
@@ -152,11 +189,17 @@ class MqttBridge:
 
         with self._import_lock:
             targets = list(self._import_targets.get(topic, ()))
+            availability_targets = list(self._availability_targets.get(topic, ()))
         if targets:
             if self.loop is not None:
                 asyncio.run_coroutine_threadsafe(
                     self._apply_import_state(targets, raw), self.loop
                 )
+        if availability_targets and self.loop is not None:
+            asyncio.run_coroutine_threadsafe(
+                self._apply_import_availability(availability_targets, raw), self.loop
+            )
+        if targets or availability_targets:
             return
 
         prefix = f"{self.base_topic}/"
@@ -229,6 +272,15 @@ class MqttBridge:
                         payload_off=spec.payload_off,
                     ),
                 )
+            if spec.availability_topic:
+                self._register_availability(
+                    spec.availability_topic,
+                    AvailabilityTarget(
+                        entity_id=spec.entity_id,
+                        payload_available=spec.payload_available,
+                        payload_not_available=spec.payload_not_available,
+                    ),
+                )
             logger.info("Imported discovery entity %s", spec.entity_id)
         except Exception as exc:  # noqa: BLE001 - discovery must never kill the bridge
             self.last_error = f"discovery {parsed.node_id}: {exc}"
@@ -249,6 +301,24 @@ class MqttBridge:
             except Exception as exc:  # noqa: BLE001
                 self.last_error = str(exc)
 
+    def _register_availability(self, topic: str, target: AvailabilityTarget) -> None:
+        with self._import_lock:
+            targets = self._availability_targets.setdefault(topic, [])
+            if any(item.entity_id == target.entity_id for item in targets):
+                return
+            targets.append(target)
+        if self.client is not None:
+            try:
+                self.client.subscribe(topic, qos=1)
+            except Exception as exc:  # noqa: BLE001
+                self.last_error = str(exc)
+
+    def publish_availability(self, entity_id: str, available: bool) -> None:
+        self._publish(
+            f"{self.base_topic}/{entity_id}/availability",
+            "online" if available else "offline",
+        )
+
     async def _restore_imports(self) -> None:
         """Re-subscribe imported state topics after a reconnect."""
 
@@ -267,27 +337,37 @@ class MqttBridge:
         for entity in entities:
             attributes = entity.attributes or {}
             topic = attributes.get("state_topic")
-            if not topic:
-                continue
-            self._register_import(
-                str(topic),
-                ImportTarget(
-                    entity_id=entity.entity_id,
-                    domain=entity.domain,
-                    value_template=attributes.get("value_template"),
-                    payload_on=attributes.get("payload_on") or "ON",
-                    payload_off=attributes.get("payload_off") or "OFF",
-                ),
-            )
+            if topic:
+                self._register_import(
+                    str(topic),
+                    ImportTarget(
+                        entity_id=entity.entity_id,
+                        domain=entity.domain,
+                        value_template=attributes.get("value_template"),
+                        payload_on=attributes.get("payload_on") or "ON",
+                        payload_off=attributes.get("payload_off") or "OFF",
+                    ),
+                )
+            availability_topic = attributes.get("availability_topic")
+            if availability_topic:
+                self._register_availability(
+                    str(availability_topic),
+                    AvailabilityTarget(
+                        entity_id=entity.entity_id,
+                        payload_available=attributes.get("payload_available") or "online",
+                        payload_not_available=attributes.get("payload_not_available") or "offline",
+                    ),
+                )
 
     async def _apply_import_state(self, targets: list[ImportTarget], raw: str) -> None:
         from app.data.db import SessionLocal
         from app.data.models import utcnow
-        from app.data.repositories import EntityRepository
+        from app.data.repositories import DeviceRepository, EntityRepository
 
         try:
             async with SessionLocal() as session:
                 repo = EntityRepository(session)
+                devices = DeviceRepository(session)
                 touched = False
                 for target in targets:
                     entity = await repo.get(target.entity_id)
@@ -303,12 +383,83 @@ class MqttBridge:
                         entity.state = state
                         entity.last_changed = now
                         await repo.add_log(entity, source="mqtt_discovery")
+                    device = await devices.get(entity.device_id)
+                    if device is not None:
+                        device.online = True
+                        device.reported_at = now
                     touched = True
                 if touched:
                     await session.commit()
         except Exception as exc:  # noqa: BLE001
             self.last_error = f"discovery state: {exc}"
             logger.warning("Imported state update failed: %s", exc)
+
+    async def _apply_import_availability(
+        self, targets: list[AvailabilityTarget], raw: str
+    ) -> None:
+        from app.data.availability import parse_availability, set_device_availability
+        from app.data.db import SessionLocal
+        from app.data.repositories import DeviceRepository, EntityRepository
+
+        try:
+            async with SessionLocal() as session:
+                repo = EntityRepository(session)
+                devices = DeviceRepository(session)
+                broadcast: dict[int, dict[str, Any]] = {}
+                for target in targets:
+                    online = parse_availability(
+                        raw, target.payload_available, target.payload_not_available
+                    )
+                    if online is None:
+                        continue
+                    entity = await repo.get(target.entity_id)
+                    if entity is None:
+                        continue
+                    device = await devices.get(entity.device_id)
+                    if device is None:
+                        continue
+                    await set_device_availability(session, device, online, source="mqtt")
+                    broadcast[device.id] = {
+                        "type": "device.availability",
+                        "deviceId": device.id,
+                        "objectId": device.object_id,
+                        "online": online,
+                        "reason": "mqtt",
+                        "reportedAt": (
+                            device.reported_at.isoformat() if device.reported_at else None
+                        ),
+                    }
+                if broadcast:
+                    await session.commit()
+                for message in broadcast.values():
+                    await manager.broadcast(message)
+        except Exception as exc:  # noqa: BLE001
+            self.last_error = f"discovery availability: {exc}"
+            logger.warning("Imported availability update failed: %s", exc)
+
+    async def heartbeat_loop(self) -> None:
+        """Publish bridge liveness so external supervisors can detect a stall."""
+
+        while True:
+            try:
+                if self.connected:
+                    self.last_heartbeat_at = self._now_iso()
+                    self._publish(
+                        self.heartbeat_topic,
+                        {
+                            "ts": self.last_heartbeat_at,
+                            "connected": True,
+                            "importedEntities": self.imported_entities,
+                            "importedMessages": self.imported_messages,
+                            "reconnects": self.reconnects,
+                        },
+                        retain=False,
+                    )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                self.last_error = f"heartbeat: {exc}"
+            await asyncio.sleep(settings.mqtt_bridge_heartbeat_s)
 
     # ---- publishing ----
     def _publish(self, topic: str, payload: Any, *, retain: bool = True) -> None:
@@ -417,9 +568,19 @@ class MqttBridge:
         payload: dict[str, Any] = {
             "name": entity.name,
             "unique_id": entity.unique_id,
-            "availability_topic": f"{base}/{eid}/availability",
-            "payload_available": "online",
-            "payload_not_available": "offline",
+            "availability": [
+                {
+                    "topic": f"{base}/{eid}/availability",
+                    "payload_available": "online",
+                    "payload_not_available": "offline",
+                },
+                {
+                    "topic": self.availability_topic,
+                    "payload_available": "online",
+                    "payload_not_available": "offline",
+                },
+            ],
+            "availability_mode": "all",
             "device": device_info,
             "origin": {"name": "Smart Home", "sw_version": "0.4.0"},
         }
@@ -678,6 +839,13 @@ class MqttBridge:
             "discoveryImport": settings.mqtt_discovery_import,
             "importedEntities": self.imported_entities,
             "importedMessages": self.imported_messages,
+            "bridgeAvailabilityTopic": self.availability_topic,
+            "heartbeatTopic": self.heartbeat_topic,
+            "lastConnectedAt": self.last_connected_at,
+            "lastDisconnectedAt": self.last_disconnected_at,
+            "lastHeartbeatAt": self.last_heartbeat_at,
+            "reconnects": self.reconnects,
+            "deviceOfflineTimeout": settings.device_offline_timeout_s,
         }
 
     def drain_events(self) -> list[dict[str, Any]]:
