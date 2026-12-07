@@ -25,7 +25,7 @@
 ### 选做（E1 / E3）
 
 - **E1 环境感知与自适应**：模拟温度、湿度、光照、人体存在；高湿自动除湿、光线不足且有人自动开灯、无人自动关灯；规则带优先级、冷却时间；用户手动操作后自动策略进入 **接管 TTL**（默认 30 分钟）让位。
-- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关操作需要二次确认；`/api/assist` 对话接口支持多轮上下文复用；设备短名别名（如“主灯”）与房间/设备消歧由 `/api/nl/execute` 统一处理。
+- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关操作需要二次确认；`/api/assist` 对话接口支持多轮上下文复用；设备短名别名（如“主灯”）与房间/设备消歧由 `/api/nl/execute` 统一处理；`/assist` 语音前端用浏览器 Web Speech 识别中文并可选播报回复。
 
 ---
 
@@ -102,8 +102,8 @@ smart-home/
 │   │   ├── api/              # client / endpoints / WebSocket
 │   │   ├── components/       # canvas、layout、devices
 │   │   ├── engine/           # Home3D 约束/碰撞/依赖引擎（保留）
-│   │   ├── hooks/            # 户型持久化适配器
-│   │   ├── pages/            # Login / Editor / Devices / Scenes / Environment / Settings
+│   │   ├── hooks/            # 户型持久化适配器 / 语音识别封装
+│   │   ├── pages/            # Login / Editor / Devices / Assist / Scenes / Settings 等
 │   │   └── store/            # design / UI / auth / device / catalog / floorplan
 │   ├── Dockerfile
 │   └── nginx.conf
@@ -493,6 +493,15 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 只给房间不给设备（如“打开客厅”）同样返回候选设备列表；可补充房间或完整设备名后重试
 - Assist 对话接口的 `resolution` 字段同步返回候选与 `source`（`alias` / `filter`），回复中会提示用户选择具体设备
 
+### 4.21 语音前端（浏览器 Web Speech）
+
+- `/assist` 语音助手页：左侧对话列表、右侧聊天气泡，复用 `GET/POST /api/assist/conversations` 与消息接口保存多轮上下文
+- 话筒按钮使用 `window.SpeechRecognition || window.webkitSpeechRecognition`，语言固定 `zh-CN`；`interimResults` 实时显示“识别中”，最终结果去除尾部标点后自动发送
+- 不支持 Web Speech 的浏览器自动降级为文字输入并禁用话筒；`not-allowed`、`no-speech`、`audio-capture` 等错误码转换为中文提示
+- 助手回复可用 `speechSynthesis` 播报，默认开启、可一键关闭；气泡展示 `hassIntent` 服务名与“沿用了上一轮上下文”标记
+- 可选 Whisper 暂未启用：当前实现不依赖外部语音服务；本任务只负责语音输入与回复展示，危险操作确认与白名单留给 H6.5
+- 页面与导航独立于 F1–F5 演示路径，不改变原有户型编辑、设备、场景与自然语言执行流程
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -628,7 +637,9 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
 - `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换、拖拽重排与排序边界
 - `tests/unit/permissions.test.js`：角色权限矩阵、API 权限回退与角色标签
+- `tests/unit/speech.test.js`：语音识别构造器探测、final/interim 结果合并、ASR 标点归一化与错误码文案
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
+- `tests/assist-voice.spec.ts`：模拟 Web Speech 与 Assist API，验证识别后自动发送、TTS 播报、多轮上下文与不支持时的文字降级
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 - `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
 - `tests/dashboard-layout.spec.ts`：模拟 API，验证布局读取、区块显隐/箭头排序、拖拽手柄排序与保存载荷

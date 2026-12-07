@@ -132,7 +132,8 @@ LLM（可选，OpenAI 兼容） → 结构化校验 → 白名单 → 危险操�
 - `POST /api/assist/conversations/{id}/messages` 返回 `reply/parsed/usedContext/followUp/context`，对话按 `home_id + user_id` 隔离；消息记录复用现有 `iso` 序列化风格。
 - `app/strategy/disambiguation.py` 派生实体别名：完整设备名 + 去掉房间前缀的短名（至少 2 字），匹配时最长别名优先，避免“客厅主灯”与“主灯”互相误伤。
 - `resolve_targets()` 先按别名匹配，再回退到 `room/type` 过滤；多个目标且未说“所有/全部”时返回 `requiresDisambiguation`、`candidates`、`rooms`，由 `/api/nl/execute` 与对话 `resolution` 共同使用。
-- `GET /api/assist/aliases` 暴露别名清单，便于后续语音前端展示可操作设备。
+- `GET /api/assist/aliases` 暴露别名清单，便于语音前端展示可操作设备。
+- 语音前端 `pages/Assist.jsx` 通过 `hooks/useSpeechRecognition.js` 调用浏览器 Web Speech，`utils/speech.js` 负责构造器探测、final/interim 结果合并、标点归一化与错误码文案；识别结果写入对话消息，回复可用 speechSynthesis 播报。语音页面只做输入与对话展示，执行确认由 H6.5 的白名单/二次确认接管。
 
 ## 7. 事务边界
 

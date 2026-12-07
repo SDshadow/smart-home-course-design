@@ -160,6 +160,19 @@ export const auditApi = {
   },
 };
 
+export const assistApi = {
+  conversations: () => api('/assist/conversations'),
+  createConversation: (title = '新的对话') =>
+    api('/assist/conversations', { method: 'POST', body: { title } }),
+  conversation: (conversationId) => api(`/assist/conversations/${conversationId}`),
+  sendMessage: (conversationId, text, room) =>
+    api(`/assist/conversations/${conversationId}/messages`, {
+      method: 'POST',
+      body: room ? { text, room } : { text },
+    }),
+  aliases: () => api('/assist/aliases'),
+};
+
 export const nlApi = {
   parse: (text, room) => api('/nl/parse', { method: 'POST', body: { text, room } }),
   execute: (text, confirm = false, room) =>

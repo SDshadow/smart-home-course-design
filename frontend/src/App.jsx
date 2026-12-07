@@ -7,6 +7,7 @@ import Entities from './pages/Entities';
 import EntityDetail from './pages/EntityDetail';
 import Automations from './pages/Automations';
 import Audit from './pages/Audit';
+import Assist from './pages/Assist';
 import Dashboard from './pages/Dashboard';
 import Logbook from './pages/Logbook';
 import Notifications from './pages/Notifications';
@@ -91,6 +92,14 @@ export default function App() {
           element={
             <RequireAuth>
               <Devices />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/assist"
+          element={
+            <RequireAuth>
+              <Assist />
             </RequireAuth>
           }
         />
