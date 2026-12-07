@@ -204,7 +204,9 @@ POST /api/devices/{id}/commands
 - 环境渲染：暖色黄昏主光 + 冷色补光 + 半球光，`Environment` 用 Lightformer 运行时生成 PMREM 环境贴图，AgX tone mapping，PCF 阴影与 ContactShadows。
 - PBR 材质：`utils/proceduralTextures.js` 用 Canvas 运行时生成木地板、木纹、织物、石材、石膏与地毯贴图，按对象颜色着色，不依赖外部图片资源。
 - 后处理：`@react-three/postprocessing` 的 N8AO（环境光遮蔽）、Bloom（灯具/屏幕辉光）与 Vignette（暗角），由 `components/canvas/SceneEffects.jsx` 统一配置。
-- 性能：默认 `dpr` 上限 1.6、AO 半分辨率、阴影 2048；程序化贴图在模块内缓存，拖动/选中/2D 逻辑不受影响。
+- 性能：底部「画质 高/中/低」切换；默认中（dpr 1.15、1024 阴影、AO 半分辨率），低档关闭后处理与设备点光源。场景右上角显示实时 FPS。
+- 静态阴影：`gl.shadowMap.autoUpdate=false`，仅在家具/墙体变化或画质切换时重烘，避免每帧重复渲染整场景阴影。
+- 程序化贴图在模块内缓存，拖动/选中/2D 逻辑不受影响。
 
 ### 4.7 实体模型与 MQTT
 

@@ -1,10 +1,12 @@
 import React from 'react';
 
 import { useDeviceStore } from '../../store/useDeviceStore';
+import { useUIStore } from '../../store/useUIStore';
 import { getObjectBounds3D } from '../canvas/furnitureBounds3D';
 
 export default function DeviceEffect3D({ obj }) {
   const device = useDeviceStore((state) => state.byObjectId[obj.id]);
+  const lowQuality = useUIStore((state) => state.renderQuality) === 'low';
   if (!device) return null;
 
   const state = device.state || {};
@@ -24,7 +26,7 @@ export default function DeviceEffect3D({ obj }) {
         />
       </mesh>
 
-      {device.typeKey === 'light' && state.power && (
+      {device.typeKey === 'light' && state.power && !lowQuality && (
         <pointLight
           position={[0, 2.28, 0]}
           color="#ffbd7a"
@@ -42,7 +44,7 @@ export default function DeviceEffect3D({ obj }) {
         </mesh>
       )}
 
-      {device.typeKey === 'tv' && state.power && (
+      {device.typeKey === 'tv' && state.power && !lowQuality && (
         <pointLight position={[0, 1.2, 0.4]} color="#6f8cff" intensity={2.4} distance={4} decay={2} />
       )}
 
@@ -62,5 +64,6 @@ export default function DeviceEffect3D({ obj }) {
     </group>
   );
 }
+
 
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useUIStore } from '../../store/useUIStore';
-import { Ruler, Layers, RotateCcw, Eye, EyeOff } from 'lucide-react';
+import { Ruler, Layers, RotateCcw, Eye, EyeOff, Gauge } from 'lucide-react';
 
 export default function BottomBar() {
   const {
@@ -15,6 +15,8 @@ export default function BottomBar() {
     setMeasurementUnit,
     xrayWalls,
     toggleXrayWalls,
+    renderQuality,
+    setRenderQuality,
   } = useUIStore();
 
   const handleMeasureToggle = () => {
@@ -56,6 +58,20 @@ export default function BottomBar() {
       </button>
 
       <div className="bottom-divider" />
+
+      <div className="floor-selector">
+        <Gauge size={16} style={{ color: 'var(--text-secondary)' }} />
+        <select
+          className="floor-select"
+          aria-label="渲染画质"
+          value={renderQuality}
+          onChange={(event) => setRenderQuality(event.target.value)}
+        >
+          <option value="high">画质 高</option>
+          <option value="medium">画质 中</option>
+          <option value="low">画质 低</option>
+        </select>
+      </div>
 
       <div className="floor-selector">
         <Layers size={16} style={{ color: 'var(--text-secondary)' }} />

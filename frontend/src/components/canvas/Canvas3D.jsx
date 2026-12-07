@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -15,6 +15,54 @@ import { getObjectBounds3D } from './furnitureBounds3D';
 
 const SCALE = 100;
 const WALL_HEIGHT = 2.7;
+
+const QUALITY = {
+  high: { dpr: 1.6, shadowMap: 2048, contact: 1024, contactFrames: undefined },
+  medium: { dpr: 1.15, shadowMap: 1024, contact: 512, contactFrames: 1 },
+  low: { dpr: 1, shadowMap: 1024, contact: 256, contactFrames: 1 },
+};
+
+/* eslint-disable react-hooks/immutability -- renderer and shadow-map flags are imperative three.js state */
+function ShadowTuner({ objects, quality }) {
+  const { gl } = useThree();
+
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+  }, [gl]);
+
+  useEffect(() => {
+    gl.shadowMap.needsUpdate = true;
+  }, [gl, objects, quality]);
+
+  return null;
+}
+/* eslint-enable react-hooks/immutability */
+
+function FpsHud({ quality }) {
+  const [fps, setFps] = useState(0);
+
+  useEffect(() => {
+    let frames = 0;
+    let last = performance.now();
+    let raf = 0;
+    const tick = (now) => {
+      frames += 1;
+      if (now - last >= 500) {
+        setFps(Math.round((frames * 1000) / (now - last)));
+        frames = 0;
+        last = now;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const label = quality === 'high' ? '高' : quality === 'medium' ? '中' : '低';
+  return <div className="fps-hud">{fps} FPS · 画质{label}</div>;
+}
+
 
 function Wall3D({ obj, isSelected, onClick, wallMaps }) {
   const xray = useUIStore((state) => state.xrayWalls);
@@ -202,15 +250,17 @@ function DraggableObject({ obj, objects, isSelected, onClick, onGrabStart, onDra
   );
 }
 
-function SceneContent({ objects, selectedIds, selectObject, clearSelection, updateObject, startDragHistory, viewMode }) {
+function SceneContent({ objects, selectedIds, selectObject, clearSelection, updateObject, startDragHistory, viewMode, quality }) {
   const [isDragging, setIsDragging] = useState(false);
   const hasObjects = objects.length > 0;
   const wallMaps = useMemo(() => plasterMaps(2.4), []);
   const floorMaps = useMemo(() => woodFloorMaps(140, 140), []);
+  const profile = QUALITY[quality] || QUALITY.medium;
 
   return (
     <>
       <SceneEnvironment intensity={0.5} />
+      <ShadowTuner objects={objects} quality={quality} />
 
       <ambientLight intensity={0.08} color="#ffe4c4" />
       <hemisphereLight args={['#ffc58a', '#241812', 0.22]} />
@@ -219,8 +269,8 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
         color="#ffcf9e"
         intensity={1.7}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={profile.shadowMap}
+        shadow-mapSize-height={profile.shadowMap}
         shadow-camera-far={100}
         shadow-camera-left={-22}
         shadow-camera-right={22}
@@ -230,7 +280,6 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
         shadow-normalBias={0.025}
       />
       <directionalLight position={[-12, 9, -10]} color="#8aa4ff" intensity={0.45} />
-      <directionalLight position={[-6, 5, 14]} color="#ff9d5c" intensity={0.22} />
       <pointLight position={[8, 4, 7]} color="#ffb877" intensity={6} distance={24} decay={2} />
 
       <Suspense fallback={null}>
@@ -283,7 +332,8 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
           scale={75}
           blur={2.8}
           far={14}
-          resolution={1024}
+          resolution={profile.contact}
+          frames={profile.contactFrames}
           color="#1a120c"
         />
       )}
@@ -304,14 +354,16 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
 }
 
 export default function Canvas3D() {
-  const { viewMode } = useUIStore();
+  const { viewMode, renderQuality } = useUIStore();
   const { objects, selectedIds, selectObject, clearSelection, updateObject, _pushHistory } = useDesignStore();
+  const profile = QUALITY[renderQuality] || QUALITY.medium;
 
   return (
     <div className="absolute inset-0 w-full h-full" data-testid="canvas-3d">
       <Canvas
+        key={renderQuality}
         shadows="percentage"
-        dpr={[1, 1.6]}
+        dpr={[1, profile.dpr]}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
@@ -330,9 +382,11 @@ export default function Canvas3D() {
           updateObject={updateObject}
           startDragHistory={_pushHistory}
           viewMode={viewMode}
+          quality={renderQuality}
         />
-        <SceneEffects />
+        <SceneEffects quality={renderQuality} />
       </Canvas>
+      <FpsHud quality={renderQuality} />
     </div>
   );
 }

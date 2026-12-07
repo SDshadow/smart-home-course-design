@@ -83,6 +83,9 @@ export const useUIStore = create((set) => ({
   xrayWalls: false,
   toggleXrayWalls: () => set((state) => ({ xrayWalls: !state.xrayWalls })),
 
+  renderQuality: 'medium',
+  setRenderQuality: (renderQuality) => set({ renderQuality }),
+
   cancelActiveTool: () =>
     set({
       dragItem: null,
