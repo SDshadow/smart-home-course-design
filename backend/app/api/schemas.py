@@ -22,6 +22,11 @@ class TokenResponse(BaseModel):
     user: UserOut
 
 
+class ApiTokenCreateRequest(BaseModel):
+    name: str = Field(default="API Token", min_length=1, max_length=64)
+    expiresInDays: int | None = Field(default=None, ge=0, le=3650)
+
+
 class FloorplanSaveRequest(BaseModel):
     revision: int = Field(ge=0)
     data: dict[str, Any]

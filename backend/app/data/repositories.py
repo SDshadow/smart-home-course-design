@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.data.models import (
     AppSetting,
+    ApiToken,
     AuditLog,
     Automation,
     AutomationRule,
@@ -661,6 +662,35 @@ class NotificationRepository:
         self.session.add(notification)
         await self.session.flush()
         return notification
+
+
+class ApiTokenRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get_by_hash(self, token_hash: str) -> ApiToken | None:
+        return await self.session.scalar(
+            select(ApiToken).where(ApiToken.token_hash == token_hash)
+        )
+
+    async def get_for_user(self, token_id: int, user_id: int) -> ApiToken | None:
+        return await self.session.scalar(
+            select(ApiToken).where(ApiToken.id == token_id, ApiToken.user_id == user_id)
+        )
+
+    async def list_by_user(self, user_id: int) -> list[ApiToken]:
+        return list(
+            await self.session.scalars(
+                select(ApiToken)
+                .where(ApiToken.user_id == user_id)
+                .order_by(ApiToken.created_at.desc(), ApiToken.id.desc())
+            )
+        )
+
+    async def add(self, token: ApiToken) -> ApiToken:
+        self.session.add(token)
+        await self.session.flush()
+        return token
 
 
 class AuditRepository:

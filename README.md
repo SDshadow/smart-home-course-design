@@ -426,6 +426,24 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 - 审计查询、MQTT 重新发布/重连仅 `admin` 可调用；越权请求返回 `403`
 - 访客登录后概览页显示只读提示，设备开关与场景按钮禁用、布局入口和审计导航隐藏；成员可正常控制与编辑，但看不到审计入口
 
+### 4.14 长期 API Token
+
+- `POST /api/auth/tokens` 为当前用户签发长期 Bearer Token，明文仅在创建响应中返回一次；数据库 `api_tokens` 仅保存 SHA-256 哈希与前缀
+- `GET /api/auth/tokens` 列出当前用户的 Token（名称、前缀、状态、创建/最近使用/过期/撤销时间），不会返回明文或哈希
+- `DELETE /api/auth/tokens/{id}` 仅允许撤销自己的 Token；撤销、过期或无效 Token 统一返回 `401`
+- Token 自动继承创建者的角色与权限：管理员 Token 可写，成员 Token 可控制与编辑，访客 Token 仅可读
+- 支持可选 `expiresInDays`（0 或省略表示永不过期，最大 3650 天），每次使用会刷新 `lastUsedAt`
+
+```bash
+# 创建（将 $JWT 换成登录返回的 access_token）
+curl -X POST http://localhost:8000/api/auth/tokens \
+  -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" \
+  -d '{"name":"Home Assistant","expiresInDays":30}'
+
+# 使用长期 Token 调用 API
+curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
+```
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -448,6 +466,8 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 |---|---|---|
 | POST | `/api/auth/login` | 登录，返回 JWT、角色与权限 |
 | GET | `/api/auth/me` | 当前用户、角色与权限 |
+| GET/POST | `/api/auth/tokens` | 列出/创建长期 API Token（明文仅返回一次） |
+| DELETE | `/api/auth/tokens/{id}` | 撤销当前用户自己的 API Token |
 | GET/PUT | `/api/floorplan` | 读取/保存户型（保存需 `edit`） |
 | GET | `/api/rooms` | 房间列表 |
 | GET/POST | `/api/furniture-types` | 家具/设备类型库、注册新类型（需 `edit`） |
@@ -529,6 +549,7 @@ cd backend
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）、失败重试与退避策略
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟；运行历史、重试状态、通知中心与审计查询
 - `tests/test_permissions.py`：admin/member/guest 权限矩阵、访客只读、成员编辑与管理员专属审计/MQTT 操作
+- `tests/test_api_tokens.py`：长期 Token 创建/列表/撤销、最近使用时间、越权隔离、角色继承与失效后 401
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 

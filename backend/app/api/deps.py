@@ -1,12 +1,14 @@
+from datetime import datetime, timezone
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import role_has_permission
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, hash_api_token
 from app.data.db import get_session
-from app.data.models import Home, User
-from app.data.repositories import HomeRepository, UserRepository
+from app.data.models import Home, User, utcnow
+from app.data.repositories import ApiTokenRepository, HomeRepository, UserRepository
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
@@ -20,13 +22,31 @@ async def get_current_user(
     try:
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录已失效") from exc
+        user = await UserRepository(session).get(user_id)
+    except Exception:  # noqa: BLE001 - fall through to long-lived API token auth
+        user = await _user_from_api_token(session, token)
 
-    user = await UserRepository(session).get(user_id)
     if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="登录令牌无效或已撤销",
+        )
     return user
+
+
+async def _user_from_api_token(session: AsyncSession, token: str) -> User | None:
+    record = await ApiTokenRepository(session).get_by_hash(hash_api_token(token))
+    if record is None or record.revoked_at is not None:
+        return None
+    if record.expires_at is not None:
+        expires_at = record.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at <= datetime.now(timezone.utc):
+            return None
+    record.last_used_at = utcnow()
+    await session.commit()
+    return await UserRepository(session).get(record.user_id)
 
 
 async def get_current_home(session: AsyncSession = Depends(get_session)) -> Home:
