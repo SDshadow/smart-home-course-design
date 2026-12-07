@@ -5,6 +5,7 @@ import {
   defaultLayout,
   moveSection,
   normalizeLayout,
+  reorderSection,
   toggleSection,
 } from '../../src/utils/dashboardLayout.js';
 
@@ -46,4 +47,32 @@ test('moves sections within bounds and toggles visibility', () => {
   const hidden = toggleSection(layout, 'areas', false);
   assert.equal(hidden.sections.find((item) => item.id === 'areas').visible, false);
   assert.equal(layout.sections.find((item) => item.id === 'areas').visible, true);
+});
+
+test('reorders sections by drag index without mutating the source layout', () => {
+  const layout = defaultLayout();
+  const movedDown = reorderSection(layout, 0, 2);
+  assert.deepEqual(
+    movedDown.sections.map((item) => item.id),
+    ['scenes', 'areas', 'stats', 'automations'],
+  );
+
+  const movedUp = reorderSection(layout, 3, 1);
+  assert.deepEqual(
+    movedUp.sections.map((item) => item.id),
+    ['stats', 'automations', 'scenes', 'areas'],
+  );
+
+  assert.deepEqual(
+    layout.sections.map((item) => item.id),
+    ['stats', 'scenes', 'areas', 'automations'],
+  );
+});
+
+test('ignores reorder calls with equal or out-of-range indexes', () => {
+  const layout = defaultLayout();
+  assert.equal(reorderSection(layout, 1, 1), layout);
+  assert.equal(reorderSection(layout, -1, 2), layout);
+  assert.equal(reorderSection(layout, 0, 4), layout);
+  assert.equal(reorderSection(layout, 4, 0), layout);
 });

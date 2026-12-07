@@ -2188,6 +2188,37 @@ input[type='range'] {
   border-radius: 11px;
   border: 1px solid var(--sh-border);
   background: rgba(148, 163, 184, 0.05);
+  transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.layout-list li.dragging {
+  opacity: 0.45;
+}
+
+.layout-list li.drop-target {
+  border-color: var(--sh-accent);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.layout-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sh-muted);
+  cursor: grab;
+  padding: 2px;
+  border-radius: 6px;
+  flex: 0 0 auto;
+  touch-action: none;
+}
+
+.layout-drag-handle:active {
+  cursor: grabbing;
+}
+
+.layout-drag-handle:hover {
+  color: var(--sh-text);
+  background: rgba(148, 163, 184, 0.12);
 }
 
 .layout-list label {
@@ -2196,6 +2227,7 @@ input[type='range'] {
   gap: 10px;
   cursor: pointer;
   min-width: 0;
+  flex: 1;
 }
 
 .layout-list label span {

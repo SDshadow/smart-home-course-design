@@ -6,6 +6,7 @@ import {
   Bolt,
   Droplets,
   Gauge,
+  GripVertical,
   LayoutGrid,
   Play,
   RefreshCw,
@@ -23,6 +24,7 @@ import {
   defaultLayout,
   moveSection,
   normalizeLayout,
+  reorderSection,
   sectionLabel,
   toggleSection,
 } from '../utils/dashboardLayout';
@@ -69,6 +71,8 @@ export default function Dashboard() {
   const [draftLayout, setDraftLayout] = useState(defaultLayout);
   const [showLayout, setShowLayout] = useState(false);
   const [savingLayout, setSavingLayout] = useState(false);
+  const [dragIndex, setDragIndex] = useState(null);
+  const [dropTarget, setDropTarget] = useState(null);
 
   const load = async () => {
     try {
@@ -320,12 +324,63 @@ export default function Dashboard() {
                 </button>
               </div>
             </div>
-            <p className="muted">勾选显示区块，使用上下箭头调整顺序；拖拽排序将在 H4.4 提供。</p>
+            <p className="muted">
+              勾选显示区块；拖拽左侧手柄或使用上下箭头调整顺序，点击「保存布局」后生效。
+            </p>
             <ul className="layout-list">
               {draftLayout.sections.map((section, index) => {
                 const meta = DASHBOARD_SECTIONS.find((item) => item.id === section.id);
+                const className = [
+                  dragIndex === index ? 'dragging' : '',
+                  dropTarget === index && dragIndex !== index ? 'drop-target' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
                 return (
-                  <li key={section.id} data-testid={`layout-item-${section.id}`}>
+                  <li
+                    key={section.id}
+                    data-testid={`layout-item-${section.id}`}
+                    className={className}
+                    onDragOver={(event) => {
+                      if (dragIndex === null) return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = 'move';
+                      setDropTarget(index);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      if (dragIndex !== null) {
+                        setDraftLayout((previous) =>
+                          reorderSection(previous, dragIndex, index),
+                        );
+                      }
+                      setDragIndex(null);
+                      setDropTarget(null);
+                    }}
+                    onDragLeave={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget)) {
+                        setDropTarget((previous) => (previous === index ? null : previous));
+                      }
+                    }}
+                  >
+                    <span
+                      className="layout-drag-handle"
+                      draggable
+                      onDragStart={(event) => {
+                        setDragIndex(index);
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', section.id);
+                      }}
+                      onDragEnd={() => {
+                        setDragIndex(null);
+                        setDropTarget(null);
+                      }}
+                      aria-label="拖拽排序"
+                      title="拖拽排序"
+                      data-testid={`layout-drag-${section.id}`}
+                    >
+                      <GripVertical size={14} />
+                    </span>
                     <label>
                       <input
                         type="checkbox"

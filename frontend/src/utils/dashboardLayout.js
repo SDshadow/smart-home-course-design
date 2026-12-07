@@ -46,6 +46,22 @@ export function moveSection(layout, index, delta) {
   return { ...layout, sections };
 }
 
+export function reorderSection(layout, fromIndex, toIndex) {
+  const sections = [...layout.sections];
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    fromIndex >= sections.length ||
+    toIndex < 0 ||
+    toIndex >= sections.length
+  ) {
+    return layout;
+  }
+  const [moved] = sections.splice(fromIndex, 1);
+  sections.splice(toIndex, 0, moved);
+  return { ...layout, sections };
+}
+
 export function toggleSection(layout, id, visible) {
   return {
     ...layout,

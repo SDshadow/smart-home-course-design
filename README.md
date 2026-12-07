@@ -423,8 +423,9 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 - 顶部展示实体总数、运行中数量、客厅温湿度/人体存在、启用自动化数。
 - 快捷场景按钮直接触发场景。
 - 自动化摘要展示启用状态与最近触发时间。
-- 布局持久化：`dashboard_layouts` 表保存区块顺序与显隐，`GET/PUT /api/dashboard/layout` 读写；页面「布局」面板可勾选显示区块并用上下箭头排序
-- 拖拽排序与更细粒度的卡片布局仍在路线图 H4.4
+- 布局持久化：`dashboard_layouts` 表保存区块顺序与显隐，`GET/PUT /api/dashboard/layout` 读写；页面「布局」面板可勾选显示区块
+- 布局面板支持拖拽手柄调整区块顺序，拖拽时高亮落点；也可用上下箭头键盘排序，点击「保存布局」写入并立即重排概览页面
+- 移动端布局与更细粒度的卡片布局仍在路线图 H4.5
 
 更长期的 HA 级任务拆分见 `docs/ROADMAP.md`。
 
@@ -527,11 +528,11 @@ npx playwright test tests/automation-editor.spec.ts
 ```
 
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
-- `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换与排序边界
+- `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换、拖拽重排与排序边界
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 - `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
-- `tests/dashboard-layout.spec.ts`：模拟 API，验证布局读取、区块显隐/排序与保存载荷
+- `tests/dashboard-layout.spec.ts`：模拟 API，验证布局读取、区块显隐/箭头排序、拖拽手柄排序与保存载荷
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
