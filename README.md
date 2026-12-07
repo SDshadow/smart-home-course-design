@@ -425,7 +425,7 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 - 自动化摘要展示启用状态与最近触发时间。
 - 布局持久化：`dashboard_layouts` 表保存区块顺序与显隐，`GET/PUT /api/dashboard/layout` 读写；页面「布局」面板可勾选显示区块
 - 布局面板支持拖拽手柄调整区块顺序，拖拽时高亮落点；也可用上下箭头键盘排序，点击「保存布局」写入并立即重排概览页面
-- 移动端布局与更细粒度的卡片布局仍在路线图 H4.5
+- 移动端布局：≤760px 指标卡两列、区域实体卡单列、导航胶囊横向滚动、标题与操作区换行；≤480px 收紧间距、快捷场景按钮全宽，页面无横向溢出
 
 更长期的 HA 级任务拆分见 `docs/ROADMAP.md`。
 
@@ -533,6 +533,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 - `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
 - `tests/dashboard-layout.spec.ts`：模拟 API，验证布局读取、区块显隐/箭头排序、拖拽手柄排序与保存载荷
+- `tests/mobile-layout.spec.ts`：390×844 手机视口模拟 API，验证两列指标、单列实体卡、无横向溢出与布局面板可用
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
