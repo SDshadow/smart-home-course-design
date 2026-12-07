@@ -24,7 +24,7 @@
 - [x] H2.6 执行状态接口：`/api/automation/status`（lastTick、pending、running）
 - [x] H2.7 高级动作：choose 条件分支、repeat 重复、notification 通知
 - [x] H2.8 scene / parallel 动作、MQTT 触发器
-- [ ] H2.8b webhook / sun 触发器、模板变量
+- [x] H2.8b webhook / sun 触发器、模板变量
 - [ ] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
 - [ ] H2.10 自动化编辑器：可视化表单替代 JSON textarea
 - [ ] H2.11 运行历史与失败重试策略
@@ -79,14 +79,14 @@
 - 外部 HA Discovery 导入：自动创建设备/实体并同步状态
 - 设备可用性：桥 LWT/心跳、外部设备 availability 订阅、离线超时与自动恢复
 - 集成管理页：MQTT 状态/主题总览、手动重连、重新发布 Discovery
-- 41 个后端测试、前端 lint/build 通过
+- 自动化 webhook / sun 触发器与 `trigger.payload` 模板变量
+- 49 个后端测试、前端 lint/build 通过
 
 下一批（按顺序）：
 
-1. H2.8b webhook / sun 触发器
-2. H4.1/H4.4 Dashboard 布局持久化与拖拽
-3. H3.4 通知中心持久化
-4. H5.1 用户角色权限
+1. H4.1/H4.4 Dashboard 布局持久化与拖拽
+2. H3.4 通知中心持久化
+3. H5.1 用户角色权限
 
 ## 验收口径
 

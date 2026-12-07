@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     device_offline_timeout_s: int = 120
     device_availability_check_s: float = 15.0
 
+    sun_latitude: float = 39.9042
+    sun_longitude: float = 116.4074
+    sun_timezone_offset: float = 8.0
+
     llm_base_url: str | None = None
     llm_api_key: str | None = None
     llm_model: str = "gpt-4o-mini"

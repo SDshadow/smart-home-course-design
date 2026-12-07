@@ -315,12 +315,15 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 
 `automations` 表保存 HA 风格的 Trigger / Condition / Action：
 
-- 触发器：state、numeric_state（above/below/for）、time、mqtt
+- 触发器：state、numeric_state（above/below/for）、time、mqtt、webhook、sun
 - 条件：state、numeric_state、time、and/or/not
 - 动作：service（支持多实体）、delay、choose、repeat、notification、scene、parallel
 - `notification` 动作通过 WebSocket 推送，前端右上角显示 toast
 - 每次执行写入 `automation_runs.trace`，页面可查看逐动作结果
 - 引擎每 2 秒评估一次，运行状态可通过 `/api/automation/status` 查看
+- `sun` 触发器按 `SUN_LATITUDE` / `SUN_LONGITUDE` / `SUN_TIMEZONE_OFFSET` 计算日出日落，支持 `offset`（如 `-00:30:00`），每天只触发一次
+- `webhook` 触发器由 `POST /api/webhook/{webhook_id}` 触发，请求体存入 run trigger；动作的 `data`、通知标题/正文支持 `{{ trigger.payload.* }}` 模板
+- `notification` / `service` 动作中的模板支持嵌套路径与类型保留（如温度数值仍为数字）
 
 示例：
 
@@ -334,6 +337,32 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
   ]
 }
 ```
+
+Webhook + 模板：
+
+```json
+{
+  "trigger": {"platform": "webhook", "webhook_id": "doorbell"},
+  "actions": [
+    {"notification": "{{ trigger.payload.place }} 有人按门铃", "title": "门铃"},
+    {"service": "set_temperature", "target": {"entity_id": "climate.ac_1"},
+     "data": {"temperature": "{{ trigger.payload.temp }}"}}
+  ]
+}
+```
+
+```bash
+curl -X POST http://localhost:8000/api/webhook/doorbell \
+  -H "Content-Type: application/json" -d '{"place":"前门","temp":26}'
+```
+
+日出/日落（默认北京坐标，可通过环境变量覆盖）：
+
+```json
+{"platform": "sun", "event": "sunrise", "offset": "-00:30:00"}
+```
+
+`GET /api/automation/status` 的 `sun` 字段返回当天日出/日落时间。
 
 ### 4.10 概览 Dashboard
 
@@ -374,6 +403,7 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 | GET/POST | `/api/automation` | 自动化列表、新建 |
 | PUT/DELETE | `/api/automation/{id}` | 修改、删除自动化 |
 | POST | `/api/automation/{id}/run` | 手动触发 |
+| POST | `/api/webhook/{webhook_id}` | 外部 webhook 触发匹配自动化（无鉴权，使用不可猜测 ID） |
 | GET | `/api/automation/{id}/runs` | 运行历史 |
 | GET | `/api/automation/runs/{run_id}` | 单次 trace |
 | GET | `/api/automation/status` | 引擎 lastTick/pending/running |
@@ -423,6 +453,8 @@ cd backend
 - `tests/test_discovery_import.py`：外部 discovery 主题解析、模板状态提取、导入幂等
 - `tests/test_availability.py`：availability/LWT 解析、心跳超时、外部设备离线与恢复
 - `tests/test_integrations.py`：MQTT 状态/主题接口、重连与重发布权限及离线行为
+- `tests/test_webhook.py`：webhook 触发、payload 模板渲染、无匹配与纯文本请求
+- `tests/test_sun_templates.py`：日出日落计算、sun 触发器窗口/偏移、模板类型保留
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
 

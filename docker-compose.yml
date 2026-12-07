@@ -76,6 +76,9 @@ services:
       MQTT_BRIDGE_HEARTBEAT_S: "30"
       DEVICE_AVAILABILITY_ENABLED: "true"
       DEVICE_OFFLINE_TIMEOUT_S: "120"
+      SUN_LATITUDE: "39.9042"
+      SUN_LONGITUDE: "116.4074"
+      SUN_TIMEZONE_OFFSET: "8"
     volumes:
       - mqtt-certs:/certs:ro
     depends_on:

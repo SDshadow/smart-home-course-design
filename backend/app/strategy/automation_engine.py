@@ -3,10 +3,11 @@
 import asyncio
 import fnmatch
 import logging
-from datetime import datetime, time as dtime, timezone
+from datetime import date, datetime, time as dtime, timezone
 from typing import Any
 
 from app.control.entities import EntityService
+from app.core.config import settings
 from app.core.ws import manager
 from app.data.db import SessionLocal
 from app.data.models import Automation, utcnow
@@ -16,6 +17,9 @@ from app.data.repositories import (
     HomeRepository,
 )
 from app.device.mqtt_bridge import mqtt_bridge
+from app.strategy.sun import event_time as sun_event_time
+from app.strategy.sun import sun_times
+from app.strategy.templates import render_template
 
 _task_refs: set[asyncio.Task[Any]] = set()
 logger = logging.getLogger(__name__)
@@ -99,6 +103,7 @@ class AutomationEngine:
         self._since: dict[tuple[int, str], datetime] = {}
         self._fired: set[tuple[int, str, str]] = set()
         self._time_fired: set[tuple[int, str]] = set()
+        self._sun_fired: set[tuple[int, str, str]] = set()
         self._running: set[int] = set()
         self.last_tick: str | None = None
         self.last_error = ""
@@ -155,6 +160,27 @@ class AutomationEngine:
             if marker in self._time_fired:
                 return False
             self._time_fired.add(marker)
+            return True
+
+        if platform == "sun":
+            event = str(trigger.get("event") or "sunrise")
+            moment = sun_event_time(
+                now.date(),
+                event,
+                settings.sun_latitude,
+                settings.sun_longitude,
+                offset=trigger.get("offset"),
+                tz_offset_hours=settings.sun_timezone_offset,
+            )
+            if moment is None:
+                return False
+            delta = (now - moment).total_seconds()
+            if delta < 0 or delta > 120:
+                return False
+            marker = (automation.id, event, now.date().isoformat())
+            if marker in self._sun_fired:
+                return False
+            self._sun_fired.add(marker)
             return True
 
         if platform not in {"state", "numeric_state"}:
@@ -246,6 +272,46 @@ class AutomationEngine:
 
             self.remember(states)
 
+    async def trigger_webhook(
+        self, webhook_id: str, payload: dict[str, Any] | None = None
+    ) -> list[int]:
+        """Fire enabled automations whose webhook trigger id matches."""
+
+        async with SessionLocal() as session:
+            home = await HomeRepository(session).first()
+            if home is None:
+                return []
+            automations = await AutomationRepository(session).list_enabled(home.id)
+            entities = await EntityRepository(session).list_by_home(home.id)
+            states = {entity.entity_id: entity for entity in entities}
+            now = datetime.now()
+
+        matched: list[int] = []
+        for automation in automations:
+            trigger = automation.trigger or {}
+            if trigger.get("platform") != "webhook":
+                continue
+            if str(trigger.get("webhook_id")) != str(webhook_id):
+                continue
+            try:
+                if not all(
+                    evaluate_condition(condition, states, now)
+                    for condition in (automation.conditions or [])
+                ):
+                    continue
+            except Exception:
+                continue
+            event = {
+                "platform": "webhook",
+                "webhook_id": str(webhook_id),
+                "payload": payload or {},
+                "received_at": now.isoformat(),
+            }
+            run_id = await self.start_run(automation.id, trigger=event, actor="webhook")
+            if run_id is not None:
+                matched.append(run_id)
+        return matched
+
     async def start_run(
         self, automation_id: int, *, trigger: dict[str, Any] | None = None, actor: str = "automation"
     ) -> int | None:
@@ -274,8 +340,10 @@ class AutomationEngine:
         trace: list[dict[str, Any]],
         actor: str,
         home_id: int | None = None,
+        context: dict[str, Any] | None = None,
     ) -> bool:
         ok = True
+        context = context or {}
         entity_service = EntityService(session)
 
         for action in actions:
@@ -317,7 +385,13 @@ class AutomationEngine:
                 )
                 if chosen:
                     ok = await self._run_actions(
-                        session, chosen.get("sequence") or [], states, trace, actor, home_id
+                        session,
+                        chosen.get("sequence") or [],
+                        states,
+                        trace,
+                        actor,
+                        home_id,
+                        context,
                     ) and ok
                 continue
 
@@ -341,6 +415,7 @@ class AutomationEngine:
                         trace,
                         actor,
                         home_id,
+                        context,
                     ) and ok
                 continue
 
@@ -348,10 +423,12 @@ class AutomationEngine:
                 message = action.get("notification")
                 if isinstance(message, dict):
                     message = message.get("message", "")
+                message = render_template(str(message), context)
+                title = render_template(str(action.get("title", "自动化通知")), context)
                 await manager.broadcast(
                     {
                         "type": "notification",
-                        "title": action.get("title", "自动化通知"),
+                        "title": title,
                         "message": str(message),
                     }
                 )
@@ -386,6 +463,7 @@ class AutomationEngine:
                             branch_trace,
                             actor,
                             home_id,
+                            context,
                         )
                         return branch_trace, branch_ok
 
@@ -446,7 +524,7 @@ class AutomationEngine:
             service = action.get("service")
             target = action.get("target") or {}
             entity_ids = _as_list(target.get("entity_id"))
-            data = action.get("data") or {}
+            data = render_template(action.get("data") or {}, context)
             if not entity_ids:
                 trace.append(
                     {
@@ -498,6 +576,11 @@ class AutomationEngine:
                 if automation is None or run is None:
                     return
 
+                context = {
+                    "trigger": run.trigger or {},
+                    "now": utcnow().isoformat(),
+                }
+
                 await manager.broadcast(
                     {
                         "type": "automation.run",
@@ -512,7 +595,13 @@ class AutomationEngine:
                 entities = await EntityRepository(session).list_by_home(automation.home_id)
                 states = {entity.entity_id: entity for entity in entities}
                 ok = await self._run_actions(
-                    session, automation.actions or [], states, trace, actor, automation.home_id
+                    session,
+                    automation.actions or [],
+                    states,
+                    trace,
+                    actor,
+                    automation.home_id,
+                    context,
                 )
                 if not ok:
                     status = "partial"
@@ -542,6 +631,13 @@ class AutomationEngine:
 
 
     def status(self) -> dict[str, Any]:
+        today = date.today()
+        times = sun_times(
+            today,
+            settings.sun_latitude,
+            settings.sun_longitude,
+            tz_offset_hours=settings.sun_timezone_offset,
+        )
         return {
             "lastTick": self.last_tick,
             "lastError": self.last_error,
@@ -550,6 +646,13 @@ class AutomationEngine:
                 {"automationId": automation_id, "key": key, "since": since.isoformat()}
                 for (automation_id, key), since in self._since.items()
             ],
+            "sun": {
+                "date": today.isoformat(),
+                "latitude": settings.sun_latitude,
+                "longitude": settings.sun_longitude,
+                "sunrise": times.sunrise.isoformat() if times.sunrise else None,
+                "sunset": times.sunset.isoformat() if times.sunset else None,
+            },
         }
 
 
