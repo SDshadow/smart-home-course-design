@@ -23,6 +23,10 @@ test-results/
 playwright-report/
 blob-report/
 
+# Automation
+logs/
+STOP_AUTO
+
 # Editors / OS
 .vscode/
 .idea/

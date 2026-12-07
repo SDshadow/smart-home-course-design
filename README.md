@@ -299,6 +299,8 @@ homeassistant/<domain>/smart_home/<entity_id>/config
 
 更长期的 HA 级任务拆分见 `docs/ROADMAP.md`。
 
+无人值守推进脚本与 CLI 实测命令见 `docs/CLI-AUTOMATION.md`。
+
 ---
 
 ## 5. 主要接口
