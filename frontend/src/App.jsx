@@ -8,6 +8,7 @@ import EntityDetail from './pages/EntityDetail';
 import Automations from './pages/Automations';
 import Dashboard from './pages/Dashboard';
 import Logbook from './pages/Logbook';
+import Notifications from './pages/Notifications';
 import Environment from './pages/Environment';
 import Integrations from './pages/Integrations';
 import Login from './pages/Login';
@@ -15,6 +16,7 @@ import Scenes from './pages/Scenes';
 import Settings from './pages/Settings';
 import NotificationToasts from './components/layout/NotificationToasts';
 import { connectStateSocket, disconnectStateSocket } from './api/ws';
+import { notificationApi } from './api/endpoints';
 import { useAuthStore } from './store/useAuthStore';
 import { useDeviceStore } from './store/useDeviceStore';
 import './smart.css';
@@ -51,6 +53,10 @@ function AppSync() {
     refreshMe();
     connectStateSocket();
     useDeviceStore.getState().fetchAll();
+    notificationApi
+      .list(1)
+      .then((data) => useDeviceStore.getState().setUnreadNotifications(data.unread))
+      .catch(() => {});
   }, [token, refreshMe]);
 
   return null;
@@ -116,6 +122,14 @@ export default function App() {
           element={
             <RequireAuth>
               <Logbook />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <RequireAuth>
+              <Notifications />
             </RequireAuth>
           }
         />

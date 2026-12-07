@@ -318,7 +318,7 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 - 触发器：state、numeric_state（above/below/for）、time、mqtt、webhook、sun
 - 条件：state、numeric_state、time、and/or/not
 - 动作：service（支持多实体）、delay、choose、repeat、notification、scene、parallel、variables
-- `notification` 动作通过 WebSocket 推送，前端右上角显示 toast
+- `notification` 动作通过 WebSocket 推送 toast，并持久化到通知中心历史
 - 每次执行写入 `automation_runs.trace`，页面可查看逐动作结果
 - 引擎每 2 秒评估一次，运行状态可通过 `/api/automation/status` 查看
 - `sun` 触发器按 `SUN_LATITUDE` / `SUN_LONGITUDE` / `SUN_TIMEZONE_OFFSET` 计算日出日落，支持 `offset`（如 `-00:30:00`），每天只触发一次
@@ -403,7 +403,14 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 
 `GET /api/automation/status` 的 `sun` 字段返回当天日出/日落时间。
 
-### 4.10 概览 Dashboard
+### 4.10 通知中心
+
+- `notification` 动作在推送 WebSocket toast 的同时写入 `notifications` 表，包含标题、正文、来源与创建时间
+- `/notifications` 页面展示持久化历史，支持全部/未读筛选、单条标记已读与全部已读；导航栏显示未读角标
+- 通知按家庭隔离，接口返回 `items` 与 `unread`；已读状态记录在 `readAt`
+- 页面刷新或重新登录后历史仍在，WebSocket 新通知会即时增加未读角标
+
+### 4.11 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
 - 顶部展示实体总数、运行中数量、客厅温湿度/人体存在、启用自动化数。
@@ -445,7 +452,10 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 | POST | `/api/webhook/{webhook_id}` | 外部 webhook 触发匹配自动化（无鉴权，使用不可猜测 ID） |
 | GET | `/api/automation/{id}/runs` | 运行历史 |
 | GET | `/api/automation/runs/{run_id}` | 单次 trace |
-| GET | `/api/automation/status` | 引擎 lastTick/pending/running |
+| GET | `/api/automation/status` | 引擎 lastTick/pending/running 与重试策略 |
+| GET | `/api/notifications` | 持久化通知历史 + 未读数（`limit`、`unread_only`） |
+| POST | `/api/notifications/{id}/read` | 单条标记已读 |
+| POST | `/api/notifications/read-all` | 全部标记已读 |
 | GET | `/api/devices/{id}/state-logs` | 状态日志 |
 | GET | `/api/devices/{id}/history?capability=` | 能力历史曲线 |
 | GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行 |
@@ -495,7 +505,7 @@ cd backend
 - `tests/test_webhook.py`：webhook 触发、payload 模板渲染、无匹配与纯文本请求
 - `tests/test_sun_templates.py`：日出日落计算、sun 触发器窗口/偏移、states/attr/is_state 模板、变量与模板条件
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）、失败重试与退避策略
-- `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟；自动化运行历史与重试状态
+- `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟；自动化运行历史、重试状态与通知中心持久化
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 
@@ -507,6 +517,7 @@ npx playwright test tests/automation-editor.spec.ts
 
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
+- `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 

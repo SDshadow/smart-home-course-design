@@ -120,6 +120,14 @@ export const logbookApi = {
   list: (hours = 24, limit = 200) => api(`/logbook?hours=${hours}&limit=${limit}`),
 };
 
+export const notificationApi = {
+  list: (limit = 50, unreadOnly = false) =>
+    api(`/notifications?limit=${limit}&unread_only=${unreadOnly}`),
+  markRead: (notificationId) =>
+    api(`/notifications/${notificationId}/read`, { method: 'POST' }),
+  markAllRead: () => api('/notifications/read-all', { method: 'POST' }),
+};
+
 export const nlApi = {
   parse: (text, room) => api('/nl/parse', { method: 'POST', body: { text, room } }),
   execute: (text, confirm = false, room) =>

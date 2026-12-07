@@ -104,6 +104,19 @@
   box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.35);
 }
 
+.nav-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--sh-red);
+}
+
 .app-nav-right {
   display: flex;
   align-items: center;
@@ -2289,6 +2302,101 @@ input[type='range'] {
   font-size: 0.68rem;
   color: var(--sh-muted);
   line-height: 1.5;
+}
+
+.notification-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.notification-filter .btn-ghost.active {
+  color: #fff;
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(139, 92, 246, 0.45);
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.notification-card {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-panel);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.notification-card:hover {
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
+.notification-card.unread {
+  border-color: rgba(139, 92, 246, 0.45);
+  background: rgba(139, 92, 246, 0.08);
+}
+
+.notification-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.16);
+}
+
+.notification-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-card-body header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-card-body h3 {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.notification-card-body p {
+  margin: 5px 0 9px;
+  color: var(--sh-muted);
+  font-size: 0.72rem;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.notification-card-body footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.62rem;
+  color: var(--sh-muted);
+}
+
+.notification-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sh-accent);
+  flex: none;
+}
+
+.notification-read-label {
+  color: #86efac;
 }
 
 @media (max-width: 900px) {

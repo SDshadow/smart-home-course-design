@@ -34,7 +34,7 @@
 - [x] H3.1 实体统计 API：min/max/mean/last、5 分钟/小时/天分桶
 - [x] H3.2 Logbook：按时间聚合实体/设备/场景/自动化事件
 - [x] H3.3 历史保留策略：`HISTORY_RETENTION_DAYS` + 定时清理任务
-- [~] H3.4 通知中心：WS toast 已完成，持久化/历史通知待做
+- [x] H3.4 通知中心：WS toast + 持久化历史、未读状态与筛选
 - [ ] H3.5 审计日志查询页
 
 ## H4 仪表盘
@@ -83,13 +83,13 @@
 - 自动化模板增强：`states()` / `state_attr()` / `is_state()`、模板条件与 action variables
 - 自动化可视化编辑器：表单化 trigger/condition/action、实体补全、校验与高级 JSON 回退
 - 自动化运行历史面板与失败重试：整段动作线性退避重试、trace 重试标记、`/api/automation/status` 暴露策略
-- 55 个后端测试、8 个前端单元测试、3 个自动化 Playwright 用例、前端 lint/build 通过
+- 通知中心持久化：`notifications` 表、通知历史/未读接口、页面筛选与全部已读、导航未读角标
+- 56 个后端测试、8 个前端单元测试、4 个 Playwright 用例、前端 lint/build 通过
 
 下一批（按顺序）：
 
 1. H4.1/H4.4 Dashboard 布局持久化与拖拽
-2. H3.4 通知中心持久化
-3. H5.1 用户角色权限
+2. H5.1 用户角色权限
 
 ## 验收口径
 

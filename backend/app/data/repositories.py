@@ -23,6 +23,7 @@ from app.data.models import (
     Furniture,
     FurnitureType,
     Home,
+    Notification,
     Room,
     Scene,
     SceneRun,
@@ -577,6 +578,68 @@ class AutomationRepository:
             .limit(limit)
         )
         return [(run, automation) for run, automation in rows]
+
+
+class NotificationRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def list_by_home(
+        self, home_id: int, limit: int = 50, unread_only: bool = False
+    ) -> list[Notification]:
+        statement = select(Notification).where(Notification.home_id == home_id)
+        if unread_only:
+            statement = statement.where(Notification.read_at.is_(None))
+        return list(
+            await self.session.scalars(
+                statement.order_by(Notification.created_at.desc()).limit(limit)
+            )
+        )
+
+    async def get(self, notification_id: int) -> Notification | None:
+        return await self.session.get(Notification, notification_id)
+
+    async def unread_count(self, home_id: int) -> int:
+        return int(
+            await self.session.scalar(
+                select(func.count())
+                .select_from(Notification)
+                .where(Notification.home_id == home_id, Notification.read_at.is_(None))
+            )
+            or 0
+        )
+
+    async def mark_read(self, notification: Notification) -> Notification:
+        if notification.read_at is None:
+            notification.read_at = utcnow()
+            await self.session.commit()
+        return notification
+
+    async def mark_all_read(self, home_id: int) -> int:
+        rows = await self.list_by_home(home_id, limit=10_000, unread_only=True)
+        now = utcnow()
+        for row in rows:
+            row.read_at = now
+        if rows:
+            await self.session.commit()
+        return len(rows)
+
+    async def add(
+        self,
+        home_id: int,
+        title: str,
+        message: str,
+        source: str = "automation",
+    ) -> Notification:
+        notification = Notification(
+            home_id=home_id,
+            title=title[:128] or "通知",
+            message=message,
+            source=source,
+        )
+        self.session.add(notification)
+        await self.session.flush()
+        return notification
 
 
 class AuditRepository:

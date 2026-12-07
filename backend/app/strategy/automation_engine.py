@@ -15,6 +15,7 @@ from app.data.repositories import (
     AutomationRepository,
     EntityRepository,
     HomeRepository,
+    NotificationRepository,
 )
 from app.device.mqtt_bridge import mqtt_bridge
 from app.strategy.sun import event_time as sun_event_time
@@ -468,17 +469,27 @@ class AutomationEngine:
                     message = message.get("message", "")
                 message = render_template(str(message), context)
                 title = render_template(str(action.get("title", "自动化通知")), context)
+                notification_id = None
+                if home_id is not None:
+                    notification = await NotificationRepository(session).add(
+                        home_id, str(title), str(message), source="automation"
+                    )
+                    await session.commit()
+                    notification_id = notification.id
                 await manager.broadcast(
                     {
                         "type": "notification",
+                        "id": notification_id,
                         "title": title,
                         "message": str(message),
+                        "createdAt": utcnow().isoformat(),
                     }
                 )
                 trace.append(
                     {
                         "step": len(trace) + 1,
                         "action": "notification",
+                        "notificationId": notification_id,
                         "message": str(message),
                         "status": "ok",
                     }

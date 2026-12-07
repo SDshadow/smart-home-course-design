@@ -104,3 +104,60 @@ def test_automation_run_history_and_retry_status():
         history = client.get(f"/api/automation/{automation['id']}/runs", headers=headers)
         assert history.status_code == 200
         assert any(item["id"] == run_id for item in history.json())
+
+
+def test_notification_center_persists_and_marks_read():
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login", json={"username": "admin", "password": "admin123"}
+        )
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        created = client.post(
+            "/api/automation",
+            headers=headers,
+            json={
+                "key": "notify_center_test",
+                "name": "通知中心测试",
+                "description": "运行后写入持久化通知",
+                "trigger": {"platform": "time", "at": "23:59:00"},
+                "conditions": [],
+                "actions": [{"notification": "通知中心已收到自动化消息", "title": "通知测试"}],
+            },
+        )
+        assert created.status_code == 200
+        automation_id = created.json()["id"]
+
+        started = client.post(f"/api/automation/{automation_id}/run", headers=headers)
+        assert started.status_code == 200
+        run_id = started.json()["runId"]
+        for _ in range(60):
+            detail = client.get(f"/api/automation/runs/{run_id}", headers=headers).json()
+            if detail["status"] != "running":
+                break
+            time.sleep(0.05)
+
+        listing = client.get("/api/notifications", headers=headers)
+        assert listing.status_code == 200
+        payload = listing.json()
+        assert payload["unread"] >= 1
+        notification = next(
+            item for item in payload["items"] if item["title"] == "通知测试"
+        )
+        assert notification["read"] is False
+        assert notification["source"] == "automation"
+
+        marked = client.post(
+            f"/api/notifications/{notification['id']}/read", headers=headers
+        )
+        assert marked.status_code == 200
+        assert marked.json()["read"] is True
+
+        unread = client.get("/api/notifications?unread_only=true", headers=headers)
+        assert all(item["id"] != notification["id"] for item in unread.json()["items"])
+
+        read_all = client.post("/api/notifications/read-all", headers=headers)
+        assert read_all.status_code == 200
+        assert read_all.json()["unread"] == 0
+        assert client.get("/api/notifications", headers=headers).json()["unread"] == 0

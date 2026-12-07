@@ -33,6 +33,7 @@ export const useDeviceStore = create((set, get) => ({
   sceneEvents: [],
   automationEvents: [],
   notifications: [],
+  unreadNotifications: 0,
   lastScene: null,
 
   applyDevices: (items) => set((state) => indexDevices(items, state.byId)),
@@ -142,18 +143,22 @@ export const useDeviceStore = create((set, get) => ({
 
     if (message.type === 'notification') {
       set((state) => ({
+        unreadNotifications: state.unreadNotifications + 1,
         notifications: [
           {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            id: message.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             title: message.title || '通知',
             message: message.message || '',
-            ts: new Date().toISOString(),
+            ts: message.createdAt || new Date().toISOString(),
           },
           ...state.notifications,
         ].slice(0, 10),
       }));
     }
   },
+
+  setUnreadNotifications: (count) =>
+    set({ unreadNotifications: Math.max(0, Number(count) || 0) }),
 
   dismissNotification: (id) =>
     set((state) => ({ notifications: state.notifications.filter((item) => item.id !== id) })),
