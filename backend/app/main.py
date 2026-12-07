@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, audit, automation, automation_v2, catalog, devices, entities, env, floorplan, furniture, integrations, logbook, nl, notifications, scenes, webhook, ws
+from app.api.routes import auth, audit, automation, automation_v2, catalog, dashboard, devices, entities, env, floorplan, furniture, integrations, logbook, nl, notifications, scenes, webhook, ws
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.core.ws import manager
@@ -80,6 +80,7 @@ async def root() -> dict[str, str]:
 
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(catalog.router, prefix=settings.api_prefix)
+app.include_router(dashboard.router, prefix=settings.api_prefix)
 app.include_router(floorplan.router, prefix=settings.api_prefix)
 app.include_router(furniture.router, prefix=settings.api_prefix)
 app.include_router(devices.router, prefix=settings.api_prefix)

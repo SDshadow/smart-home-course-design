@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowDown,
+  ArrowUp,
   Bolt,
   Droplets,
   Gauge,
+  LayoutGrid,
   Play,
   RefreshCw,
   Thermometer,
@@ -12,9 +15,17 @@ import {
 
 import AppNav from '../components/layout/AppNav';
 import EntityIcon from '../components/entities/EntityIcon';
-import { entityApi, envApi, sceneApi, automationV2Api } from '../api/endpoints';
+import { dashboardApi, entityApi, envApi, sceneApi, automationV2Api } from '../api/endpoints';
 import { formatEntityState } from '../constants/labels';
 import { formatTime } from '../api/client';
+import {
+  DASHBOARD_SECTIONS,
+  defaultLayout,
+  moveSection,
+  normalizeLayout,
+  sectionLabel,
+  toggleSection,
+} from '../utils/dashboardLayout';
 
 const CONTROL_DOMAINS = new Set(['light', 'switch', 'cover', 'climate', 'humidifier', 'media_player']);
 
@@ -54,6 +65,10 @@ export default function Dashboard() {
   const [busyEntity, setBusyEntity] = useState(null);
   const [sceneStatus, setSceneStatus] = useState('');
   const [error, setError] = useState('');
+  const [layout, setLayout] = useState(defaultLayout);
+  const [draftLayout, setDraftLayout] = useState(defaultLayout);
+  const [showLayout, setShowLayout] = useState(false);
+  const [savingLayout, setSavingLayout] = useState(false);
 
   const load = async () => {
     try {
@@ -78,6 +93,33 @@ export default function Dashboard() {
     const timer = window.setInterval(load, 10000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    dashboardApi
+      .layout()
+      .then((response) => setLayout(normalizeLayout(response.data)))
+      .catch(() => {});
+  }, []);
+
+  const openLayoutEditor = () => {
+    setDraftLayout(layout);
+    setShowLayout(true);
+  };
+
+  const saveLayout = async () => {
+    setSavingLayout(true);
+    try {
+      const response = await dashboardApi.saveLayout(draftLayout);
+      const normalized = normalizeLayout(response.data);
+      setLayout(normalized);
+      setDraftLayout(normalized);
+      setShowLayout(false);
+    } catch (err) {
+      setError(err.detail || '布局保存失败');
+    } finally {
+      setSavingLayout(false);
+    }
+  };
 
   const toggle = async (entity, active) => {
     setBusyEntity(entity.entityId);
@@ -121,6 +163,121 @@ export default function Dashboard() {
   ).length;
   const enabledAutomations = automations.filter((item) => item.enabled).length;
 
+  const blocks = {
+    stats: (
+      <div className="stat-row">
+        <div className="stat-card">
+          <Gauge size={18} />
+          <div>
+            <strong>{entities.length}</strong>
+            <span>实体总数</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <span className="status-led on" />
+          <div>
+            <strong>{activeCount}</strong>
+            <span>运行中</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <Thermometer size={18} />
+          <div>
+            <strong>{living?.temperature ?? '--'}℃</strong>
+            <span>客厅温度</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <Droplets size={18} />
+          <div>
+            <strong>{living?.humidity ?? '--'}%</strong>
+            <span>客厅湿度</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <Users size={18} />
+          <div>
+            <strong>{living?.occupancy ? '有人' : '无人'}</strong>
+            <span>客厅存在</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <Bolt size={18} />
+          <div>
+            <strong>{enabledAutomations}</strong>
+            <span>启用自动化</span>
+          </div>
+        </div>
+      </div>
+    ),
+    scenes: (
+      <section className="panel">
+        <div className="panel-heading-inline">
+          <h3>快捷场景</h3>
+          {sceneStatus && <span className="muted">{sceneStatus}</span>}
+        </div>
+        <div className="dash-scenes">
+          {scenes.map((scene) => (
+            <button key={scene.id} className="dash-scene" disabled={!scene.enabled} onClick={() => runScene(scene)}>
+              <Play size={14} />
+              <span>
+                <strong>{scene.name}</strong>
+                <small>{scene.description}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    ),
+    areas: (
+      <div className="dash-areas">
+        {grouped.map(([areaName, list]) => (
+          <section key={areaName} className="panel dash-area">
+            <div className="panel-heading-inline">
+              <h3>{areaName}</h3>
+              <span className="muted">{list.length} 个实体</span>
+            </div>
+            <div className="dash-entity-grid">
+              {list.map((entity) => (
+                <EntityTile
+                  key={entity.entityId}
+                  entity={entity}
+                  busy={busyEntity === entity.entityId}
+                  onToggle={toggle}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    ),
+    automations: (
+      <section className="panel">
+        <div className="panel-heading-inline">
+          <h3>自动化</h3>
+          <Link to="/automations" className="link-button">
+            查看全部
+          </Link>
+        </div>
+        <div className="dash-automations">
+          {automations.map((automation) => (
+            <div key={automation.id} className="dash-automation">
+              <span className={`status-led ${automation.enabled ? 'on' : 'off'}`} />
+              <div>
+                <strong>{automation.name}</strong>
+                <span>上次触发：{formatTime(automation.lastTriggered)}</span>
+              </div>
+              <span className={`entity-state ${automation.enabled ? 'on' : ''}`}>
+                {automation.enabled ? '启用' : '停用'}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+    ),
+  };
+
+
   return (
     <div className="app-page">
       <AppNav />
@@ -134,6 +291,9 @@ export default function Dashboard() {
             <span className="live-banner on">
               <Gauge size={15} /> 实时概览
             </span>
+            <button className="btn-ghost" onClick={openLayoutEditor} data-testid="open-layout-editor">
+              <LayoutGrid size={14} /> 布局
+            </button>
             <button className="btn-ghost" onClick={load}>
               <RefreshCw size={14} /> 刷新
             </button>
@@ -142,112 +302,82 @@ export default function Dashboard() {
 
         {error && <div className="alert error">{error}</div>}
 
-        <div className="stat-row">
-          <div className="stat-card">
-            <Gauge size={18} />
-            <div>
-              <strong>{entities.length}</strong>
-              <span>实体总数</span>
-            </div>
-          </div>
-          <div className="stat-card">
-            <span className="status-led on" />
-            <div>
-              <strong>{activeCount}</strong>
-              <span>运行中</span>
-            </div>
-          </div>
-          <div className="stat-card">
-            <Thermometer size={18} />
-            <div>
-              <strong>{living?.temperature ?? '--'}℃</strong>
-              <span>客厅温度</span>
-            </div>
-          </div>
-          <div className="stat-card">
-            <Droplets size={18} />
-            <div>
-              <strong>{living?.humidity ?? '--'}%</strong>
-              <span>客厅湿度</span>
-            </div>
-          </div>
-          <div className="stat-card">
-            <Users size={18} />
-            <div>
-              <strong>{living?.occupancy ? '有人' : '无人'}</strong>
-              <span>客厅存在</span>
-            </div>
-          </div>
-          <div className="stat-card">
-            <Bolt size={18} />
-            <div>
-              <strong>{enabledAutomations}</strong>
-              <span>启用自动化</span>
-            </div>
-          </div>
-        </div>
-
-        <section className="panel">
-          <div className="panel-heading-inline">
-            <h3>快捷场景</h3>
-            {sceneStatus && <span className="muted">{sceneStatus}</span>}
-          </div>
-          <div className="dash-scenes">
-            {scenes.map((scene) => (
-              <button key={scene.id} className="dash-scene" disabled={!scene.enabled} onClick={() => runScene(scene)}>
-                <Play size={14} />
-                <span>
-                  <strong>{scene.name}</strong>
-                  <small>{scene.description}</small>
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <div className="dash-areas">
-          {grouped.map(([areaName, list]) => (
-            <section key={areaName} className="panel dash-area">
-              <div className="panel-heading-inline">
-                <h3>{areaName}</h3>
-                <span className="muted">{list.length} 个实体</span>
+        {showLayout && (
+          <section className="panel dashboard-layout-editor" data-testid="layout-editor">
+            <div className="panel-heading-inline">
+              <h3>布局设置</h3>
+              <div className="heading-actions">
+                <button
+                  className="btn-primary"
+                  onClick={saveLayout}
+                  disabled={savingLayout}
+                  data-testid="save-layout"
+                >
+                  {savingLayout ? '保存中…' : '保存布局'}
+                </button>
+                <button className="btn-ghost" onClick={() => setShowLayout(false)}>
+                  取消
+                </button>
               </div>
-              <div className="dash-entity-grid">
-                {list.map((entity) => (
-                  <EntityTile
-                    key={entity.entityId}
-                    entity={entity}
-                    busy={busyEntity === entity.entityId}
-                    onToggle={toggle}
-                  />
-                ))}
-              </div>
-            </section>
+            </div>
+            <p className="muted">勾选显示区块，使用上下箭头调整顺序；拖拽排序将在 H4.4 提供。</p>
+            <ul className="layout-list">
+              {draftLayout.sections.map((section, index) => {
+                const meta = DASHBOARD_SECTIONS.find((item) => item.id === section.id);
+                return (
+                  <li key={section.id} data-testid={`layout-item-${section.id}`}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={section.visible}
+                        onChange={(event) =>
+                          setDraftLayout((previous) =>
+                            toggleSection(previous, section.id, event.target.checked),
+                          )
+                        }
+                        data-testid={`layout-visible-${section.id}`}
+                      />
+                      <span>
+                        <strong>{sectionLabel(section.id)}</strong>
+                        <small>{meta?.hint}</small>
+                      </span>
+                    </label>
+                    <div className="heading-actions">
+                      <button
+                        className="btn-ghost"
+                        disabled={index === 0}
+                        onClick={() =>
+                          setDraftLayout((previous) => moveSection(previous, index, -1))
+                        }
+                        aria-label="上移区块"
+                        data-testid={`layout-up-${section.id}`}
+                      >
+                        <ArrowUp size={13} />
+                      </button>
+                      <button
+                        className="btn-ghost"
+                        disabled={index === draftLayout.sections.length - 1}
+                        onClick={() =>
+                          setDraftLayout((previous) => moveSection(previous, index, 1))
+                        }
+                        aria-label="下移区块"
+                        data-testid={`layout-down-${section.id}`}
+                      >
+                        <ArrowDown size={13} />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {layout.sections
+          .filter((section) => section.visible)
+          .map((section) => (
+            <React.Fragment key={section.id}>{blocks[section.id]}</React.Fragment>
           ))}
-        </div>
-
-        <section className="panel">
-          <div className="panel-heading-inline">
-            <h3>自动化</h3>
-            <Link to="/automations" className="link-button">
-              查看全部
-            </Link>
-          </div>
-          <div className="dash-automations">
-            {automations.map((automation) => (
-              <div key={automation.id} className="dash-automation">
-                <span className={`status-led ${automation.enabled ? 'on' : 'off'}`} />
-                <div>
-                  <strong>{automation.name}</strong>
-                  <span>上次触发：{formatTime(automation.lastTriggered)}</span>
-                </div>
-                <span className={`entity-state ${automation.enabled ? 'on' : ''}`}>
-                  {automation.enabled ? '启用' : '停用'}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
     </div>
   );

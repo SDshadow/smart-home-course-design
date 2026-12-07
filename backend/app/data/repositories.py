@@ -13,6 +13,7 @@ from app.data.models import (
     AutomationRule,
     AutomationRun,
     Command,
+    DashboardLayout,
     Device,
     DeviceOverride,
     DeviceStateLog,
@@ -578,6 +579,26 @@ class AutomationRepository:
             .limit(limit)
         )
         return [(run, automation) for run, automation in rows]
+
+
+class DashboardLayoutRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get(self, home_id: int) -> DashboardLayout | None:
+        return await self.session.scalar(
+            select(DashboardLayout).where(DashboardLayout.home_id == home_id)
+        )
+
+    async def save(self, home_id: int, data: dict[str, Any]) -> DashboardLayout:
+        layout = await self.get(home_id)
+        if layout is None:
+            layout = DashboardLayout(home_id=home_id, data=data)
+            self.session.add(layout)
+        else:
+            layout.data = data
+        await self.session.flush()
+        return layout
 
 
 class NotificationRepository:

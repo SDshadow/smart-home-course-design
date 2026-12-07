@@ -99,3 +99,7 @@ class AutomationUpdateRequest(BaseModel):
     trigger: dict[str, Any] | None = None
     conditions: list[dict[str, Any]] | None = None
     actions: list[dict[str, Any]] | None = None
+
+
+class DashboardLayoutRequest(BaseModel):
+    data: dict[str, Any] = Field(default_factory=dict)

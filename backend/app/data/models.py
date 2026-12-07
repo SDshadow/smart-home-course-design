@@ -373,6 +373,21 @@ class AppSetting(Base):
     )
 
 
+class DashboardLayout(Base):
+    """Persisted dashboard section order and visibility for a home."""
+
+    __tablename__ = "dashboard_layouts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    home_id: Mapped[int] = mapped_column(
+        ForeignKey("homes.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    data: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
 class AuditLog(Base):
     __tablename__ = "audit_logs"
 

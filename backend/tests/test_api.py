@@ -197,3 +197,57 @@ def test_audit_log_query_and_filters():
         assert missing.json()["total"] == 0
 
         assert client.get("/api/audit?limit=500", headers=headers).status_code == 422
+
+
+def test_dashboard_layout_persists_order_and_visibility():
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/auth/login", json={"username": "admin", "password": "admin123"}
+        )
+        token = login.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        initial = client.get("/api/dashboard/layout")
+        assert initial.status_code == 200
+        default = initial.json()["data"]
+        assert [item["id"] for item in default["sections"]] == [
+            "stats",
+            "scenes",
+            "areas",
+            "automations",
+        ]
+        assert all(item["visible"] for item in default["sections"])
+
+        saved = client.put(
+            "/api/dashboard/layout",
+            headers=headers,
+            json={
+                "data": {
+                    "sections": [
+                        {"id": "automations", "visible": False},
+                        {"id": "scenes", "visible": True},
+                        {"id": "unknown", "visible": True},
+                        {"id": "stats", "visible": True},
+                        {"id": "scenes", "visible": False},
+                    ]
+                }
+            },
+        )
+        assert saved.status_code == 200
+        sections = saved.json()["data"]["sections"]
+        assert [item["id"] for item in sections] == [
+            "automations",
+            "scenes",
+            "stats",
+            "areas",
+        ]
+        assert sections[0]["visible"] is False
+        assert sections[1]["visible"] is True
+        assert saved.json()["updatedAt"]
+
+        reloaded = client.get("/api/dashboard/layout").json()["data"]
+        assert reloaded == saved.json()["data"]
+
+        assert (
+            client.put("/api/dashboard/layout", json={"data": {}}).status_code == 401
+        )

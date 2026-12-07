@@ -128,6 +128,11 @@ export const notificationApi = {
   markAllRead: () => api('/notifications/read-all', { method: 'POST' }),
 };
 
+export const dashboardApi = {
+  layout: () => api('/dashboard/layout'),
+  saveLayout: (data) => api('/dashboard/layout', { method: 'PUT', body: { data } }),
+};
+
 export const auditApi = {
   actions: () => api('/audit/actions'),
   list: ({ hours = 24, actor = '', action = '', target = '', limit = 50, offset = 0 } = {}) => {

@@ -423,7 +423,8 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 - 顶部展示实体总数、运行中数量、客厅温湿度/人体存在、启用自动化数。
 - 快捷场景按钮直接触发场景。
 - 自动化摘要展示启用状态与最近触发时间。
-- 当前为静态布局；可拖拽布局与持久化在路线图 H4.4。
+- 布局持久化：`dashboard_layouts` 表保存区块顺序与显隐，`GET/PUT /api/dashboard/layout` 读写；页面「布局」面板可勾选显示区块并用上下箭头排序
+- 拖拽排序与更细粒度的卡片布局仍在路线图 H4.4
 
 更长期的 HA 级任务拆分见 `docs/ROADMAP.md`。
 
@@ -465,6 +466,7 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 | POST | `/api/notifications/read-all` | 全部标记已读 |
 | GET | `/api/audit` | 审计日志查询（时间范围/操作者/动作/目标，需登录） |
 | GET | `/api/audit/actions` | 审计动作下拉选项 |
+| GET/PUT | `/api/dashboard/layout` | 读取/保存概览区块顺序与显隐 |
 | GET | `/api/devices/{id}/state-logs` | 状态日志 |
 | GET | `/api/devices/{id}/history?capability=` | 能力历史曲线 |
 | GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行 |
@@ -525,9 +527,11 @@ npx playwright test tests/automation-editor.spec.ts
 ```
 
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
+- `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换与排序边界
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 - `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
+- `tests/dashboard-layout.spec.ts`：模拟 API，验证布局读取、区块显隐/排序与保存载荷
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
