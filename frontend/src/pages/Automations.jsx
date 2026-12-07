@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bolt, Clock, Play, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { Bolt, Clock, Pencil, Play, Plus, RefreshCw, Sparkles } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
-import { automationV2Api } from '../api/endpoints';
+import AutomationEditor from '../components/automations/AutomationEditor';
+import { automationV2Api, entityApi } from '../api/endpoints';
 import { formatTime } from '../api/client';
 
 function triggerText(trigger = {}) {
@@ -67,19 +68,20 @@ export default function Automations() {
   const [activeRunId, setActiveRunId] = useState(null);
   const [runDetail, setRunDetail] = useState(null);
   const [runningId, setRunningId] = useState(null);
-  const [showForm, setShowForm] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [entities, setEntities] = useState([]);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({
-    name: '夜间关灯',
-    description: '每天 23:00 关闭客厅主灯',
-    trigger: '{"platform":"time","at":"23:00:00"}',
-    conditions: '[]',
-    actions: '[{"service":"turn_off","target":{"entity_id":"light.light_1"}}]',
-  });
 
   const load = async () => {
     try {
-      setAutomations(await automationV2Api.list());
+      const [items, entityRows] = await Promise.all([
+        automationV2Api.list(),
+        entityApi.list().catch(() => []),
+      ]);
+      setAutomations(items);
+      setEntities(entityRows);
       setError('');
     } catch (err) {
       setError(err.detail || '自动化加载失败');
@@ -124,23 +126,33 @@ export default function Automations() {
     }
   };
 
-  const create = async (event) => {
-    event.preventDefault();
+  const openCreate = () => {
+    setEditing(null);
+    setEditorOpen(true);
+  };
+
+  const openEdit = (automation) => {
+    setEditing(automation);
+    setEditorOpen(true);
+  };
+
+  const closeEditor = () => {
+    setEditorOpen(false);
+    setEditing(null);
+  };
+
+  const save = async (payload) => {
+    setSaving(true);
     try {
-      await automationV2Api.create({
-        key: `custom-${Date.now()}`,
-        name: form.name,
-        description: form.description,
-        enabled: true,
-        mode: 'single',
-        trigger: JSON.parse(form.trigger),
-        conditions: JSON.parse(form.conditions),
-        actions: JSON.parse(form.actions),
-      });
-      setShowForm(false);
-      load();
-    } catch (err) {
-      setError(err.detail || err.message || '创建失败');
+      if (editing) {
+        await automationV2Api.update(editing.id, payload);
+      } else {
+        await automationV2Api.create({ key: `custom-${Date.now()}`, ...payload });
+      }
+      closeEditor();
+      await load();
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -159,7 +171,7 @@ export default function Automations() {
             <button className="btn-ghost" onClick={load}>
               <RefreshCw size={14} /> 刷新
             </button>
-            <button className="btn-primary" onClick={() => setShowForm((value) => !value)}>
+            <button className="btn-primary" onClick={openCreate}>
               <Plus size={14} /> 新增自动化
             </button>
           </div>
@@ -167,47 +179,15 @@ export default function Automations() {
 
         {error && <div className="alert error">{error}</div>}
 
-        {showForm && (
-          <form className="automation-form" onSubmit={create}>
-            <label>
-              名称
-              <input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
-            </label>
-            <label>
-              描述
-              <input
-                value={form.description}
-                onChange={(event) => setForm({ ...form, description: event.target.value })}
-              />
-            </label>
-            <label>
-              Trigger JSON
-              <textarea
-                rows={4}
-                value={form.trigger}
-                onChange={(event) => setForm({ ...form, trigger: event.target.value })}
-              />
-            </label>
-            <label>
-              Conditions JSON
-              <textarea
-                rows={3}
-                value={form.conditions}
-                onChange={(event) => setForm({ ...form, conditions: event.target.value })}
-              />
-            </label>
-            <label>
-              Actions JSON
-              <textarea
-                rows={4}
-                value={form.actions}
-                onChange={(event) => setForm({ ...form, actions: event.target.value })}
-              />
-            </label>
-            <button className="btn-primary" type="submit">
-              保存自动化
-            </button>
-          </form>
+        {editorOpen && (
+          <AutomationEditor
+            key={editing?.id || 'new'}
+            initial={editing}
+            entities={entities}
+            onSubmit={save}
+            onCancel={closeEditor}
+            submitting={saving}
+          />
         )}
 
         <div className="scene-layout">
@@ -248,6 +228,9 @@ export default function Automations() {
                   <div className="heading-actions">
                     <button className="btn-ghost" onClick={() => toggle(automation)}>
                       {automation.enabled ? '停用' : '启用'}
+                    </button>
+                    <button className="btn-ghost" onClick={() => openEdit(automation)}>
+                      <Pencil size={13} /> 编辑
                     </button>
                     <button
                       className="btn-primary"

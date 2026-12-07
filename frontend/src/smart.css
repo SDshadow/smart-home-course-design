@@ -1680,6 +1680,169 @@ input[type='range'] {
   width: fit-content;
 }
 
+/* ---------- visual automation editor ---------- */
+.automation-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-panel);
+}
+
+.automation-editor-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.automation-editor-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.automation-editor-header p {
+  margin: 4px 0 0;
+  color: var(--sh-muted);
+  font-size: 0.7rem;
+}
+
+.automation-advanced-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sh-muted);
+  font-size: 0.7rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.automation-editor-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--sh-border);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.automation-editor-section h4 {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #c4b5fd;
+}
+
+.automation-editor-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.automation-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.automation-editor-grid.single {
+  grid-template-columns: 1fr;
+}
+
+.automation-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 0.66rem;
+  color: var(--sh-muted);
+}
+
+.automation-field input,
+.automation-field select,
+.automation-field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-panel-solid);
+  color: var(--sh-text);
+  font-size: 0.72rem;
+  outline: none;
+}
+
+.automation-field textarea {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.66rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.automation-field input:focus,
+.automation-field select:focus,
+.automation-field textarea:focus {
+  border-color: rgba(139, 92, 246, 0.6);
+}
+
+.automation-editor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: rgba(148, 163, 184, 0.05);
+}
+
+.automation-editor-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.automation-editor-card-head strong {
+  font-size: 0.72rem;
+  color: var(--sh-text);
+}
+
+.automation-editor-card-tools {
+  display: flex;
+  gap: 4px;
+}
+
+.automation-editor-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.automation-editor .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--sh-border);
+  background: transparent;
+  color: var(--sh-muted);
+  cursor: pointer;
+}
+
+.automation-editor .icon-btn:hover {
+  color: var(--sh-text);
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
 .automation-trigger {
   display: flex;
   align-items: center;
@@ -2011,6 +2174,10 @@ input[type='range'] {
 
   .automation-form label:nth-child(n + 3) {
     grid-column: span 1;
+  }
+
+  .automation-editor-grid {
+    grid-template-columns: 1fr;
   }
 }
 

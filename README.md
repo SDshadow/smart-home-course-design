@@ -328,6 +328,16 @@ mosquitto_pub -h localhost -u smarthome -P smarthome \
 - 条件支持 `{"condition":"template","value":"{{ is_state('light.light_1','on') }}"}`；不执行任意 Jinja 控制流或算术比较
 - `notification` / `service` 动作中的模板支持嵌套路径与类型保留（如温度数值仍为数字）
 
+#### 可视化编辑器
+
+`/automations` 的新增与编辑均使用表单，不再要求手写整段 JSON：
+
+- 触发器表单覆盖 `state`、`numeric_state`（above/below/for）、`time`、`sun`、`mqtt`、`webhook`
+- 条件支持 state / numeric_state / time / template，可添加多条并逐条删除
+- 动作支持 service（多实体 + JSON 数据）、delay、notification、scene，可调整顺序
+- 实体字段提供当前实体列表的 datalist 补全；提交前校验必填项、数值格式与 JSON 结构
+- 「高级 JSON 模式」用于 `choose` / `repeat` / `parallel` / `variables` 等可视化表单未覆盖的动作；编辑这类已有自动化时会自动进入高级模式，切换前会做结构校验
+
 示例：
 
 ```json
@@ -479,6 +489,17 @@ cd backend
 - `tests/test_sun_templates.py`：日出日落计算、sun 触发器窗口/偏移、states/attr/is_state 模板、变量与模板条件
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟
+
+前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
+
+```bash
+cd frontend
+npm run test:unit
+npx playwright test tests/automation-editor.spec.ts
+```
+
+- `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
+- `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交载荷与必填校验
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 

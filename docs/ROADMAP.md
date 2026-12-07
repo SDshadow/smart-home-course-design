@@ -26,7 +26,7 @@
 - [x] H2.8 scene / parallel 动作、MQTT 触发器
 - [x] H2.8b webhook / sun 触发器、模板变量
 - [x] H2.9 模板与变量：`{{ states('sensor.x') }}`、action variables
-- [ ] H2.10 自动化编辑器：可视化表单替代 JSON textarea
+- [x] H2.10 自动化编辑器：可视化表单替代 JSON textarea
 - [ ] H2.11 运行历史与失败重试策略
 
 ## H3 可观测性 / 历史
@@ -81,7 +81,8 @@
 - 集成管理页：MQTT 状态/主题总览、手动重连、重新发布 Discovery
 - 自动化 webhook / sun 触发器与 `trigger.payload` 模板变量
 - 自动化模板增强：`states()` / `state_attr()` / `is_state()`、模板条件与 action variables
-- 51 个后端测试、前端 lint/build 通过
+- 自动化可视化编辑器：表单化 trigger/condition/action、实体补全、校验与高级 JSON 回退
+- 51 个后端测试、8 个前端单元测试、自动化编辑器 Playwright 用例、前端 lint/build 通过
 
 下一批（按顺序）：
 
