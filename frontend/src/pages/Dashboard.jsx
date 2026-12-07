@@ -19,6 +19,8 @@ import EntityIcon from '../components/entities/EntityIcon';
 import { dashboardApi, entityApi, envApi, sceneApi, automationV2Api } from '../api/endpoints';
 import { formatEntityState } from '../constants/labels';
 import { formatTime } from '../api/client';
+import { useAuthStore } from '../store/useAuthStore';
+import { can } from '../utils/permissions';
 import {
   DASHBOARD_SECTIONS,
   defaultLayout,
@@ -31,7 +33,7 @@ import {
 
 const CONTROL_DOMAINS = new Set(['light', 'switch', 'cover', 'climate', 'humidifier', 'media_player']);
 
-function EntityTile({ entity, busy, onToggle }) {
+function EntityTile({ entity, busy, readOnly, onToggle }) {
   const controllable = CONTROL_DOMAINS.has(entity.domain);
   const active = entity.state === 'on' || entity.state === 'open';
   return (
@@ -48,9 +50,11 @@ function EntityTile({ entity, busy, onToggle }) {
       {controllable && (
         <button
           className={`switch ${active ? 'on' : ''}`}
-          disabled={busy}
+          disabled={busy || readOnly}
+          title={readOnly ? '访客仅可查看' : undefined}
           onClick={() => onToggle(entity, active)}
           aria-pressed={active}
+          data-testid={`entity-toggle-${entity.entityId}`}
         >
           <span className="switch-knob" />
         </button>
@@ -60,6 +64,9 @@ function EntityTile({ entity, busy, onToggle }) {
 }
 
 export default function Dashboard() {
+  const user = useAuthStore((state) => state.user);
+  const canControl = can(user, 'control');
+  const canEdit = can(user, 'edit');
   const [entities, setEntities] = useState([]);
   const [scenes, setScenes] = useState([]);
   const [automations, setAutomations] = useState([]);
@@ -126,6 +133,7 @@ export default function Dashboard() {
   };
 
   const toggle = async (entity, active) => {
+    if (!canControl) return;
     setBusyEntity(entity.entityId);
     try {
       const result = await entityApi.command(entity.entityId, active ? 'turn_off' : 'turn_on');
@@ -140,6 +148,7 @@ export default function Dashboard() {
   };
 
   const runScene = async (scene) => {
+    if (!canControl) return;
     setSceneStatus(`正在执行 ${scene.name}…`);
     try {
       const result = await sceneApi.run(scene.id);
@@ -222,7 +231,7 @@ export default function Dashboard() {
         </div>
         <div className="dash-scenes">
           {scenes.map((scene) => (
-            <button key={scene.id} className="dash-scene" disabled={!scene.enabled} onClick={() => runScene(scene)}>
+            <button key={scene.id} className="dash-scene" disabled={!scene.enabled || !canControl} onClick={() => runScene(scene)}>
               <Play size={14} />
               <span>
                 <strong>{scene.name}</strong>
@@ -247,6 +256,7 @@ export default function Dashboard() {
                   key={entity.entityId}
                   entity={entity}
                   busy={busyEntity === entity.entityId}
+                  readOnly={!canControl}
                   onToggle={toggle}
                 />
               ))}
@@ -295,14 +305,22 @@ export default function Dashboard() {
             <span className="live-banner on">
               <Gauge size={15} /> 实时概览
             </span>
-            <button className="btn-ghost" onClick={openLayoutEditor} data-testid="open-layout-editor">
-              <LayoutGrid size={14} /> 布局
-            </button>
+            {canEdit && (
+              <button className="btn-ghost" onClick={openLayoutEditor} data-testid="open-layout-editor">
+                <LayoutGrid size={14} /> 布局
+              </button>
+            )}
             <button className="btn-ghost" onClick={load}>
               <RefreshCw size={14} /> 刷新
             </button>
           </div>
         </div>
+
+        {!canControl && (
+          <div className="alert info" data-testid="guest-notice">
+            访客模式：可查看概览与实体状态，设备控制、场景执行和布局编辑已禁用。
+          </div>
+        )}
 
         {error && <div className="alert error">{error}</div>}
 

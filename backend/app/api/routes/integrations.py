@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.core.config import settings
 from app.data.db import get_session
 from app.data.models import Home, User
@@ -78,7 +78,7 @@ async def mqtt_topics(
 
 @router.post("/mqtt/republish")
 async def mqtt_republish(
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_permission("admin")),
 ) -> dict[str, Any]:
     """Republish every entity config/state/discovery message."""
 
@@ -88,7 +88,7 @@ async def mqtt_republish(
 
 @router.post("/mqtt/reconnect")
 async def mqtt_reconnect(
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_permission("admin")),
 ) -> dict[str, Any]:
     """Force a broker disconnect/reconnect cycle."""
 

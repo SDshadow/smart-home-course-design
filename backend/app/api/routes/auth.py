@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.api.schemas import LoginRequest, TokenResponse, UserOut
+from app.core.permissions import permissions_for
 from app.core.security import create_access_token, verify_password
 from app.data.db import get_session
 from app.data.models import User
@@ -27,6 +28,7 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_sessi
             username=user.username,
             display_name=user.display_name,
             role=user.role,
+            permissions=permissions_for(user.role),
         ),
     )
 
@@ -38,4 +40,5 @@ async def me(user: User = Depends(get_current_user)) -> UserOut:
         username=user.username,
         display_name=user.display_name,
         role=user.role,
+        permissions=permissions_for(user.role),
     )

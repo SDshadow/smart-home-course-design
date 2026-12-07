@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.schemas import FloorplanSaveRequest
 from app.api.serializers import iso, serialize_device
 from app.control.floorplan import FloorplanService
@@ -45,7 +45,7 @@ async def get_floorplan(
 async def save_floorplan(
     payload: FloorplanSaveRequest,
     home: Home = Depends(get_current_home),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     floorplan, _ = await FloorplanService(session).save(

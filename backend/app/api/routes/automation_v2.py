@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.schemas import AutomationCreateRequest, AutomationUpdateRequest
 from app.api.serializers import iso
 from app.core.errors import ConflictError, NotFoundError
@@ -47,7 +47,7 @@ async def engine_status() -> dict[str, Any]:
 async def create_automation(
     payload: AutomationCreateRequest,
     home: Home = Depends(get_current_home),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     repo = AutomationRepository(session)
@@ -67,7 +67,7 @@ async def create_automation(
 async def update_automation(
     automation_id: int,
     payload: AutomationUpdateRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     automation = await AutomationRepository(session).get(automation_id)
@@ -82,7 +82,7 @@ async def update_automation(
 @router.delete("/{automation_id}")
 async def delete_automation(
     automation_id: int,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     automation = await AutomationRepository(session).get(automation_id)
@@ -96,7 +96,7 @@ async def delete_automation(
 @router.post("/{automation_id}/run")
 async def run_automation(
     automation_id: int,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("control")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     automation = await AutomationRepository(session).get(automation_id)

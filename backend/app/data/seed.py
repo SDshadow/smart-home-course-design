@@ -645,8 +645,23 @@ async def _ensure_automations(session: AsyncSession) -> None:
             session.add(Automation(home_id=home.id, **item))
 
 
+async def _ensure_guest(session: AsyncSession) -> None:
+    exists = await session.scalar(select(User).where(User.username == "guest").limit(1))
+    if exists is None:
+        session.add(
+            User(
+                username="guest",
+                password_hash=hash_password("guest123"),
+                display_name="访客",
+                role="guest",
+            )
+        )
+        await session.flush()
+
+
 async def ensure_seed(session: AsyncSession) -> None:
     if await _exists(session, User):
+        await _ensure_guest(session)
         await _ensure_automations(session)
         return
 
@@ -662,7 +677,13 @@ async def ensure_seed(session: AsyncSession) -> None:
         display_name="家庭成员",
         role="member",
     )
-    session.add_all([admin, member])
+    guest = User(
+        username="guest",
+        password_hash=hash_password("guest123"),
+        display_name="访客",
+        role="guest",
+    )
+    session.add_all([admin, member, guest])
     await session.flush()
 
     home = Home(name="演示家庭", owner_id=admin.id, area_m2=96)

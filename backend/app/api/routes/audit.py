@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import require_permission
 from app.api.serializers import iso
 from app.data.db import get_session
 from app.data.models import AuditLog, User
@@ -26,7 +26,7 @@ def serialize(log: AuditLog) -> dict[str, Any]:
 
 @router.get("/actions")
 async def audit_actions(
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("admin")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     return {"items": await AuditRepository(session).list_actions()}
@@ -40,7 +40,7 @@ async def list_audit_logs(
     actor: str | None = Query(default=None, max_length=64),
     action: str | None = Query(default=None, max_length=64),
     target: str | None = Query(default=None, max_length=128),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("admin")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     since = datetime.now(timezone.utc) - timedelta(hours=hours)

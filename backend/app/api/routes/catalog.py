@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.serializers import serialize_type
 from app.core.errors import ConflictError
 from app.data.db import get_session
@@ -49,7 +49,7 @@ async def list_furniture_types(session: AsyncSession = Depends(get_session)) -> 
 @router.post("/furniture-types")
 async def create_furniture_type(
     payload: FurnitureTypeCreate,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     existing = await FurnitureTypeRepository(session).get_by_key(payload.key)

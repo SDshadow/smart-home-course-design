@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.schemas import EnvOverrideRequest
 from app.api.serializers import iso
 from app.data.db import get_session
@@ -66,7 +66,7 @@ async def history(
 @router.post("/simulate")
 async def simulate(
     payload: EnvOverrideRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     settings = SettingRepository(session)

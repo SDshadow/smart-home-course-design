@@ -13,6 +13,7 @@ class UserOut(BaseModel):
     username: str
     display_name: str
     role: str
+    permissions: list[str] = Field(default_factory=list)
 
 
 class TokenResponse(BaseModel):

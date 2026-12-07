@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.routes.floorplan import device_payload
 from app.api.schemas import ObjectPatchRequest
 from app.api.serializers import serialize_type
@@ -57,7 +57,7 @@ async def list_furniture(
 async def add_furniture(
     obj: dict[str, Any] = Body(...),
     home: Home = Depends(get_current_home),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     floorplan, _ = await FloorplanService(session).add_object(home.id, obj, actor=user.username)
@@ -73,7 +73,7 @@ async def update_furniture(
     object_id: str,
     payload: ObjectPatchRequest,
     home: Home = Depends(get_current_home),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     floorplan, _ = await FloorplanService(session).patch_object(
@@ -90,7 +90,7 @@ async def update_furniture(
 async def delete_furniture(
     object_id: str,
     home: Home = Depends(get_current_home),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     floorplan, _ = await FloorplanService(session).delete_object(home.id, object_id, actor=user.username)

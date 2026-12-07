@@ -124,8 +124,34 @@
 }
 
 .app-nav-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 0.76rem;
   color: var(--sh-muted);
+}
+
+.role-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.16);
+  border: 1px solid rgba(139, 92, 246, 0.32);
+}
+
+.role-member .role-badge {
+  color: #67e8f9;
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.28);
+}
+
+.role-guest .role-badge {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.3);
 }
 
 .ws-pill {
@@ -1328,6 +1354,12 @@ input[type='range'] {
   color: #bbf7d0;
   background: rgba(34, 197, 94, 0.1);
   border-color: rgba(34, 197, 94, 0.25);
+}
+
+.alert.info {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.28);
 }
 
 .alert.compact {

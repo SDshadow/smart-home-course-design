@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.schemas import NLRequest
 from app.api.serializers import serialize_device
 from app.control.commands import CommandService
@@ -28,7 +28,7 @@ async def parse(payload: NLRequest) -> dict[str, Any]:
 async def execute(
     payload: NLRequest,
     home: Home = Depends(get_current_home),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("control")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     parsed = await nl.parse(payload.text, payload.room)

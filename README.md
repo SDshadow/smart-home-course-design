@@ -87,6 +87,7 @@ npm run dev
 |---|---|---|
 | `admin` | `admin123` | 家庭管理员 |
 | `member` | `member123` | 普通成员 |
+| `guest` | `guest123` | 访客（只读） |
 
 > 本地默认数据库为 `backend/smart_home.db`（SQLite）；容器通过 `DATABASE_URL` 使用 PostgreSQL。首次启动会自动建表并写入演示家庭：4 个房间、8m×6m 户型、37 件家具、13 台设备、5 个场景和 4 条自动规则。
 
@@ -415,7 +416,15 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 - `audit_logs` 表记录登录、设备命令、场景执行、户型修改等关键操作（操作者、动作、目标、详情、时间）
 - `/audit` 页面支持按时间范围、操作者、动作、目标筛选，详情 JSON 可展开查看
 - `GET /api/audit` 返回 `items/total/limit/offset`；`GET /api/audit/actions` 提供动作下拉选项
-- 查询接口需要登录；单页最多返回 200 条，默认查询最近 24 小时
+- 查询接口仅管理员可访问；单页最多返回 200 条，默认查询最近 24 小时
+
+### 4.13 用户与角色
+
+- 角色矩阵集中在 `backend/app/core/permissions.py`：`admin` 拥有 `view/control/edit/admin`，`member` 拥有 `view/control/edit`，`guest` 仅 `view`
+- `POST /api/auth/login` 与 `GET /api/auth/me` 返回 `role` 和 `permissions` 数组，前端按权限决定控件状态
+- 设备/实体命令、场景执行、自动化手动运行需要 `control`；户型、家具、场景/自动化编辑、Dashboard 布局、环境模拟与设置修改需要 `edit`
+- 审计查询、MQTT 重新发布/重连仅 `admin` 可调用；越权请求返回 `403`
+- 访客登录后概览页显示只读提示，设备开关与场景按钮禁用、布局入口和审计导航隐藏；成员可正常控制与编辑，但看不到审计入口
 
 ### 4.12 概览 Dashboard
 
@@ -437,27 +446,28 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/auth/login` | 登录，返回 JWT |
-| GET/PUT | `/api/floorplan` | 读取/保存户型（Home3D JSON，厘米单位，revision 乐观锁） |
+| POST | `/api/auth/login` | 登录，返回 JWT、角色与权限 |
+| GET | `/api/auth/me` | 当前用户、角色与权限 |
+| GET/PUT | `/api/floorplan` | 读取/保存户型（保存需 `edit`） |
 | GET | `/api/rooms` | 房间列表 |
-| GET/POST | `/api/furniture-types` | 家具/设备类型库、注册新类型 |
-| GET/POST | `/api/furniture` | 家具列表（房间/类别/关键字筛选）、新增图元 |
-| PUT/DELETE | `/api/furniture/{objectId}` | 修改/删除图元并同步投影 |
+| GET/POST | `/api/furniture-types` | 家具/设备类型库、注册新类型（需 `edit`） |
+| GET/POST | `/api/furniture` | 家具列表、新增图元（需 `edit`） |
+| PUT/DELETE | `/api/furniture/{objectId}` | 修改/删除图元（需 `edit`） |
 | GET | `/api/devices` | 设备列表 + 能力 + 状态 + 实体摘要 |
-| POST | `/api/devices/{id}/commands` | 下发设备能力命令 |
+| POST | `/api/devices/{id}/commands` | 下发设备能力命令（需 `control`） |
 | GET | `/api/entities` | 实体列表（按领域/区域/设备/关键字筛选） |
 | GET | `/api/entities/{entity_id}` | 实体详情、属性、MQTT 主题 |
-| POST | `/api/entities/{entity_id}/commands` | HA 风格服务调用（`service` + `data`） |
+| POST | `/api/entities/{entity_id}/commands` | HA 风格服务调用（需 `control`） |
 | GET | `/api/entities/{entity_id}/history` | 实体状态历史 |
 | GET | `/api/entities/{entity_id}/statistics` | 数值实体统计（min/max/mean/分桶） |
 | GET | `/api/logbook` | 实体/场景/自动化统一时间线 |
 | GET | `/api/integrations/mqtt/status` | MQTT 连接状态、发布/导入/可用性统计 |
 | GET | `/api/integrations/mqtt/topics` | 基础主题、订阅模式与逐实体主题 |
-| POST | `/api/integrations/mqtt/republish` | 重新发布全部发现/状态（需登录） |
-| POST | `/api/integrations/mqtt/reconnect` | 手动重建 MQTT 连接（需登录） |
-| GET/POST | `/api/automation` | 自动化列表、新建 |
-| PUT/DELETE | `/api/automation/{id}` | 修改、删除自动化 |
-| POST | `/api/automation/{id}/run` | 手动触发 |
+| POST | `/api/integrations/mqtt/republish` | 重新发布全部发现/状态（需 `admin`） |
+| POST | `/api/integrations/mqtt/reconnect` | 手动重建 MQTT 连接（需 `admin`） |
+| GET/POST | `/api/automation` | 自动化列表、新建（新建需 `edit`） |
+| PUT/DELETE | `/api/automation/{id}` | 修改、删除自动化（需 `edit`） |
+| POST | `/api/automation/{id}/run` | 手动触发（需 `control`） |
 | POST | `/api/webhook/{webhook_id}` | 外部 webhook 触发匹配自动化（无鉴权，使用不可猜测 ID） |
 | GET | `/api/automation/{id}/runs` | 运行历史 |
 | GET | `/api/automation/runs/{run_id}` | 单次 trace |
@@ -465,17 +475,17 @@ curl -X POST http://localhost:8000/api/webhook/doorbell \
 | GET | `/api/notifications` | 持久化通知历史 + 未读数（`limit`、`unread_only`） |
 | POST | `/api/notifications/{id}/read` | 单条标记已读 |
 | POST | `/api/notifications/read-all` | 全部标记已读 |
-| GET | `/api/audit` | 审计日志查询（时间范围/操作者/动作/目标，需登录） |
-| GET | `/api/audit/actions` | 审计动作下拉选项 |
-| GET/PUT | `/api/dashboard/layout` | 读取/保存概览区块顺序与显隐 |
+| GET | `/api/audit` | 审计日志查询（仅 `admin`） |
+| GET | `/api/audit/actions` | 审计动作下拉选项（仅 `admin`） |
+| GET/PUT | `/api/dashboard/layout` | 读取/保存概览区块顺序与显隐（保存需 `edit`） |
 | GET | `/api/devices/{id}/state-logs` | 状态日志 |
 | GET | `/api/devices/{id}/history?capability=` | 能力历史曲线 |
-| GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行 |
+| GET/POST | `/api/scenes`、`/api/scenes/{id}/run` | 场景列表、执行（需 `control`） |
 | GET | `/api/env/latest`、`/api/env/history` | 环境数据 |
-| POST | `/api/env/simulate` | 注入环境（演示 E1） |
-| GET/PUT | `/api/automations` | 自动规则与开关 |
-| GET/PUT | `/api/settings` | 温控/环境配置，热更新 |
-| POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行 |
+| POST | `/api/env/simulate` | 注入环境（需 `edit`，演示 E1） |
+| GET/PUT | `/api/automations` | 自动规则与开关（切换需 `edit`） |
+| GET/PUT | `/api/settings` | 温控/环境配置，热更新（修改需 `edit`） |
+| POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行（执行需 `control`） |
 | WS | `/ws/state?token=` | 设备状态、环境、场景进度推送 |
 
 完整 Schema 见 `http://localhost:8000/docs`。
@@ -518,6 +528,7 @@ cd backend
 - `tests/test_sun_templates.py`：日出日落计算、sun 触发器窗口/偏移、states/attr/is_state 模板、变量与模板条件
 - `tests/test_automation_engine.py`：trigger/condition 评估（含 MQTT 触发器）、失败重试与退避策略
 - `tests/test_api.py`：登录、户型、设备、场景、实体与自动化冒烟；运行历史、重试状态、通知中心与审计查询
+- `tests/test_permissions.py`：admin/member/guest 权限矩阵、访客只读、成员编辑与管理员专属审计/MQTT 操作
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 
@@ -529,11 +540,13 @@ npx playwright test tests/automation-editor.spec.ts
 
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
 - `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换、拖拽重排与排序边界
+- `tests/unit/permissions.test.js`：角色权限矩阵、API 权限回退与角色标签
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 - `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
 - `tests/dashboard-layout.spec.ts`：模拟 API，验证布局读取、区块显隐/箭头排序、拖拽手柄排序与保存载荷
 - `tests/mobile-layout.spec.ts`：390×844 手机视口模拟 API，验证两列指标、单列实体卡、无横向溢出与布局面板可用
+- `tests/role-access.spec.ts`：模拟 API，验证访客只读/成员可控制/管理员审计导航与角色徽标
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 

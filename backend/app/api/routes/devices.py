@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.schemas import CommandRequest
 from app.api.serializers import iso, serialize_device, serialize_log
 from app.control.commands import apply_command
@@ -72,7 +72,7 @@ async def list_devices(
 async def send_command(
     device_id: int,
     payload: CommandRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("control")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     command = await apply_command(

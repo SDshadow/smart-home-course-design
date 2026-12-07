@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.schemas import DashboardLayoutRequest
 from app.api.serializers import iso
 from app.data.db import get_session
@@ -67,7 +67,7 @@ async def get_dashboard_layout(
 async def save_dashboard_layout(
     payload: DashboardLayoutRequest,
     home: Home = Depends(get_current_home),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     data = normalize_layout(payload.data)

@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.schemas import RuleToggleRequest, SettingUpdateRequest
 from app.core.errors import NotFoundError
 from app.data.db import get_session
@@ -39,7 +39,7 @@ async def list_rules(
 async def toggle_rule(
     rule_id: int,
     payload: RuleToggleRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     rule = await AutomationRepository(session).get(rule_id)
@@ -59,7 +59,7 @@ async def get_settings(session: AsyncSession = Depends(get_session)) -> dict[str
 async def update_setting(
     key: str,
     payload: SettingUpdateRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     repo = SettingRepository(session)

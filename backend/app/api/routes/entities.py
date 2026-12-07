@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.schemas import EntityCommandRequest
 from app.api.serializers import iso, serialize_entity
 from app.control.entities import EntityService
@@ -149,7 +149,7 @@ async def entity_statistics(
 async def entity_command(
     entity_id: str,
     payload: EntityCommandRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("control")),
     home: Home = Depends(get_current_home),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:

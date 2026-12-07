@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_home, get_current_user
+from app.api.deps import get_current_home, require_permission
 from app.api.serializers import iso
 from app.api.schemas import SceneCreateRequest, SceneToggleRequest
 from app.core.errors import ConflictError, NotFoundError
@@ -43,7 +43,7 @@ async def list_scenes(
 async def create_scene(
     payload: SceneCreateRequest,
     home: Home = Depends(get_current_home),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     existing = await session.scalar(select(Scene).where(Scene.home_id == home.id, Scene.key == payload.key))
@@ -68,7 +68,7 @@ async def create_scene(
 @router.post("/{scene_id}/run")
 async def run_scene(
     scene_id: int,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("control")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     run, intents = await SceneService(session).start(scene_id, actor=user.username)
@@ -102,7 +102,7 @@ async def get_run(
 async def toggle_scene(
     scene_id: int,
     payload: SceneToggleRequest,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
     scene = await SceneRepository(session).get(scene_id)
