@@ -26,13 +26,42 @@
   --ha-density-row-padding: 9px 12px;
 }
 
+/* 页面型路由（实体/设备中心/设置等）自己成为滚动容器。
+   全局 body 曾为 Home3D 编辑器设置 overflow:hidden，导致这些页面内容超出视口后无法滚动；
+   这里固定视口高度并开启纵向滚动，编辑器（.app-container）不受影响。 */
 .app-page {
   min-height: 100vh;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   background:
     radial-gradient(900px 500px at 12% -10%, rgba(139, 92, 246, 0.18), transparent 60%),
     radial-gradient(700px 400px at 95% 0%, rgba(34, 211, 238, 0.1), transparent 55%),
     var(--sh-bg);
   color: var(--sh-text);
+}
+
+/* Windows 11 默认是「悬停才出现」的细滚动条，容易让人以为页面不能滚；
+   页面容器用一条常驻、可抓取的滚动条明确提示还能往下翻。 */
+.app-page::-webkit-scrollbar {
+  width: 10px;
+}
+
+.app-page::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.app-page::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.app-page::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
+  background-clip: content-box;
 }
 
 /* ---------- navigation ---------- */
