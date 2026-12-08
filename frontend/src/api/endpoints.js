@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, apiBlob } from './client';
 
 export const authApi = {
   login: (username, password) =>
@@ -18,6 +18,12 @@ export const catalogApi = {
     const suffix = query.toString() ? `?${query}` : '';
     return api(`/furniture${suffix}`);
   },
+  exportItems: (format = 'json') =>
+    apiBlob(`/furniture/export?format=${encodeURIComponent(format)}`),
+  importItems: (items, mode = 'merge') =>
+    api('/furniture/import', { method: 'POST', body: { items, mode } }),
+  importCsv: (content, mode = 'merge') =>
+    api('/furniture/import/csv', { method: 'POST', body: { content, mode } }),
 };
 
 export const floorplanApi = {

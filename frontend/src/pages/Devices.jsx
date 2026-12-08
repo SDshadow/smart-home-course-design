@@ -1,16 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, ChevronDown, History, Radio, Search } from 'lucide-react';
+import { Activity, ChevronDown, Download, History, Radio, Search, Upload } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
 import CapabilityControl from '../components/devices/CapabilityControl';
 import NLBar from '../components/devices/NLBar';
 import Sparkline from '../components/devices/Sparkline';
-import { deviceApi } from '../api/endpoints';
+import { catalogApi, deviceApi } from '../api/endpoints';
 import { formatTime } from '../api/client';
 import { DOMAIN_LABELS, formatEntityState } from '../constants/labels';
+import { useAuthStore } from '../store/useAuthStore';
 import { useCatalogStore } from '../store/useCatalogStore';
 import { useDeviceStore } from '../store/useDeviceStore';
+import { can } from '../utils/permissions';
 
 const STATE_LABELS = {
   power: '开关',
@@ -27,6 +29,18 @@ function historyCapability(device) {
   if (device.typeKey === 'light') return 'brightness';
   if (device.typeKey === 'curtain') return 'opening';
   return null;
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  // 立即回收会导致部分浏览器下载被取消，延迟释放更稳妥。
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function DeviceCard({ device }) {
@@ -140,15 +154,79 @@ export default function Devices() {
   const byId = useDeviceStore((state) => state.byId);
   const connected = useDeviceStore((state) => state.connected);
   const fetchAll = useDeviceStore((state) => state.fetchAll);
+  const applyDevices = useDeviceStore((state) => state.applyDevices);
   const rooms = useCatalogStore((state) => state.rooms);
   const loadCatalog = useCatalogStore((state) => state.load);
+  const user = useAuthStore((state) => state.user);
+  const canEdit = can(user, 'edit');
   const [query, setQuery] = useState('');
   const [roomFilter, setRoomFilter] = useState('all');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     fetchAll();
     loadCatalog();
   }, [fetchAll, loadCatalog]);
+
+  const exportFurniture = async (format) => {
+    try {
+      const blob = await catalogApi.exportItems(format);
+      downloadBlob(blob, `furniture-export.${format}`);
+      setMessage(`已导出 ${format.toUpperCase()} 文件`);
+      setError('');
+    } catch (err) {
+      setMessage('');
+      setError(err.detail || '导出失败');
+    }
+  };
+
+  const importFurniture = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      setImporting(true);
+      const isCsv = file.name.toLowerCase().endsWith('.csv');
+      const content = await file.text();
+      if (!content.trim()) throw new Error('文件内容为空');
+
+      let items;
+      if (!isCsv) {
+        let payload;
+        try {
+          payload = JSON.parse(content);
+        } catch {
+          throw new Error('JSON 文件格式错误，无法解析');
+        }
+        items = Array.isArray(payload) ? payload : payload?.items;
+        if (!Array.isArray(items) || items.length === 0) {
+          throw new Error('JSON 中缺少非空的 items 数组');
+        }
+      }
+
+      const replace = window.confirm(
+        `导入「${file.name}」\n\n「确定」= 覆盖现有家具（replace）\n「取消」= 合并追加（merge）`,
+      );
+      const mode = replace ? 'replace' : 'merge';
+
+      const result = isCsv
+        ? await catalogApi.importCsv(content, mode)
+        : await catalogApi.importItems(items, mode);
+
+      if (result.devices) applyDevices(result.devices);
+      await fetchAll();
+      setMessage(`已导入 ${result.imported} 件（${mode === 'replace' ? '覆盖' : '合并'}模式）`);
+      setError('');
+    } catch (err) {
+      setMessage('');
+      setError(err.detail || err.message || '导入失败');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setImporting(false);
+    }
+  };
 
   const devices = useMemo(() => {
     let list = Object.values(byId);
@@ -193,6 +271,17 @@ export default function Devices() {
           </div>
         </div>
 
+        {message && (
+          <div className="alert success" data-testid="furniture-io-message">
+            {message}
+          </div>
+        )}
+        {error && (
+          <div className="alert error" data-testid="furniture-io-error">
+            {error}
+          </div>
+        )}
+
         <div className="stat-row">
           <div className="stat-card">
             <Activity size={18} />
@@ -234,6 +323,37 @@ export default function Devices() {
               </option>
             ))}
           </select>
+          <button
+            className="btn-ghost"
+            onClick={() => exportFurniture('json')}
+            data-testid="export-furniture-json"
+          >
+            <Download size={14} /> 导出 JSON
+          </button>
+          <button
+            className="btn-ghost"
+            onClick={() => exportFurniture('csv')}
+            data-testid="export-furniture-csv"
+          >
+            <Download size={14} /> 导出 CSV
+          </button>
+          <button
+            className="btn-ghost"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={!canEdit || importing}
+            title={canEdit ? '从 CSV 或 JSON 批量导入家具' : '当前账号没有编辑权限'}
+            data-testid="import-furniture"
+          >
+            <Upload size={14} /> {importing ? '导入中…' : '导入'}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.json"
+            hidden
+            onChange={importFurniture}
+            data-testid="import-furniture-file"
+          />
         </div>
 
         <NLBar />

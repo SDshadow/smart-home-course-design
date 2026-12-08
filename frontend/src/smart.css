@@ -255,6 +255,11 @@
   background: rgba(148, 163, 184, 0.12);
 }
 
+.btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .live-banner {
   display: inline-flex;
   align-items: center;

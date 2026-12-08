@@ -32,7 +32,7 @@ export function setStoredUser(user) {
   else localStorage.removeItem(USER_KEY);
 }
 
-export async function api(path, { method = 'GET', body, auth = true, signal } = {}) {
+async function request(path, { method = 'GET', body, auth = true, signal } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const token = getToken();
@@ -63,8 +63,19 @@ export async function api(path, { method = 'GET', body, auth = true, signal } = 
     throw new ApiError(response.status, detail, code);
   }
 
+  return response;
+}
+
+export async function api(path, options) {
+  const response = await request(path, options);
   if (response.status === 204) return null;
   return response.json();
+}
+
+// 导出类接口返回文件流（如 CSV）时使用，保持服务端原始字节与 BOM。
+export async function apiBlob(path, options) {
+  const response = await request(path, options);
+  return response.blob();
 }
 
 export function wsUrl() {

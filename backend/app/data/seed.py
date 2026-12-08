@@ -366,6 +366,19 @@ def _demo_floorplan(rooms: dict[str, int]) -> dict[str, Any]:
         {"id": "light-4", "type": "furniture", "subType": "light", "name": "厨房主灯", "x": 215, "y": 230,
          "width": 50, "height": 50, "depth": 18, "rotation": 0, "color": "#fde68a",
          "roomId": r["厨房"], "zIndex": 49},
+        # 主卧套内卫生间（卫浴家具，保证 category=bathroom 有真实数据）
+        {"id": "bathtub-1", "type": "furniture", "subType": "bathtub", "name": "主卫浴缸", "x": 995, "y": 520,
+         "width": 170, "height": 75, "depth": 60, "rotation": 0, "color": "#e0f2fe",
+         "roomId": r["主卧"], "zIndex": 50},
+        {"id": "shower-1", "type": "furniture", "subType": "shower", "name": "主卫淋浴", "x": 1180, "y": 540,
+         "width": 90, "height": 90, "depth": 210, "rotation": 0, "color": "#bae6fd",
+         "roomId": r["主卧"], "zIndex": 51},
+        {"id": "toilet-1", "type": "furniture", "subType": "toilet", "name": "主卫马桶", "x": 1400, "y": 520,
+         "width": 40, "height": 65, "depth": 40, "rotation": 0, "color": "#f3f4f6",
+         "roomId": r["主卧"], "zIndex": 52},
+        {"id": "basin-1", "type": "furniture", "subType": "basin", "name": "主卫洗手台", "x": 950, "y": 430,
+         "width": 55, "height": 45, "depth": 85, "rotation": 0, "color": "#dbeafe",
+         "roomId": r["主卧"], "zIndex": 53},
     ]
     return {"version": 1, "objects": objects}
 

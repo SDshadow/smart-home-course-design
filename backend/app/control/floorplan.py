@@ -5,6 +5,7 @@ centimetres). The ``furniture`` / ``devices`` tables are projections rebuilt in
 the same transaction, so the editor and the management APIs never drift apart.
 """
 
+import copy
 import uuid
 from typing import Any
 
@@ -28,6 +29,18 @@ from app.device.mqtt_bridge import mqtt_bridge
 
 ALLOWED_OBJECT_TYPES = {"wall", "furniture", "door", "window"}
 GEOMETRY_KEYS = {"x", "y", "width", "height", "depth", "rotation", "start", "end", "color", "name", "roomId"}
+
+# 批量导入导出的边界与字段白名单（与前端导入模板保持一致）
+IMPORT_MAX_ITEMS = 200
+IMPORT_MODES = {"merge", "replace"}
+IMPORT_CLEAR_TYPES = {"furniture", "door", "window"}
+IMPORT_FIELDS = (
+    "type", "subType", "name", "x", "y", "width", "height", "depth",
+    "rotation", "color", "roomId", "attachedTo", "zIndex", "locked", "hidden",
+)
+IMPORT_NUMBER_DEFAULTS = {
+    "x": 0.0, "y": 0.0, "width": 60.0, "height": 60.0, "depth": 80.0, "rotation": 0.0,
+}
 
 
 class FloorplanService:
@@ -102,7 +115,9 @@ class FloorplanService:
         floorplan = await self.get(home_id)
         data = {
             "version": floorplan.data.get("version", 1),
-            "objects": list(floorplan.data.get("objects", [])),
+            # 深拷贝：浅拷贝会让 target[key] 直接改到已提交的 JSON 上，
+            # flush 时新旧值相等导致 UPDATE 被跳过，接口返回新值但库里没变。
+            "objects": copy.deepcopy(floorplan.data.get("objects", [])),
         }
         target = next((item for item in data["objects"] if item.get("id") == object_id), None)
         if target is None:
@@ -123,6 +138,89 @@ class FloorplanService:
         if len(data["objects"]) == before:
             raise NotFoundError("图元不存在")
         return await self.save(home_id, floorplan.revision, data, actor=actor)
+
+    async def export_objects(self, home_id: int) -> list[dict[str, Any]]:
+        """导出全部非墙体图元（家具/门窗），与 import_objects 的入参同构。"""
+        floorplan = await self.get(home_id)
+        return [
+            dict(item)
+            for item in floorplan.data.get("objects", [])
+            if item.get("type") != "wall"
+        ]
+
+    async def import_objects(
+        self,
+        home_id: int,
+        items: list[Any],
+        *,
+        mode: str = "merge",
+        actor: str = "user",
+    ) -> tuple[Floorplan, list[Device], int]:
+        """把外部对象批量并入户型（一次 save、一次 revision 递增）。
+
+        mode="merge" 追加到现有图元后；mode="replace" 先清空家具/门窗再导入。
+        id 冲突时自动换新 id，房间名/类型在接口层已解析为 id，这里只做最终校验。
+        """
+        if not isinstance(items, list) or not items:
+            raise ValidationError("导入内容为空：至少需要 1 个对象")
+        if len(items) > IMPORT_MAX_ITEMS:
+            raise ValidationError(f"单次导入对象不能超过 {IMPORT_MAX_ITEMS} 个")
+        if mode not in IMPORT_MODES:
+            raise ValidationError("mode 只能是 merge 或 replace")
+
+        floorplan = await self.get(home_id)
+        type_map = await self.types.map_by_keys()
+        room_ids = {room.id for room in await self.rooms.list_by_home(home_id)}
+        objects = copy.deepcopy(floorplan.data.get("objects", []))
+        if mode == "replace":
+            objects = [item for item in objects if item.get("type") not in IMPORT_CLEAR_TYPES]
+        occupied = {item.get("id") for item in objects}
+        next_z = max((int(item.get("zIndex") or 0) for item in objects), default=0) + 1
+        added = 0
+
+        for index, raw in enumerate(items, start=1):
+            if not isinstance(raw, dict):
+                raise ValidationError(f"第 {index} 项不是对象")
+            item = {key: raw[key] for key in IMPORT_FIELDS if key in raw}
+            item.setdefault("type", "furniture")
+            if item["type"] not in ALLOWED_OBJECT_TYPES:
+                raise ValidationError(f"第 {index} 项：未知图元类型 {item['type']}")
+            if item["type"] != "wall":
+                sub_type = item.get("subType") or item["type"]
+                if item["type"] == "furniture" and sub_type not in type_map:
+                    raise ValidationError(f"第 {index} 项：未注册的家具类型 {sub_type}")
+                item["subType"] = sub_type
+                for key, default in IMPORT_NUMBER_DEFAULTS.items():
+                    if key in item and item[key] is not None:
+                        try:
+                            item[key] = float(item[key])
+                        except (TypeError, ValueError):
+                            raise ValidationError(f"第 {index} 项：{key} 必须是数字") from None
+                    elif key in {"width", "height", "depth", "rotation"}:
+                        item[key] = default
+                if "roomId" in item and item["roomId"] is not None:
+                    try:
+                        item["roomId"] = int(item["roomId"])
+                    except (TypeError, ValueError):
+                        item["roomId"] = None
+                if item.get("roomId") not in room_ids:
+                    item.pop("roomId", None)
+
+            object_id = str(item.get("id") or "").strip() or f"imp-{uuid.uuid4().hex[:8]}"
+            while object_id in occupied:
+                object_id = f"{object_id}-{uuid.uuid4().hex[:4]}"
+            item["id"] = object_id
+            item["zIndex"] = next_z
+            next_z += 1
+            objects.append({key: value for key, value in item.items() if value is not None})
+            occupied.add(object_id)
+            added += 1
+
+        if len(objects) > 1000:
+            raise ValidationError("导入后图元总数超过 1000，请分批导入或先清理")
+        data = {"version": floorplan.data.get("version", 1), "objects": objects}
+        saved, devices = await self.save(home_id, floorplan.revision, data, actor=actor)
+        return saved, devices, added
 
     def _validate(self, data: dict[str, Any]) -> None:
         if not isinstance(data, dict) or not isinstance(data.get("objects"), list):
