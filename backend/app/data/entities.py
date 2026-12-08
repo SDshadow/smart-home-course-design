@@ -10,6 +10,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ha_state import state_dict
+from app.core.ws import manager
 from app.data.models import Device, Entity, utcnow
 from app.data.repositories import DeviceRepository, EntityRepository, HomeRepository
 from app.device.entity_model import build_entity_specs, entity_id_for, unique_id_for
@@ -39,6 +41,7 @@ async def sync_device_entities(
     existing = {entity.key: entity for entity in await repo.list_by_device(device.id)}
     wanted_keys = {spec["key"] for spec in specs}
     changed: list[Entity] = []
+    state_events: list[tuple[Entity, dict[str, Any] | None]] = []
 
     for spec in specs:
         state = _as_state(spec["state"])
@@ -67,8 +70,10 @@ async def sync_device_entities(
             await session.flush()
             await repo.add_log(entity, source=source)
             changed.append(entity)
+            state_events.append((entity, None))
             continue
 
+        old_state = state_dict(entity)
         state_changed = entity.state != state
         attributes_changed = entity.attributes != attributes
 
@@ -85,6 +90,7 @@ async def sync_device_entities(
             entity.state = state
             entity.last_changed = now
             await repo.add_log(entity, source=source)
+            state_events.append((entity, old_state))
         if state_changed or attributes_changed:
             changed.append(entity)
 
@@ -93,6 +99,17 @@ async def sync_device_entities(
         await session.delete(entity)
 
     await session.flush()
+
+    for entity, old_state in state_events:
+        await manager.broadcast_event(
+            "state_changed",
+            {
+                "entity_id": entity.entity_id,
+                "old_state": old_state,
+                "new_state": state_dict(entity),
+            },
+        )
+
     return changed
 
 

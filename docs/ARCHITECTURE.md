@@ -264,3 +264,11 @@ flowchart LR
 - `summarize_health()` 是纯函数：数据库不可用、MQTT 已启用但未连接、自动化最近 tick 失败时标记 `degraded`，并在 `reasons` 中列出原因。
 - `metrics` 覆盖发布数、重连数、导入实体数、自动化运行/待触发数量与 `lastTick`；`queues` 明确暴露自动化待触发、MQTT 待处理触发器与 WS 客户端数量。
 - 端点始终返回 HTTP `200`，容器探针或监控系统可依据响应体 `status` 决定是否告警，避免 MQTT 等可选依赖短暂离线导致容器反复重启。
+
+## 14. HA 状态契约
+
+- `app/core/ha_state.py` 提供纯函数 `state_dict()` / `state_changed_payload()`，把 `entities` 投影为 HA `State`：`entity_id`、`state`、`attributes`、`last_changed`、`last_reported`、`context`。
+- `GET /api/states` 位于 `app/api/routes/states.py`，需要登录，支持重复 `entity_id` 查询参数；保留 `/api/entities` 的完整业务字段不变。
+- `ConnectionManager` 在原有全量广播之外增加按事件类型的订阅表：`subscribe()` / `unsubscribe()` / `broadcast_event()`；`state_changed` 只投递给显式订阅的连接，避免干扰现有前端快照流。
+- `/ws/state` 接受 `get_states`、`subscribe_events`、`unsubscribe_events`，沿用 URL `token` 鉴权；旧版 `snapshot` 与设备/环境推送保持不变。
+- `sync_device_entities()` 在状态真正变化时捕获旧快照，flush 后广播 `state_changed`；外部 MQTT Discovery 状态写入也复用同一事件格式。

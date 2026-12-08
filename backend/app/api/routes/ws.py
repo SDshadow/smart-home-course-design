@@ -1,10 +1,12 @@
+import json
 from datetime import datetime
-from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.serializers import serialize_device
+from app.core.ha_state import state_dict
 from app.core.security import decode_access_token
 from app.core.ws import manager
 from app.data.db import SessionLocal
@@ -87,8 +89,79 @@ async def state_socket(websocket: WebSocket, token: str | None = None) -> None:
             )
 
             while True:
-                await websocket.receive_text()
+                raw = await websocket.receive_text()
+                await _handle_message(websocket, session, home.id, raw)
         except WebSocketDisconnect:
             pass
         finally:
             await manager.disconnect(websocket)
+
+
+async def _handle_message(
+    websocket: WebSocket, session: AsyncSession, home_id: int, raw: str
+) -> None:
+    """Handle HA-style request messages while ignoring legacy raw pings."""
+
+    try:
+        message = json.loads(raw)
+    except (TypeError, ValueError):
+        return
+    if not isinstance(message, dict):
+        return
+
+    message_id = message.get("id")
+    message_type = message.get("type")
+
+    if message_type == "get_states":
+        entities = await EntityRepository(session).list_by_home(home_id)
+        await websocket.send_json(
+            {
+                "id": message_id,
+                "type": "result",
+                "success": True,
+                "result": [state_dict(entity) for entity in entities],
+            }
+        )
+        return
+
+    if message_type == "subscribe_events":
+        event_type = message.get("event_type") or "state_changed"
+        if event_type != "state_changed":
+            await websocket.send_json(
+                {
+                    "id": message_id,
+                    "type": "result",
+                    "success": False,
+                    "error": {
+                        "code": "unknown_event_type",
+                        "message": f"不支持的事件类型 {event_type}",
+                    },
+                }
+            )
+            return
+        subscription_id = message_id if isinstance(message_id, int) else 1
+        await manager.subscribe(websocket, event_type, subscription_id)
+        await websocket.send_json(
+            {"id": message_id, "type": "result", "success": True, "result": None}
+        )
+        return
+
+    if message_type == "unsubscribe_events":
+        event_type = message.get("event_type") or "state_changed"
+        await manager.unsubscribe(websocket, event_type)
+        await websocket.send_json(
+            {"id": message_id, "type": "result", "success": True, "result": None}
+        )
+        return
+
+    await websocket.send_json(
+        {
+            "id": message_id,
+            "type": "result",
+            "success": False,
+            "error": {
+                "code": "unknown_command",
+                "message": f"不支持的消息类型 {message_type}",
+            },
+        }
+    )

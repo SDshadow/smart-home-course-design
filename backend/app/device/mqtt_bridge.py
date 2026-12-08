@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.core.config import settings
+from app.core.ha_state import state_dict
 from app.core.ws import manager
 from app.device.discovery import (
     build_import,
@@ -388,6 +389,7 @@ class MqttBridge:
                 repo = EntityRepository(session)
                 devices = DeviceRepository(session)
                 touched = False
+                state_events: list[tuple[Any, dict[str, Any]]] = []
                 for target in targets:
                     entity = await repo.get(target.entity_id)
                     if entity is None:
@@ -396,12 +398,14 @@ class MqttBridge:
                         raw, target.value_template, target.payload_on, target.payload_off
                     )
                     now = utcnow()
+                    old_state = state_dict(entity)
                     entity.available = True
                     entity.last_reported = now
                     if entity.state != state:
                         entity.state = state
                         entity.last_changed = now
                         await repo.add_log(entity, source="mqtt_discovery")
+                        state_events.append((entity, old_state))
                     device = await devices.get(entity.device_id)
                     if device is not None:
                         device.online = True
@@ -409,6 +413,15 @@ class MqttBridge:
                     touched = True
                 if touched:
                     await session.commit()
+                for entity, old_state in state_events:
+                    await manager.broadcast_event(
+                        "state_changed",
+                        {
+                            "entity_id": entity.entity_id,
+                            "old_state": old_state,
+                            "new_state": state_dict(entity),
+                        },
+                    )
         except Exception as exc:  # noqa: BLE001
             self.last_error = f"discovery state: {exc}"
             logger.warning("Imported state update failed: %s", exc)

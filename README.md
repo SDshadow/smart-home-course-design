@@ -517,6 +517,17 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 白名单命中时返回 `blockedByWhitelist`、`blocked` 设备清单与中文提示，并写入 `assist.blocked` 审计；成功确认写入 `assist.confirmed` 审计，设备命令本身仍保留原有审计
 - 设备中心自然语言条展示危险原因、目标设备与“确认执行”按钮；修改输入会清除旧令牌，白名单拦截时展示被拦截设备且不显示执行结果
 
+### 4.23 HA 兼容状态契约
+
+- `GET /api/states` 把现有 `entities` 投影为 Home Assistant `State`：`entity_id`、`state`、`attributes`、`last_changed`、`last_reported`、`context`；支持重复 `entity_id` 查询参数筛选
+- `GET /api/states` 需要登录，未携带 JWT/长期 Token 返回 `401`；响应不改变 `/api/entities` 现有字段
+- WebSocket `/ws/state?token=` 保留原有 `snapshot`、`device.state`、`env.latest` 推送，同时接受 HA 风格 JSON 请求：
+  - `{"id":1,"type":"get_states"}` → `{"id":1,"type":"result","success":true,"result":[...状态...]}`
+  - `{"id":2,"type":"subscribe_events","event_type":"state_changed"}` → 订阅实体状态变化；事件格式为 `{"id":2,"type":"event","event":{"event_type":"state_changed","data":{"entity_id","old_state","new_state"},"time_fired"}}`
+  - `{"id":3,"type":"unsubscribe_events","event_type":"state_changed"}` → 取消订阅
+- 状态变化事件由设备命令、模拟器、户型同步及外部 MQTT Discovery 状态写入统一触发；`old_state` 为变更前快照，首次创建实体时为 `null`
+- 订阅按连接隔离：只有订阅了 `state_changed` 的 WebSocket 会收到 HA 事件，原有前端仍接收全量设备/环境推送
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -555,6 +566,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | POST | `/api/entities/{entity_id}/commands` | HA 风格服务调用（需 `control`） |
 | GET | `/api/entities/{entity_id}/history` | 实体状态历史 |
 | GET | `/api/entities/{entity_id}/statistics` | 数值实体统计（min/max/mean/分桶） |
+| GET | `/api/states` | HA 兼容状态列表（`entity_id/state/attributes/last_changed/last_reported/context`） |
 | GET | `/api/logbook` | 实体/场景/自动化统一时间线 |
 | GET | `/api/integrations/mqtt/status` | MQTT 连接状态、发布/导入/可用性统计 |
 | GET | `/api/integrations/mqtt/topics` | 基础主题、订阅模式与逐实体主题 |
@@ -591,7 +603,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | GET/POST | `/api/assist/conversations` | 列出/创建 Assist 对话 |
 | GET | `/api/assist/conversations/{id}` | 对话详情与消息历史 |
 | POST | `/api/assist/conversations/{id}/messages` | 追加消息并使用多轮上下文解析 |
-| WS | `/ws/state?token=` | 设备状态、环境、场景进度推送 |
+| WS | `/ws/state?token=` | 设备状态、环境、场景进度推送；支持 `get_states` / `subscribe_events`（`state_changed`） |
 
 完整 Schema 见 `http://localhost:8000/docs`。
 
@@ -640,6 +652,7 @@ cd backend
 - `tests/test_login_guard.py`：失败计数/锁定/自动解锁、滑动窗口、IP 限流、429 + Retry-After 与审计记录
 - `tests/test_backup.py`：配置导出脱敏、快照创建/恢复/删除、无效备份校验与快照保留策略
 - `tests/test_health.py`：`/api/health` 数据库/WS/MQTT/自动化指标、队列计数与 degraded 原因汇总
+- `tests/test_ha_states.py`：`/api/states` HA 状态字段/筛选/鉴权、WS `get_states`、`state_changed` 订阅事件与订阅隔离
 - `tests/test_intents.py`：意图注册表接口、HA 服务映射、关键词解析 `hassIntent` 注记与 serviceData
 - `tests/test_assist.py`：对话创建/列表/消息历史、多轮房间/设备上下文复用、全局指令不继承上下文与用户隔离
 - `tests/test_disambiguation.py`：别名派生、最长别名优先、房间/设备多目标消歧、候选列表与对话 resolution
