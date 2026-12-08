@@ -15,9 +15,9 @@ import {
 } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
-import EntityIcon from '../components/entities/EntityIcon';
+import AreaCard from '../components/ha/AreaCard';
+import EntityCard from '../components/ha/EntityCard';
 import { dashboardApi, entityApi, envApi, sceneApi, automationV2Api } from '../api/endpoints';
-import { formatEntityState } from '../constants/labels';
 import { formatTime } from '../api/client';
 import { useAuthStore } from '../store/useAuthStore';
 import { can } from '../utils/permissions';
@@ -30,38 +30,6 @@ import {
   sectionLabel,
   toggleSection,
 } from '../utils/dashboardLayout';
-
-const CONTROL_DOMAINS = new Set(['light', 'switch', 'cover', 'climate', 'humidifier', 'media_player']);
-
-function EntityTile({ entity, busy, readOnly, onToggle }) {
-  const controllable = CONTROL_DOMAINS.has(entity.domain);
-  const active = entity.state === 'on' || entity.state === 'open';
-  return (
-    <div className={`dash-entity ${active ? 'active' : ''}`}>
-      <Link to={`/entities/${encodeURIComponent(entity.entityId)}`} className="dash-entity-main">
-        <span className={`entity-icon domain-${entity.domain}`}>
-          <EntityIcon domain={entity.domain} size={17} />
-        </span>
-        <div>
-          <strong>{entity.name}</strong>
-          <span>{formatEntityState(entity.domain, entity.state, entity.unit)}</span>
-        </div>
-      </Link>
-      {controllable && (
-        <button
-          className={`switch ${active ? 'on' : ''}`}
-          disabled={busy || readOnly}
-          title={readOnly ? '访客仅可查看' : undefined}
-          onClick={() => onToggle(entity, active)}
-          aria-pressed={active}
-          data-testid={`entity-toggle-${entity.entityId}`}
-        >
-          <span className="switch-knob" />
-        </button>
-      )}
-    </div>
-  );
-}
 
 export default function Dashboard() {
   const user = useAuthStore((state) => state.user);
@@ -245,23 +213,20 @@ export default function Dashboard() {
     areas: (
       <div className="dash-areas">
         {grouped.map(([areaName, list]) => (
-          <section key={areaName} className="panel dash-area">
-            <div className="panel-heading-inline">
-              <h3>{areaName}</h3>
-              <span className="muted">{list.length} 个实体</span>
-            </div>
+          <AreaCard key={areaName} name={areaName} count={list.length}>
             <div className="dash-entity-grid">
               {list.map((entity) => (
-                <EntityTile
+                <EntityCard
                   key={entity.entityId}
                   entity={entity}
+                  variant="tile"
                   busy={busyEntity === entity.entityId}
                   readOnly={!canControl}
                   onToggle={toggle}
                 />
               ))}
             </div>
-          </section>
+          </AreaCard>
         ))}
       </div>
     ),

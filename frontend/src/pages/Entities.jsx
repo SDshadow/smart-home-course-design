@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Radio, Search, SlidersHorizontal } from 'lucide-react';
+import { LayoutGrid, Radio, Rows3, Search, SlidersHorizontal } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
+import AreaCard from '../components/ha/AreaCard';
+import EntityCard from '../components/ha/EntityCard';
+import EntityRow from '../components/ha/EntityRow';
 import EntityIcon from '../components/entities/EntityIcon';
 import { entityApi } from '../api/endpoints';
-import { formatTime } from '../api/client';
-import { DOMAIN_LABELS, formatEntityState } from '../constants/labels';
+import { DOMAIN_LABELS } from '../constants/labels';
+import { DENSITIES, DENSITY_OPTIONS } from '../constants/haTokens';
 import { useCatalogStore } from '../store/useCatalogStore';
 
 const DOMAIN_OPTIONS = ['light', 'climate', 'cover', 'sensor', 'binary_sensor', 'humidifier', 'media_player', 'switch'];
@@ -17,6 +19,8 @@ export default function Entities() {
   const [query, setQuery] = useState('');
   const [domain, setDomain] = useState('all');
   const [area, setArea] = useState('all');
+  const [view, setView] = useState('cards');
+  const [density, setDensity] = useState(DENSITIES.comfortable.id);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const rooms = useCatalogStore((state) => state.rooms);
@@ -136,41 +140,59 @@ export default function Entities() {
               </option>
             ))}
           </select>
+          <select
+            value={density}
+            onChange={(event) => setDensity(event.target.value)}
+            aria-label="卡片密度"
+            data-testid="density-select"
+          >
+            {DENSITY_OPTIONS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}密度
+              </option>
+            ))}
+          </select>
+          <div className="view-toggle" role="group" aria-label="实体视图">
+            <button
+              type="button"
+              className={view === 'cards' ? 'active' : ''}
+              aria-pressed={view === 'cards'}
+              onClick={() => setView('cards')}
+              data-testid="view-cards"
+            >
+              <LayoutGrid size={14} /> 卡片
+            </button>
+            <button
+              type="button"
+              className={view === 'rows' ? 'active' : ''}
+              aria-pressed={view === 'rows'}
+              onClick={() => setView('rows')}
+              data-testid="view-rows"
+            >
+              <Rows3 size={14} /> 列表
+            </button>
+          </div>
         </div>
 
         {loading && <div className="empty-state">加载中…</div>}
         {!loading && grouped.length === 0 && <div className="empty-state">没有匹配的实体</div>}
 
         {grouped.map(([areaName, list]) => (
-          <section key={areaName} className="room-section">
-            <h3 className="room-title">
-              {areaName}
-              <span>{list.length} 个实体</span>
-            </h3>
-            <div className="entity-grid">
-              {list.map((entity) => (
-                <Link key={entity.entityId} to={`/entities/${encodeURIComponent(entity.entityId)}`} className="entity-card">
-                  <span className={`entity-icon domain-${entity.domain}`}>
-                    <EntityIcon domain={entity.domain} size={18} />
-                  </span>
-                  <div className="entity-card-main">
-                    <div className="entity-card-head">
-                      <strong>{entity.name}</strong>
-                      <span className={`entity-state ${entity.state === 'on' || entity.state === 'open' ? 'on' : ''}`}>
-                        {formatEntityState(entity.domain, entity.state, entity.unit)}
-                      </span>
-                    </div>
-                    <code>{entity.entityId}</code>
-                    <div className="entity-meta">
-                      <span>{DOMAIN_LABELS[entity.domain] || entity.domain}</span>
-                      <span>{entity.device?.name}</span>
-                      <span>{formatTime(entity.lastChanged)}</span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
+          <AreaCard key={areaName} name={areaName} count={list.length} variant="section">
+            {view === 'cards' ? (
+              <div className="entity-grid" data-density={density}>
+                {list.map((entity) => (
+                  <EntityCard key={entity.entityId} entity={entity} density={density} />
+                ))}
+              </div>
+            ) : (
+              <div className="entity-rows" data-density={density}>
+                {list.map((entity) => (
+                  <EntityRow key={entity.entityId} entity={entity} density={density} />
+                ))}
+              </div>
+            )}
+          </AreaCard>
         ))}
       </main>
     </div>

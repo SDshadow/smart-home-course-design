@@ -547,6 +547,17 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 查询筛选：`/devices` 支持 `area_id`、`platform`；`/entities` 支持 `domain`、`area_id`、`device_id`、`platform`；`area_id` 同时接受 `room_3` 与 `3`，非法值返回 `422`
 - 三个接口均只读，需要登录，访客可查看；不新增数据表，也不改变 `/api/entities` 与现有页面
 
+### 4.26 HA 共享卡片与设计变量
+
+- 新增 `src/constants/haTokens.js`：`STATE_TONES`（active/inactive/unavailable/unknown）、`isEntityActive`、`entityTone` 与 `DENSITIES`（标准/紧凑）
+- 新增 `src/components/ha/`：
+  - `EntityCard`：`variant="grid"` 用于实体列表，`variant="tile"` 用于 Dashboard；保留 `.entity-card` / `.dash-entity` 旧类名与 `entity-toggle-*` 测试 id
+  - `EntityRow`：单行实体视图，展示状态色点、领域与 entity_id
+  - `AreaCard`：区域外壳，`variant="panel"`（Dashboard）与 `variant="section"`（实体页）共享标题与计数
+- `smart.css` 增加 `--ha-state-*` 状态色与 `--ha-density-*` 间距 tokens；活动/不可用状态在卡片边框、状态徽标与圆点上保持一致
+- Dashboard 区域卡片改用 `AreaCard` + `EntityCard`；实体页改用共享卡片，并新增「卡片/列表」视图切换与「标准/紧凑」密度选择
+- 保留原有 F1–F5 页面结构、类名与门禁选择器；新增 `tests/ha-entity-cards.spec.ts` 用真实 `/api/entities` 响应结构验证卡片、状态色、密度与列表视图
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -695,6 +706,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换、拖拽重排与排序边界
 - `tests/unit/permissions.test.js`：角色权限矩阵、API 权限回退与角色标签
 - `tests/unit/speech.test.js`：语音识别构造器探测、final/interim 结果合并、ASR 标点归一化与错误码文案
+- `tests/unit/haTokens.test.js`：实体状态 tone 映射、unknown/unavailable 区分与密度 tokens
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
 - `tests/assist-voice.spec.ts`：模拟 Web Speech 与 Assist API，验证识别后自动发送、TTS 播报、多轮上下文与不支持时的文字降级
 - `tests/nl-safety.spec.ts`：模拟 API，验证危险指令确认面板、令牌随文本失效、确认后执行以及白名单拦截提示
@@ -705,6 +717,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/role-access.spec.ts`：模拟 API，验证访客只读/成员可控制/管理员审计导航与角色徽标
 - `tests/settings-backup.spec.ts`：模拟 API，验证管理员导出下载、创建/恢复/删除快照与上传 JSON 恢复
 - `tests/render-3d.spec.ts`：打开 3D 视图，验证 WebGL2 上下文、画布尺寸、首帧非空与 2D 回切，控制台无错误
+- `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证实体页共享卡片/状态色/密度/列表切换与 Dashboard 磁贴状态切换
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
@@ -721,8 +734,8 @@ npx playwright test tests/automation-editor.spec.ts
 
 ## 9. 最终验收
 
-- 路线图 H1–H6 全部完成
-- 后端 84 passed；前端单元 21 passed；新功能 E2E 18 passed
+- 路线图 H1–H6 与 H7.1–H7.4 完成
+- 后端 98 passed；前端单元 24 passed；新功能 E2E 20 passed
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 
