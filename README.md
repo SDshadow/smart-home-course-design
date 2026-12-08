@@ -529,6 +529,8 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 
 更长期的 HA 级任务拆分见 `docs/ROADMAP.md`。
 
+第 12 周迭代一汇报（数据层、设备层、家具库与平面图基础）：`docs/week12/智能家居系统第12周迭代一汇报.docx`。
+
 无人值守推进脚本与 CLI 实测命令见 `docs/CLI-AUTOMATION.md`。
 
 ---
