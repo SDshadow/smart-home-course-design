@@ -91,13 +91,24 @@ test('renders the 3D scene with materials and postprocessing', async ({ page }) 
 
   const host = page.getByTestId('canvas-3d');
   await expect(host).toBeVisible();
-  await expect(host.locator('canvas')).toBeVisible();
+  const canvas = host.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect
+    .poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.width), {
+      timeout: 15000,
+    })
+    .toBeGreaterThan(300);
+  await expect
+    .poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.height), {
+      timeout: 15000,
+    })
+    .toBeGreaterThan(300);
 
-  const renderInfo = await host.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
-    const gl = canvas.getContext('webgl2');
+  const renderInfo = await canvas.evaluate((element: HTMLCanvasElement) => {
+    const gl = element.getContext('webgl2');
     return {
-      width: canvas.width,
-      height: canvas.height,
+      width: element.width,
+      height: element.height,
       webgl2: Boolean(gl),
       renderer: gl ? gl.getParameter(gl.VERSION) : null,
     };
@@ -109,7 +120,7 @@ test('renders the 3D scene with materials and postprocessing', async ({ page }) 
 
   // Let the first frames (environment PMREM + AO) settle.
   await page.waitForTimeout(1200);
-  const frame = await host.locator('canvas').screenshot();
+  const frame = await canvas.screenshot();
   expect(frame.byteLength).toBeGreaterThan(15000);
 
   await page.getByTestId('view-toggle-2d').click();
