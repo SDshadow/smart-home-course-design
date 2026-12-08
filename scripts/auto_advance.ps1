@@ -63,7 +63,7 @@ function Invoke-TestGate([string]$phase) {
 
     if (-not $SkipE2E) {
       Write-Host "[$phase] frontend E2E (new feature specs)..." -ForegroundColor Cyan
-      & npx.cmd playwright test tests/automation-editor.spec.ts tests/notification-center.spec.ts tests/audit.spec.ts tests/dashboard-layout.spec.ts tests/mobile-layout.spec.ts tests/role-access.spec.ts tests/settings-backup.spec.ts tests/nl-safety.spec.ts tests/assist-voice.spec.ts tests/render-3d.spec.ts --reporter=line 2>&1 | Out-Host
+      & npx.cmd playwright test tests/automation-editor.spec.ts tests/notification-center.spec.ts tests/audit.spec.ts tests/dashboard-layout.spec.ts tests/mobile-layout.spec.ts tests/role-access.spec.ts tests/settings-backup.spec.ts tests/nl-safety.spec.ts tests/assist-voice.spec.ts tests/render-3d.spec.ts tests/view3d.spec.ts --reporter=line 2>&1 | Out-Host
       if ($LASTEXITCODE -ne 0) {
         Write-Host "[$phase] frontend E2E failed." -ForegroundColor Red
         return $false
@@ -143,4 +143,5 @@ For frontend work, verify the actual UI flow in a browser or with a Playwright t
 }
 
 Write-Host "auto_advance finished." -ForegroundColor Cyan
+
 

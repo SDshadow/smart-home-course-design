@@ -5,6 +5,7 @@ import Editor from './pages/Editor';
 import Devices from './pages/Devices';
 import DeviceDetail from './pages/DeviceDetail';
 import Areas from './pages/Areas';
+import View3D from './pages/View3D';
 import Entities from './pages/Entities';
 import EntityDetail from './pages/EntityDetail';
 import Automations from './pages/Automations';
@@ -104,6 +105,14 @@ export default function App() {
           element={
             <RequireAuth>
               <DeviceDetail />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/view3d"
+          element={
+            <RequireAuth>
+              <View3D />
             </RequireAuth>
           }
         />
@@ -208,3 +217,4 @@ export default function App() {
     </BrowserRouter>
   );
 }
+

@@ -594,6 +594,15 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - `src/constants/navigation.js` 统一导航定义，AppNav 与命令面板复用；不改变 F1–F5 页面路径
 - 新增 `tests/ha-dashboard-cards.spec.ts`、`tests/ha-command-palette.spec.ts` 与布局单元测试，验证隐藏/排序持久化、下次加载应用配置、页面/实体搜索跳转与键盘操作
 
+### 4.31 2.5D 全景展示
+
+- 新增 `/view3d`「3D 全景」页面，使用正交相机（OrthographicCamera）呈现 2.5D 俯视效果，固定北、东、南、西四个视角，不支持自由旋转/缩放/拖拽
+- 相机按户型包围盒自动取景，四个方向切换时重新计算正交视锥，保证整个家始终完整可见
+- 页面为只读布局：不调用 `PUT /api/floorplan`，不提供家具拖动、墙体编辑或选择框；只保留设备状态查看与控制
+- 点击场景中的设备模型或右侧设备列表，打开设备面板；支持电源快捷开关和按能力元数据生成的控制项
+- 设备状态由现有 WebSocket `device.state` 驱动；场景使用 `frameloop="demand"` 和静态阴影，只在户型/设备变化时重绘
+- 新增 `tests/view3d.spec.ts`：验证四视角切换、设备面板与电源命令、且不会触发户型保存
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -754,6 +763,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/role-access.spec.ts`：模拟 API，验证访客只读/成员可控制/管理员审计导航与角色徽标
 - `tests/settings-backup.spec.ts`：模拟 API，验证管理员导出下载、创建/恢复/删除快照与上传 JSON 恢复
 - `tests/render-3d.spec.ts`：打开 3D 视图，验证 WebGL2 上下文、画布尺寸、首帧非空与 2D 回切，控制台无错误
+- `tests/view3d.spec.ts`：模拟户型/设备接口，验证 2.5D 四视角切换、设备面板与电源命令，且不会发起户型保存
 - `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证实体页共享卡片/状态色/密度/列表切换与 Dashboard 磁贴状态切换
 - `tests/ha-more-info.spec.ts`：模拟实体详情/历史/命令接口，验证弹窗不跳页、快捷动作、遮罩与 ESC 关闭、传感器曲线和 Dashboard 磁贴入口
 - `tests/ha-registry-pages.spec.ts`：模拟注册表/状态接口，验证区域聚合、设备详情、实体 MoreInfo 入口与实体详情复用
@@ -777,8 +787,9 @@ npx playwright test tests/automation-editor.spec.ts
 ## 9. 最终验收
 
 - 路线图 H1–H6 与 H7.1–H7.8 完成
-- 后端 101 passed；前端单元 31 passed；新功能 E2E 35 passed
+- 后端 101 passed；前端单元 31 passed；新功能 E2E 36 passed
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
+
 
 

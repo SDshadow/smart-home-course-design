@@ -4,7 +4,7 @@
 
 ## 路线图完成度
 
-`docs/ROADMAP.md` 中 H1–H6 全部任务与 H7.1–H7.8 已完成：
+`docs/ROADMAP.md` 中 H1–H6 全部任务、H7.1–H7.8 与 H8.1 已完成：
 
 - **H1 集成与设备模型**：实体模型、21 个实体、HA Discovery、MQTT 认证 + ACL + TLS 8883、外部 Discovery 导入、设备可用性、集成管理页
 - **H2 自动化引擎**：state / numeric_state / time / mqtt / webhook / sun 触发器；state / numeric / time / template / and / or / not 条件；service / delay / choose / repeat / notification / scene / parallel / variables 动作；模板与 trace；可视化编辑器；运行历史与失败重试
@@ -20,6 +20,7 @@
 - **H7.6 注册表页面**：`/areas` 区域聚合、`/devices/:id` 设备详情、实体详情复用共享 MoreInfo
 - **H7.7 Service Call 对话框**：服务/目标选择、selector 字段生成、pending/success/error、卡片与详情页入口
 - **H7.8 仪表盘编辑与命令面板**：实体卡片显隐/排序持久化、`Ctrl/Cmd+K` 页面与实体搜索跳转
+- **H8.1 2.5D 全景展示**：`/view3d` 正交俯视、东南西北四固定视角、设备面板与电源控制，布局只读且不触发户型保存
 
 ## 自动化测试
 
@@ -27,7 +28,7 @@
 |---|---|
 | 后端 pytest | **101 passed** |
 | 前端单元测试 | **31 passed** |
-| 新功能 Playwright E2E | **35 passed** |
+| 新功能 Playwright E2E | **36 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
 
@@ -43,6 +44,7 @@
 - NL 危险操作确认与白名单（2）
 - 语音助手（3）
 - 3D 渲染冒烟（1）
+- 2.5D 全景只读视图（1）
 
 `scripts/auto_advance.ps1` 在每轮 CLI 推进前后都会执行上述后端、前端与 E2E 门禁。
 
@@ -124,4 +126,5 @@
 - 语音识别在非安全上下文（非 localhost / 非 HTTPS）可能被浏览器禁用。
 - 登录限流状态保存在进程内存，多 worker 各自计数；审计记录持久化。
 - 自动快照按天运行，保留份数由 `BACKUP_SNAPSHOT_RETENTION` 控制。
+
 
