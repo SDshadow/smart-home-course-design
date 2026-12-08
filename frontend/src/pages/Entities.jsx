@@ -5,6 +5,7 @@ import AppNav from '../components/layout/AppNav';
 import AreaCard from '../components/ha/AreaCard';
 import EntityCard from '../components/ha/EntityCard';
 import EntityRow from '../components/ha/EntityRow';
+import MoreInfoDialog from '../components/ha/MoreInfoDialog';
 import EntityIcon from '../components/entities/EntityIcon';
 import { entityApi } from '../api/endpoints';
 import { DOMAIN_LABELS } from '../constants/labels';
@@ -21,6 +22,7 @@ export default function Entities() {
   const [area, setArea] = useState('all');
   const [view, setView] = useState('cards');
   const [density, setDensity] = useState(DENSITIES.comfortable.id);
+  const [moreInfo, setMoreInfo] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const rooms = useCatalogStore((state) => state.rooms);
@@ -182,7 +184,12 @@ export default function Entities() {
             {view === 'cards' ? (
               <div className="entity-grid" data-density={density}>
                 {list.map((entity) => (
-                  <EntityCard key={entity.entityId} entity={entity} density={density} />
+                  <EntityCard
+                    key={entity.entityId}
+                    entity={entity}
+                    density={density}
+                    onOpen={setMoreInfo}
+                  />
                 ))}
               </div>
             ) : (
@@ -194,6 +201,17 @@ export default function Entities() {
             )}
           </AreaCard>
         ))}
+        {moreInfo && (
+          <MoreInfoDialog
+            entity={moreInfo}
+            onClose={() => setMoreInfo(null)}
+            onUpdated={(updated) =>
+              setEntities((items) =>
+                items.map((item) => (item.entityId === updated.entityId ? updated : item)),
+              )
+            }
+          />
+        )}
       </main>
     </div>
   );

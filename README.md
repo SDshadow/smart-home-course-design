@@ -558,6 +558,16 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - Dashboard 区域卡片改用 `AreaCard` + `EntityCard`；实体页改用共享卡片，并新增「卡片/列表」视图切换与「标准/紧凑」密度选择
 - 保留原有 F1–F5 页面结构、类名与门禁选择器；新增 `tests/ha-entity-cards.spec.ts` 用真实 `/api/entities` 响应结构验证卡片、状态色、密度与列表视图
 
+### 4.27 MoreInfo 弹窗
+
+- `src/components/ha/MoreInfoDialog.jsx`：通过 `createPortal` 渲染遮罩层，点击实体卡片/磁贴即打开，不改变当前路由
+- 打开时并行读取 `GET /api/entities/{id}` 与 `/history`；先展示列表中的状态，再补齐属性与历史，加载失败显示中文错误
+- 顶部显示实体名、entity_id、当前状态与领域；属性区使用 `ATTRIBUTE_LABELS` 中文化，长列表可滚动
+- 数值历史使用共享 `Sparkline` 绘制曲线；状态型实体显示说明，不伪造曲线
+- 快捷动作复用 `EntityControls`（灯亮度/色温、温控温度/模式、窗帘开合、除湿机湿度、媒体音量/输入源、开关），调用成功即时刷新弹窗与背后的卡片状态，失败显示错误
+- 关闭方式：右上角按钮、底部「关闭」、点击遮罩、`Esc`；打开时锁定页面滚动。页脚保留「打开完整详情」链接按需跳转
+- Dashboard 与实体列表统一接入；新增 `tests/ha-more-info.spec.ts` 模拟真实 API 验证不跳页、快捷动作、遮罩/ESC、传感器曲线与 Dashboard 磁贴
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -718,6 +728,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/settings-backup.spec.ts`：模拟 API，验证管理员导出下载、创建/恢复/删除快照与上传 JSON 恢复
 - `tests/render-3d.spec.ts`：打开 3D 视图，验证 WebGL2 上下文、画布尺寸、首帧非空与 2D 回切，控制台无错误
 - `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证实体页共享卡片/状态色/密度/列表切换与 Dashboard 磁贴状态切换
+- `tests/ha-more-info.spec.ts`：模拟实体详情/历史/命令接口，验证弹窗不跳页、快捷动作、遮罩与 ESC 关闭、传感器曲线和 Dashboard 磁贴入口
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
@@ -734,8 +745,8 @@ npx playwright test tests/automation-editor.spec.ts
 
 ## 9. 最终验收
 
-- 路线图 H1–H6 与 H7.1–H7.4 完成
-- 后端 101 passed；前端单元 24 passed；新功能 E2E 20 passed
+- 路线图 H1–H6 与 H7.1–H7.5 完成
+- 后端 101 passed；前端单元 24 passed；新功能 E2E 23 passed
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 

@@ -27,6 +27,7 @@ export default function EntityCard({
   busy = false,
   readOnly = false,
   onToggle,
+  onOpen,
 }) {
   const tone = entityTone(entity);
   const active = isEntityActive(entity);
@@ -37,8 +38,18 @@ export default function EntityCard({
       <EntityIcon domain={entity.domain} size={variant === 'tile' ? 17 : 18} />
     </span>
   );
+  const openLabel = `查看 ${entity.name} 详情`;
 
   if (variant === 'tile') {
+    const main = (
+      <>
+        {icon}
+        <div>
+          <strong>{entity.name}</strong>
+          <span>{stateText}</span>
+        </div>
+      </>
+    );
     return (
       <div
         className={`dash-entity ha-entity-card ${active ? 'active' : ''}`}
@@ -46,16 +57,23 @@ export default function EntityCard({
         data-tone={tone}
         data-testid={`entity-card-${entity.entityId}`}
       >
-        <Link
-          to={`/entities/${encodeURIComponent(entity.entityId)}`}
-          className="dash-entity-main ha-entity-link"
-        >
-          {icon}
-          <div>
-            <strong>{entity.name}</strong>
-            <span>{stateText}</span>
-          </div>
-        </Link>
+        {onOpen ? (
+          <button
+            type="button"
+            className="dash-entity-main ha-entity-link"
+            onClick={() => onOpen(entity)}
+            aria-label={openLabel}
+          >
+            {main}
+          </button>
+        ) : (
+          <Link
+            to={`/entities/${encodeURIComponent(entity.entityId)}`}
+            className="dash-entity-main ha-entity-link"
+          >
+            {main}
+          </Link>
+        )}
         <span className={`ha-status-dot tone-${tone}`} aria-hidden="true" />
         {canToggle && (
           <button
@@ -74,14 +92,8 @@ export default function EntityCard({
     );
   }
 
-  return (
-    <Link
-      to={`/entities/${encodeURIComponent(entity.entityId)}`}
-      className="entity-card ha-entity-card"
-      data-density={density}
-      data-tone={tone}
-      data-testid={`entity-card-${entity.entityId}`}
-    >
+  const content = (
+    <>
       {icon}
       <div className="entity-card-main">
         <div className="entity-card-head">
@@ -95,6 +107,34 @@ export default function EntityCard({
           {entity.lastChanged && <span>{formatTime(entity.lastChanged)}</span>}
         </div>
       </div>
+    </>
+  );
+
+  if (onOpen) {
+    return (
+      <button
+        type="button"
+        className="entity-card ha-entity-card ha-entity-card-button"
+        data-density={density}
+        data-tone={tone}
+        data-testid={`entity-card-${entity.entityId}`}
+        onClick={() => onOpen(entity)}
+        aria-label={openLabel}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <Link
+      to={`/entities/${encodeURIComponent(entity.entityId)}`}
+      className="entity-card ha-entity-card"
+      data-density={density}
+      data-tone={tone}
+      data-testid={`entity-card-${entity.entityId}`}
+    >
+      {content}
     </Link>
   );
 }

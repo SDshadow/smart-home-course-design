@@ -4,7 +4,7 @@
 
 ## 路线图完成度
 
-`docs/ROADMAP.md` 中 H1–H6 全部任务与 H7.1–H7.4 已完成：
+`docs/ROADMAP.md` 中 H1–H6 全部任务与 H7.1–H7.5 已完成：
 
 - **H1 集成与设备模型**：实体模型、21 个实体、HA Discovery、MQTT 认证 + ACL + TLS 8883、外部 Discovery 导入、设备可用性、集成管理页
 - **H2 自动化引擎**：state / numeric_state / time / mqtt / webhook / sun 触发器；state / numeric / time / template / and / or / not 条件；service / delay / choose / repeat / notification / scene / parallel / variables 动作；模板与 trace；可视化编辑器；运行历史与失败重试
@@ -16,6 +16,7 @@
 - **H7.2 HA 服务注册表**：`GET /api/services`、`POST /api/services/{domain}/{service}`，entity/device/area 目标与逐实体执行结果
 - **H7.3 HA 注册表视图**：`/api/config/areas|devices|entities`、区域/平台筛选与实体 `entity_category`
 - **H7.4 HA 共享卡片**：`EntityCard`/`EntityRow`/`AreaCard`、状态色与密度 tokens、Dashboard 与实体列表接入
+- **H7.5 MoreInfo 弹窗**：实体状态/属性/历史曲线/快捷动作，遮罩与 ESC 关闭，Dashboard 与实体列表入口
 
 ## 自动化测试
 
@@ -23,7 +24,7 @@
 |---|---|
 | 后端 pytest | **101 passed** |
 | 前端单元测试 | **24 passed** |
-| 新功能 Playwright E2E | **20 passed** |
+| 新功能 Playwright E2E | **23 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
 

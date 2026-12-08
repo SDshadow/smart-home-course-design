@@ -17,6 +17,7 @@ import {
 import AppNav from '../components/layout/AppNav';
 import AreaCard from '../components/ha/AreaCard';
 import EntityCard from '../components/ha/EntityCard';
+import MoreInfoDialog from '../components/ha/MoreInfoDialog';
 import { dashboardApi, entityApi, envApi, sceneApi, automationV2Api } from '../api/endpoints';
 import { formatTime } from '../api/client';
 import { useAuthStore } from '../store/useAuthStore';
@@ -40,6 +41,7 @@ export default function Dashboard() {
   const [automations, setAutomations] = useState([]);
   const [env, setEnv] = useState({ rooms: [] });
   const [busyEntity, setBusyEntity] = useState(null);
+  const [moreInfo, setMoreInfo] = useState(null);
   const [sceneStatus, setSceneStatus] = useState('');
   const [error, setError] = useState('');
   const [layout, setLayout] = useState(defaultLayout);
@@ -223,6 +225,7 @@ export default function Dashboard() {
                   busy={busyEntity === entity.entityId}
                   readOnly={!canControl}
                   onToggle={toggle}
+                  onOpen={setMoreInfo}
                 />
               ))}
             </div>
@@ -416,6 +419,18 @@ export default function Dashboard() {
           .map((section) => (
             <React.Fragment key={section.id}>{blocks[section.id]}</React.Fragment>
           ))}
+
+        {moreInfo && (
+          <MoreInfoDialog
+            entity={moreInfo}
+            onClose={() => setMoreInfo(null)}
+            onUpdated={(updated) =>
+              setEntities((items) =>
+                items.map((item) => (item.entityId === updated.entityId ? updated : item)),
+              )
+            }
+          />
+        )}
       </main>
     </div>
   );
