@@ -3836,6 +3836,207 @@ input[type='range'] {
   }
 }
 
+/* ---------- Dashboard card editor ---------- */
+.layout-card-editor {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sh-border);
+}
+
+.layout-card-editor h4 {
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+}
+
+.layout-card-editor p {
+  margin: 0 0 8px;
+  font-size: 0.66rem;
+}
+
+.layout-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.layout-card-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--sh-border);
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.layout-card-list li label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.layout-card-list input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--sh-accent);
+}
+
+.layout-card-list label span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.layout-card-list strong {
+  font-size: 0.72rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layout-card-list small {
+  font-size: 0.6rem;
+  color: var(--sh-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Command palette ---------- */
+.command-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 20px 20px;
+  background: rgba(4, 7, 14, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.command-palette {
+  width: min(620px, 100%);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(11, 17, 30, 0.99);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.command-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sh-border);
+  color: var(--sh-muted);
+}
+
+.command-search input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--sh-text);
+  font: inherit;
+  font-size: 0.86rem;
+  outline: none;
+}
+
+.command-results {
+  overflow: auto;
+  padding: 6px;
+}
+
+.command-empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--sh-muted);
+  font-size: 0.74rem;
+}
+
+.command-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sh-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.command-item.active {
+  background: rgba(139, 92, 246, 0.18);
+}
+
+.command-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.1);
+  color: #c4b5fd;
+}
+
+.command-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.command-copy strong {
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-copy small {
+  font-size: 0.62rem;
+  color: var(--sh-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-item kbd,
+.command-search kbd,
+.command-foot kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--sh-border);
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--sh-muted);
+  font-size: 0.6rem;
+}
+
+.command-foot {
+  display: flex;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--sh-border);
+  color: var(--sh-muted);
+  font-size: 0.62rem;
+}
+
 @keyframes ha-card-in {
   from {
     opacity: 0.6;

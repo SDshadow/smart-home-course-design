@@ -1,0 +1,33 @@
+import {
+  Bell,
+  Bolt,
+  Boxes,
+  Clapperboard,
+  Gauge,
+  LayoutDashboard,
+  Map as MapIcon,
+  Mic,
+  Plug,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+  Thermometer,
+} from 'lucide-react';
+
+export const APP_LINKS = [
+  { to: '/dashboard', label: '概览', icon: Gauge },
+  { to: '/editor', label: '户型编辑', icon: LayoutDashboard },
+  { to: '/devices', label: '设备中心', icon: SlidersHorizontal },
+  { to: '/areas', label: '区域', icon: MapIcon },
+  { to: '/assist', label: '语音', icon: Mic },
+  { to: '/entities', label: '实体', icon: Boxes },
+  { to: '/scenes', label: '场景', icon: Clapperboard },
+  { to: '/automations', label: '自动化', icon: Bolt },
+  { to: '/logbook', label: '日志', icon: ScrollText },
+  { to: '/notifications', label: '通知', icon: Bell },
+  { to: '/audit', label: '审计', icon: ShieldCheck, adminOnly: true },
+  { to: '/environment', label: '环境', icon: Thermometer },
+  { to: '/integrations', label: '集成', icon: Plug },
+  { to: '/settings', label: '设置', icon: Settings },
+];

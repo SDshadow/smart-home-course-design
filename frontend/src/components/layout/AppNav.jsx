@@ -1,45 +1,11 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import {
-  Bell,
-  Bolt,
-  Boxes,
-  Clapperboard,
-  Gauge,
-  LayoutDashboard,
-  LogOut,
-  Map as MapIcon,
-  Mic,
-  Plug,
-  ScrollText,
-  Settings,
-  ShieldCheck,
-  SlidersHorizontal,
-  Thermometer,
-  Wifi,
-  WifiOff,
-} from 'lucide-react';
+import { LogOut, Wifi, WifiOff } from 'lucide-react';
 
+import { APP_LINKS } from '../../constants/navigation';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useDeviceStore } from '../../store/useDeviceStore';
 import { roleLabel, can } from '../../utils/permissions';
-
-const links = [
-  { to: '/dashboard', label: '概览', icon: Gauge },
-  { to: '/editor', label: '户型编辑', icon: LayoutDashboard },
-  { to: '/devices', label: '设备中心', icon: SlidersHorizontal },
-  { to: '/areas', label: '区域', icon: MapIcon },
-  { to: '/assist', label: '语音', icon: Mic },
-  { to: '/entities', label: '实体', icon: Boxes },
-  { to: '/scenes', label: '场景', icon: Clapperboard },
-  { to: '/automations', label: '自动化', icon: Bolt },
-  { to: '/logbook', label: '日志', icon: ScrollText },
-  { to: '/notifications', label: '通知', icon: Bell },
-  { to: '/audit', label: '审计', icon: ShieldCheck, adminOnly: true },
-  { to: '/environment', label: '环境', icon: Thermometer },
-  { to: '/integrations', label: '集成', icon: Plug },
-  { to: '/settings', label: '设置', icon: Settings },
-];
 
 export default function AppNav() {
   const user = useAuthStore((state) => state.user);
@@ -59,7 +25,7 @@ export default function AppNav() {
       </NavLink>
 
       <nav className="app-nav-links">
-        {links
+        {APP_LINKS
           .filter((link) => !link.adminOnly || can(user, 'admin'))
           .map(({ to, label, icon: Icon }) => (
           <NavLink

@@ -19,6 +19,7 @@ import Login from './pages/Login';
 import Scenes from './pages/Scenes';
 import Settings from './pages/Settings';
 import NotificationToasts from './components/layout/NotificationToasts';
+import CommandPalette from './components/layout/CommandPalette';
 import { connectStateSocket, disconnectStateSocket } from './api/ws';
 import { notificationApi } from './api/endpoints';
 import { useAuthStore } from './store/useAuthStore';
@@ -71,6 +72,7 @@ export default function App() {
     <BrowserRouter>
       <AppSync />
       <NotificationToasts />
+      <CommandPalette />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route

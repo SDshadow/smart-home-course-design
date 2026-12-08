@@ -24,11 +24,15 @@ import { useAuthStore } from '../store/useAuthStore';
 import { can } from '../utils/permissions';
 import {
   DASHBOARD_SECTIONS,
+  applyCardLayout,
   defaultLayout,
+  moveCard,
   moveSection,
   normalizeLayout,
+  orderCardIds,
   reorderSection,
   sectionLabel,
+  toggleCard,
   toggleSection,
 } from '../utils/dashboardLayout';
 
@@ -132,13 +136,24 @@ export default function Dashboard() {
 
   const grouped = useMemo(() => {
     const map = new Map();
-    for (const entity of entities) {
+    for (const entity of applyCardLayout(entities, layout.cards)) {
       const key = entity.device?.areaName || '未分配区域';
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(entity);
     }
     return [...map.entries()];
-  }, [entities]);
+  }, [entities, layout.cards]);
+
+  const allEntityIds = useMemo(
+    () => entities.map((entity) => entity.entityId),
+    [entities],
+  );
+  const orderedDraftEntities = useMemo(() => {
+    const byId = new Map(entities.map((entity) => [entity.entityId, entity]));
+    return orderCardIds(allEntityIds, draftLayout.cards.order)
+      .map((id) => byId.get(id))
+      .filter(Boolean);
+  }, [entities, allEntityIds, draftLayout.cards.order]);
 
   const living = env.rooms?.find((room) => room.roomName === '客厅') || env.rooms?.[0];
   const activeCount = entities.filter(
@@ -411,6 +426,66 @@ export default function Dashboard() {
                 );
               })}
             </ul>
+
+            <div className="layout-card-editor" data-testid="layout-cards-editor">
+              <h4>实体卡片</h4>
+              <p className="muted">
+                勾选显示/隐藏实体卡片，使用上下箭头调整概览中的显示顺序；保存后立即生效。
+              </p>
+              <ul className="layout-card-list">
+                {orderedDraftEntities.map((entity, index) => {
+                  const visible = !draftLayout.cards.hidden.includes(entity.entityId);
+                  return (
+                    <li key={entity.entityId} data-testid={`layout-card-${entity.entityId}`}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={visible}
+                          onChange={(event) =>
+                            setDraftLayout((previous) =>
+                              toggleCard(previous, entity.entityId, event.target.checked),
+                            )
+                          }
+                          data-testid={`layout-card-visible-${entity.entityId}`}
+                        />
+                        <span>
+                          <strong>{entity.name}</strong>
+                          <small>{entity.entityId}</small>
+                        </span>
+                      </label>
+                      <div className="heading-actions">
+                        <button
+                          className="btn-ghost"
+                          disabled={index === 0}
+                          onClick={() =>
+                            setDraftLayout((previous) =>
+                              moveCard(previous, entity.entityId, -1, allEntityIds),
+                            )
+                          }
+                          aria-label="上移实体卡片"
+                          data-testid={`layout-card-up-${entity.entityId}`}
+                        >
+                          <ArrowUp size={13} />
+                        </button>
+                        <button
+                          className="btn-ghost"
+                          disabled={index === orderedDraftEntities.length - 1}
+                          onClick={() =>
+                            setDraftLayout((previous) =>
+                              moveCard(previous, entity.entityId, 1, allEntityIds),
+                            )
+                          }
+                          aria-label="下移实体卡片"
+                          data-testid={`layout-card-down-${entity.entityId}`}
+                        >
+                          <ArrowDown size={13} />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </section>
         )}
 

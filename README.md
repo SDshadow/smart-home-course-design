@@ -586,6 +586,14 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 接入：实体卡片右下角扳手按钮（实体页/区域页/设备详情页）、实体详情页「调用服务」按钮；成功后刷新列表/详情
 - `tests/ha-service-call.spec.ts` 模拟真实服务注册表与调用响应，验证字段生成、请求体、成功/失败状态、设备目标与详情页入口
 
+### 4.30 仪表盘卡片编辑与命令面板
+
+- `src/utils/dashboardLayout.js` 布局结构新增 `cards: { hidden, order }`：`normalizeLayout` 清洗未知/重复 ID，`applyCardLayout` 按保存顺序渲染并过滤隐藏卡片，`toggleCard`/`moveCard` 维护显隐和顺序
+- Dashboard 布局面板新增「实体卡片」列表：勾选显示/隐藏、上下箭头排序；保存继续走 `PUT /api/dashboard/layout`，无需后端变更，刷新后保持
+- 新增 `src/components/layout/CommandPalette.jsx`：`Ctrl/Cmd+K` 打开，搜索中文导航页面与 `/api/entities`；`↑/↓` 切换、`Enter` 跳转、`Esc`/遮罩关闭，页面按角色过滤审计入口
+- `src/constants/navigation.js` 统一导航定义，AppNav 与命令面板复用；不改变 F1–F5 页面路径
+- 新增 `tests/ha-dashboard-cards.spec.ts`、`tests/ha-command-palette.spec.ts` 与布局单元测试，验证隐藏/排序持久化、下次加载应用配置、页面/实体搜索跳转与键盘操作
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -731,7 +739,7 @@ npx playwright test tests/automation-editor.spec.ts
 ```
 
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
-- `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换、拖拽重排与排序边界
+- `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换、拖拽重排与排序边界；实体卡片 hidden/order 归一化、显隐、排序与渲染过滤
 - `tests/unit/permissions.test.js`：角色权限矩阵、API 权限回退与角色标签
 - `tests/unit/speech.test.js`：语音识别构造器探测、final/interim 结果合并、ASR 标点归一化与错误码文案
 - `tests/unit/haTokens.test.js`：实体状态 tone 映射、unknown/unavailable 区分与密度 tokens
@@ -750,6 +758,8 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/ha-more-info.spec.ts`：模拟实体详情/历史/命令接口，验证弹窗不跳页、快捷动作、遮罩与 ESC 关闭、传感器曲线和 Dashboard 磁贴入口
 - `tests/ha-registry-pages.spec.ts`：模拟注册表/状态接口，验证区域聚合、设备详情、实体 MoreInfo 入口与实体详情复用
 - `tests/ha-service-call.spec.ts`：模拟服务注册表与调用响应，验证字段生成、实体/设备目标、成功/失败状态与详情页入口
+- `tests/ha-dashboard-cards.spec.ts`：模拟布局/实体接口，验证卡片隐藏/排序持久化与下次加载应用
+- `tests/ha-command-palette.spec.ts`：模拟实体接口，验证 Ctrl+K、页面/实体搜索、箭头选择、回车跳转与 Esc 关闭
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
@@ -766,8 +776,8 @@ npx playwright test tests/automation-editor.spec.ts
 
 ## 9. 最终验收
 
-- 路线图 H1–H6 与 H7.1–H7.7 完成
-- 后端 101 passed；前端单元 27 passed；新功能 E2E 31 passed
+- 路线图 H1–H6 与 H7.1–H7.8 完成
+- 后端 101 passed；前端单元 31 passed；新功能 E2E 35 passed
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 

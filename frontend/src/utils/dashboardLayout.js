@@ -7,10 +7,21 @@ export const DASHBOARD_SECTIONS = [
 
 const SECTION_IDS = DASHBOARD_SECTIONS.map((item) => item.id);
 
+function uniqueStrings(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value.filter((item) => {
+    if (typeof item !== 'string' || !item || seen.has(item)) return false;
+    seen.add(item);
+    return true;
+  });
+}
+
 export function defaultLayout() {
   return {
     version: 1,
     sections: SECTION_IDS.map((id) => ({ id, visible: true })),
+    cards: { hidden: [], order: [] },
   };
 }
 
@@ -35,6 +46,10 @@ export function normalizeLayout(data) {
   return {
     version: 1,
     sections: order.map((id) => ({ id, visible: visibility[id] })),
+    cards: {
+      hidden: uniqueStrings(data?.cards?.hidden),
+      order: uniqueStrings(data?.cards?.order),
+    },
   };
 }
 
@@ -68,5 +83,53 @@ export function toggleSection(layout, id, visible) {
     sections: layout.sections.map((item) =>
       item.id === id ? { ...item, visible } : item,
     ),
+  };
+}
+
+/** Order entity ids using the saved card order, keeping unknown ids at the end. */
+export function orderCardIds(ids, savedOrder = []) {
+  const known = new Set(ids);
+  const ordered = [];
+  for (const id of savedOrder) {
+    if (known.has(id) && !ordered.includes(id)) ordered.push(id);
+  }
+  for (const id of ids) {
+    if (!ordered.includes(id)) ordered.push(id);
+  }
+  return ordered;
+}
+
+/** Apply hidden/order card settings to the entity list. */
+export function applyCardLayout(entities, cards) {
+  const hidden = new Set(cards?.hidden || []);
+  const byId = new Map(entities.map((entity) => [entity.entityId, entity]));
+  return orderCardIds(
+    entities.map((entity) => entity.entityId),
+    cards?.order || [],
+  )
+    .filter((id) => !hidden.has(id))
+    .map((id) => byId.get(id))
+    .filter(Boolean);
+}
+
+export function toggleCard(layout, entityId, visible) {
+  const hidden = new Set(layout.cards?.hidden || []);
+  if (visible) hidden.delete(entityId);
+  else hidden.add(entityId);
+  return {
+    ...layout,
+    cards: { hidden: [...hidden], order: [...(layout.cards?.order || [])] },
+  };
+}
+
+export function moveCard(layout, entityId, delta, allIds) {
+  const order = orderCardIds(allIds, layout.cards?.order || []);
+  const index = order.indexOf(entityId);
+  const target = index + delta;
+  if (index < 0 || target < 0 || target >= order.length) return layout;
+  [order[index], order[target]] = [order[target], order[index]];
+  return {
+    ...layout,
+    cards: { hidden: [...(layout.cards?.hidden || [])], order },
   };
 }

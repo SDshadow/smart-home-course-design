@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  applyCardLayout,
   defaultLayout,
+  moveCard,
   moveSection,
   normalizeLayout,
+  orderCardIds,
   reorderSection,
+  toggleCard,
   toggleSection,
 } from '../../src/utils/dashboardLayout.js';
 
@@ -75,4 +79,45 @@ test('ignores reorder calls with equal or out-of-range indexes', () => {
   assert.equal(reorderSection(layout, -1, 2), layout);
   assert.equal(reorderSection(layout, 0, 4), layout);
   assert.equal(reorderSection(layout, 4, 0), layout);
+});
+
+test('normalizes dashboard card hidden/order settings', () => {
+  const layout = normalizeLayout({
+    cards: { hidden: ['light.b', 'light.b', 3, null], order: ['light.b', 'light.a'] },
+  });
+  assert.deepEqual(layout.cards.hidden, ['light.b']);
+  assert.deepEqual(layout.cards.order, ['light.b', 'light.a']);
+  assert.deepEqual(normalizeLayout(null).cards, { hidden: [], order: [] });
+});
+
+test('orders card ids and keeps unknown ids at the end', () => {
+  assert.deepEqual(
+    orderCardIds(['a', 'b', 'c'], ['c', 'missing', 'a']),
+    ['c', 'a', 'b'],
+  );
+});
+
+test('applies hidden/order settings to entities', () => {
+  const entities = [
+    { entityId: 'a', name: 'A' },
+    { entityId: 'b', name: 'B' },
+    { entityId: 'c', name: 'C' },
+  ];
+  const result = applyCardLayout(entities, { hidden: ['b'], order: ['c', 'a'] });
+  assert.deepEqual(
+    result.map((item) => item.entityId),
+    ['c', 'a'],
+  );
+
+  const toggled = toggleCard(defaultLayout(), 'b', false);
+  assert.deepEqual(toggled.cards.hidden, ['b']);
+  assert.deepEqual(toggleCard(toggled, 'b', true).cards.hidden, []);
+});
+
+test('moves entity cards within bounds and persists the full order', () => {
+  const layout = { ...defaultLayout(), cards: { hidden: [], order: [] } };
+  const moved = moveCard(layout, 'b', -1, ['a', 'b', 'c']);
+  assert.deepEqual(moved.cards.order, ['b', 'a', 'c']);
+  assert.equal(moveCard(moved, 'b', -1, ['a', 'b', 'c']), moved);
+  assert.equal(moveCard(moved, 'c', 1, ['a', 'b', 'c']), moved);
 });

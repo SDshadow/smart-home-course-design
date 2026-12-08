@@ -105,7 +105,9 @@
 - MoreInfo 弹窗：实体卡片/磁贴点击打开、状态与属性、数值历史 Sparkline、快捷动作复用实体控件；遮罩/ESC/关闭按钮退出，弹窗内可跳转完整详情
 - 注册表页面：`/areas` 区域聚合（设备/实体/运行中统计、设备入口、实体 MoreInfo）、`/devices/:deviceId` 设备详情（平台/型号/identifiers/实体）；实体详情复用共享 MoreInfo 控件与属性
 - Service Call 对话框：服务/目标选择、按 selector 生成参数、pending/success/error 状态与逐实体结果；实体卡片扳手入口与实体详情页接入
-- 101 个后端测试、27 个前端单元测试、31 个门禁 Playwright 用例、前端 lint/build 通过
+- 仪表盘卡片编辑：布局面板显示/隐藏实体卡片、上下箭头排序，`cards.hidden/order` 随布局保存并即时生效
+- 命令面板：`Ctrl/Cmd+K` 搜索中文页面与实体，↑↓/Enter/Esc 键盘导航，回车跳转页面或实体详情
+- 101 个后端测试、31 个前端单元测试、35 个门禁 Playwright 用例、前端 lint/build 通过
 
 ## H7 HA 体感对齐
 
@@ -126,7 +128,7 @@
 - [x] H7.5 MoreInfoDialog：点击实体卡片打开弹窗，展示状态、属性、历史曲线与快捷动作；支持遮罩/ESC 关闭，不跳页
 - [x] H7.6 区域/设备/实体页面：基于注册表 API 增加区域聚合页、设备详情页，实体详情复用 MoreInfo；导航保持中文
 - [x] H7.7 Service Call 对话框：服务选择、目标选择、按 schema 生成字段、执行状态 pending/success/error；接入实体卡片和详情页
-- [ ] H7.8 仪表盘编辑与命令面板：HA 卡片添加/隐藏/排序并保存；`Ctrl/Cmd + K` 搜索实体和页面，回车跳转
+- [x] H7.8 仪表盘编辑与命令面板：HA 卡片添加/隐藏/排序并保存；`Ctrl/Cmd + K` 搜索实体和页面，回车跳转
 
 ## 验收口径
 
