@@ -735,7 +735,7 @@ npx playwright test tests/automation-editor.spec.ts
 ## 9. 最终验收
 
 - 路线图 H1–H6 与 H7.1–H7.4 完成
-- 后端 98 passed；前端单元 24 passed；新功能 E2E 20 passed
+- 后端 101 passed；前端单元 24 passed；新功能 E2E 20 passed
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 

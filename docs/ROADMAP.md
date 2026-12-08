@@ -102,7 +102,7 @@
 - HA 服务注册表：`GET /api/services` 输出 6 个领域/服务/字段/selector；`POST /api/services/{domain}/{service}` 解析 entity/device/area 目标并复用实体命令链执行，返回逐实体结果与变更状态
 - HA 注册表视图：`GET /api/config/areas|devices|entities` 输出 `area_id/device_id/platform/unique_id/entity_category` 等字段，支持领域/区域/设备/平台筛选，传感器附属实体标记 `diagnostic`
 - HA 共享卡片：`EntityCard`（卡片/磁贴）、`EntityRow`、`AreaCard` + 状态色/密度 tokens；Dashboard 与实体列表统一接入，实体页新增卡片/列表视图与标准/紧凑密度切换
-- 98 个后端测试、24 个前端单元测试、20 个门禁 Playwright 用例、前端 lint/build 通过
+- 101 个后端测试、24 个前端单元测试、20 个门禁 Playwright 用例、前端 lint/build 通过
 
 ## H7 HA 体感对齐
 
