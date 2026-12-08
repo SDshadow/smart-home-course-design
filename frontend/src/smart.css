@@ -3645,6 +3645,62 @@ input[type='range'] {
   animation: ha-card-in 0.18s ease;
 }
 
+.area-index-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.area-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 0.66rem;
+  color: var(--sh-muted);
+}
+
+.area-device-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.device-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.info-list {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 7px 12px;
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.info-list dt {
+  color: var(--sh-muted);
+}
+
+.info-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.info-list a {
+  color: #c4b5fd;
+}
+
+@media (max-width: 900px) {
+  .device-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @keyframes ha-card-in {
   from {
     opacity: 0.6;

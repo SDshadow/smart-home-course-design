@@ -4,15 +4,14 @@ import { ArrowLeft, Check, Copy, Radio, RefreshCw } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
 import EntityIcon from '../components/entities/EntityIcon';
-import EntityControls from '../components/entities/EntityControls';
-import Sparkline from '../components/devices/Sparkline';
+import {
+  MoreInfoAttributes,
+  MoreInfoControls,
+  MoreInfoHistory,
+} from '../components/ha/EntityMoreInfo';
 import { entityApi } from '../api/endpoints';
 import { formatTime } from '../api/client';
-import {
-  ATTRIBUTE_LABELS,
-  DOMAIN_LABELS,
-  formatEntityState,
-} from '../constants/labels';
+import { DOMAIN_LABELS, formatEntityState } from '../constants/labels';
 
 export default function EntityDetail() {
   const { entityId: rawId } = useParams();
@@ -93,7 +92,6 @@ export default function EntityDetail() {
   }
 
   const stateText = formatEntityState(entity.domain, entity.state, entity.unit);
-  const attributes = Object.entries(entity.attributes || {}).filter(([key]) => key !== 'friendly_name');
 
   return (
     <div className="app-page">
@@ -159,23 +157,14 @@ export default function EntityDetail() {
 
           <section className="panel">
             <h3>控制</h3>
-            <EntityControls entity={entity} busy={busy} onCommand={send} />
-            {busy && <div className="muted">正在下发服务调用…</div>}
+            <MoreInfoControls detail={entity} busy={busy} onCommand={send} />
           </section>
         </div>
 
         <div className="entity-detail-grid">
           <section className="panel">
             <h3>属性</h3>
-            <div className="attribute-table">
-              {attributes.length === 0 && <div className="muted">该实体没有额外属性</div>}
-              {attributes.map(([key, value]) => (
-                <div key={key} className="attribute-row">
-                  <span>{ATTRIBUTE_LABELS[key] || key}</span>
-                  <strong>{Array.isArray(value) ? value.join(' / ') : String(value ?? '--')}</strong>
-                </div>
-              ))}
-            </div>
+            <MoreInfoAttributes detail={entity} exclude={['friendly_name']} />
           </section>
 
           <section className="panel">
@@ -207,7 +196,12 @@ export default function EntityDetail() {
           <h3>历史</h3>
           {isNumeric ? (
             <div className="chart-block">
-              <Sparkline points={numericHistory} unit={entity.unit || ''} color="#a78bfa" width={560} height={90} />
+              <MoreInfoHistory
+                detail={entity}
+                history={history}
+                width={560}
+                height={90}
+              />
             </div>
           ) : (
             <div className="state-timeline">

@@ -103,6 +103,35 @@ export const entityApi = {
   mqttStatus: () => api('/integrations/mqtt/status'),
 };
 
+export const stateApi = {
+  list: (entityIds = []) => {
+    const query = new URLSearchParams();
+    entityIds.forEach((entityId) => query.append('entity_id', entityId));
+    const suffix = query.toString() ? `?${query}` : '';
+    return api(`/states${suffix}`);
+  },
+};
+
+export const registryApi = {
+  areas: () => api('/config/areas'),
+  devices: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.areaId) query.set('area_id', params.areaId);
+    if (params.platform) query.set('platform', params.platform);
+    const suffix = query.toString() ? `?${query}` : '';
+    return api(`/config/devices${suffix}`);
+  },
+  entities: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.domain) query.set('domain', params.domain);
+    if (params.areaId) query.set('area_id', params.areaId);
+    if (params.deviceId) query.set('device_id', params.deviceId);
+    if (params.platform) query.set('platform', params.platform);
+    const suffix = query.toString() ? `?${query}` : '';
+    return api(`/config/entities${suffix}`);
+  },
+};
+
 export const integrationApi = {
   status: () => api('/integrations/mqtt/status'),
   topics: () => api('/integrations/mqtt/topics'),

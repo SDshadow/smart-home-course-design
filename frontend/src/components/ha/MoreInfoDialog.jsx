@@ -1,28 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 
-import EntityIcon from '../entities/EntityIcon';
-import EntityControls from '../entities/EntityControls';
-import Sparkline from '../devices/Sparkline';
+import {
+  MoreInfoAttributes,
+  MoreInfoControls,
+  MoreInfoHistory,
+  MoreInfoIdentity,
+  MoreInfoState,
+} from './EntityMoreInfo';
 import { entityApi } from '../../api/endpoints';
-import { formatTime } from '../../api/client';
-import { ATTRIBUTE_LABELS, DOMAIN_LABELS, formatEntityState } from '../../constants/labels';
-import { entityTone } from '../../constants/haTokens';
-
-function formatAttribute(value) {
-  if (Array.isArray(value)) return value.join('、');
-  if (typeof value === 'boolean') return value ? '是' : '否';
-  if (value && typeof value === 'object') return JSON.stringify(value);
-  return String(value ?? '--');
-}
-
-function numericHistory(history) {
-  return (history || [])
-    .map((row) => Number(row.state))
-    .filter((value) => !Number.isNaN(value));
-}
 
 /**
  * HA-like MoreInfo dialog. Shows live state, attributes, history curve and the
@@ -40,7 +28,7 @@ export default function MoreInfoDialog({ entity, onClose, onUpdated }) {
     setDetail(entity);
     setHistory([]);
     setError('');
-    if (!entityId) return;
+    if (!entityId) return undefined;
 
     let cancelled = false;
     setLoading(true);
@@ -76,13 +64,6 @@ export default function MoreInfoDialog({ entity, onClose, onUpdated }) {
     };
   }, [entityId, onClose]);
 
-  const points = useMemo(() => numericHistory(history), [history]);
-  const attributes = Object.entries(detail?.attributes || {});
-  const tone = entityTone(detail);
-  const stateText = detail
-    ? formatEntityState(detail.domain, detail.state, detail.unit)
-    : '';
-
   if (!entity) return null;
 
   const send = async (service, data = {}) => {
@@ -116,13 +97,7 @@ export default function MoreInfoDialog({ entity, onClose, onUpdated }) {
         onClick={(event) => event.stopPropagation()}
       >
         <header className="ha-more-info-head">
-          <span className={`entity-icon domain-${detail?.domain}`}>
-            <EntityIcon domain={detail?.domain} size={22} />
-          </span>
-          <div className="ha-more-info-title">
-            <h3 id="ha-more-info-title">{detail?.name || entityId}</h3>
-            <code>{entityId}</code>
-          </div>
+          <MoreInfoIdentity detail={{ ...detail, entityId }} />
           <button
             type="button"
             className="ha-more-info-close"
@@ -134,13 +109,7 @@ export default function MoreInfoDialog({ entity, onClose, onUpdated }) {
           </button>
         </header>
 
-        <div className="ha-more-info-state">
-          <strong>{stateText}</strong>
-          <span className={`entity-state tone-${tone}`}>
-            {DOMAIN_LABELS[detail?.domain] || detail?.domain}
-          </span>
-          <span className="muted">更新于 {formatTime(detail?.lastChanged)}</span>
-        </div>
+        <MoreInfoState detail={detail} />
 
         {error && <div className="alert error">{error}</div>}
 
@@ -149,42 +118,20 @@ export default function MoreInfoDialog({ entity, onClose, onUpdated }) {
             <h4>快捷动作</h4>
             {loading && !detail?.attributes ? (
               <div className="muted">加载中…</div>
-            ) : detail ? (
-              <EntityControls entity={detail} busy={busy} onCommand={send} />
             ) : (
-              <div className="muted">暂无数据</div>
+              <MoreInfoControls detail={detail} busy={busy} onCommand={send} />
             )}
           </section>
 
           <section>
             <h4>属性</h4>
-            <dl className="ha-attribute-list" data-testid="more-info-attributes">
-              {attributes.length === 0 && <dd className="muted">暂无属性</dd>}
-              {attributes.map(([key, value]) => (
-                <React.Fragment key={key}>
-                  <dt>{ATTRIBUTE_LABELS[key] || key}</dt>
-                  <dd>{formatAttribute(value)}</dd>
-                </React.Fragment>
-              ))}
-            </dl>
+            <MoreInfoAttributes detail={detail} />
           </section>
         </div>
 
         <section className="ha-more-info-history">
           <h4>历史曲线</h4>
-          {loading ? (
-            <div className="muted">加载中…</div>
-          ) : points.length >= 2 ? (
-            <Sparkline
-              points={points}
-              width={420}
-              height={70}
-              unit={detail?.unit || ''}
-              color={tone === 'active' ? '#4ade80' : '#a78bfa'}
-            />
-          ) : (
-            <div className="muted">该实体暂无足够的数值历史（状态型实体的变化记录在详情页历史列表）。</div>
-          )}
+          <MoreInfoHistory detail={detail} history={history} loading={loading} />
         </section>
 
         <footer className="ha-more-info-foot">

@@ -568,6 +568,15 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 关闭方式：右上角按钮、底部「关闭」、点击遮罩、`Esc`；打开时锁定页面滚动。页脚保留「打开完整详情」链接按需跳转
 - Dashboard 与实体列表统一接入；新增 `tests/ha-more-info.spec.ts` 模拟真实 API 验证不跳页、快捷动作、遮罩/ESC、传感器曲线与 Dashboard 磁贴
 
+### 4.28 区域与设备详情页
+
+- `src/api/endpoints.js` 新增 `registryApi`（`/api/config/areas|devices|entities`）与 `stateApi`（`/api/states`）；注册表元数据与状态在页面侧按 entity_id 合并
+- `/areas` 区域聚合页：读取区域/设备/实体/状态，按 `area_id` 分组展示区域卡片、设备标签、实体卡片与运行中统计；设备标签跳转设备详情，实体卡片打开 MoreInfo，导航新增中文「区域」
+- `/devices/:deviceId` 设备详情页：展示平台、型号、制造商、对象 ID、identifiers、区域与关联实体；实体卡片打开 MoreInfo；未知设备显示空态并可返回设备中心
+- `src/components/ha/EntityMoreInfo.jsx`：抽出 MoreInfo 的状态、快捷动作、属性与历史曲线组件；弹窗和实体详情页共用，实体详情页替换原有重复控制/属性实现
+- `src/utils/registry.js`：注册表实体 + HA 状态 → 共享卡片结构，并提供状态索引与区域分组；新增单元测试覆盖缺省状态与未分配区域
+- 新增 `tests/ha-registry-pages.spec.ts` 模拟真实注册表/状态响应，验证区域聚合、设备详情、MoreInfo 入口与实体详情复用；不修改 F1–F5 演示路径
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -717,6 +726,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/unit/permissions.test.js`：角色权限矩阵、API 权限回退与角色标签
 - `tests/unit/speech.test.js`：语音识别构造器探测、final/interim 结果合并、ASR 标点归一化与错误码文案
 - `tests/unit/haTokens.test.js`：实体状态 tone 映射、unknown/unavailable 区分与密度 tokens
+- `tests/unit/registry.test.js`：注册表实体与 HA 状态合并、缺省状态、区域分组
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
 - `tests/assist-voice.spec.ts`：模拟 Web Speech 与 Assist API，验证识别后自动发送、TTS 播报、多轮上下文与不支持时的文字降级
 - `tests/nl-safety.spec.ts`：模拟 API，验证危险指令确认面板、令牌随文本失效、确认后执行以及白名单拦截提示
@@ -729,6 +739,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/render-3d.spec.ts`：打开 3D 视图，验证 WebGL2 上下文、画布尺寸、首帧非空与 2D 回切，控制台无错误
 - `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证实体页共享卡片/状态色/密度/列表切换与 Dashboard 磁贴状态切换
 - `tests/ha-more-info.spec.ts`：模拟实体详情/历史/命令接口，验证弹窗不跳页、快捷动作、遮罩与 ESC 关闭、传感器曲线和 Dashboard 磁贴入口
+- `tests/ha-registry-pages.spec.ts`：模拟注册表/状态接口，验证区域聚合、设备详情、实体 MoreInfo 入口与实体详情复用
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
@@ -745,8 +756,8 @@ npx playwright test tests/automation-editor.spec.ts
 
 ## 9. 最终验收
 
-- 路线图 H1–H6 与 H7.1–H7.5 完成
-- 后端 101 passed；前端单元 24 passed；新功能 E2E 23 passed
+- 路线图 H1–H6 与 H7.1–H7.6 完成
+- 后端 101 passed；前端单元 27 passed；新功能 E2E 27 passed
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 
