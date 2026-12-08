@@ -538,6 +538,15 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 响应：`{"domain","service","success","count","changed":[...HA State...],"results":[{"entityId","status","error","commandId","requestId","capability","value"}]}`；单实体失败会出现在 `results` 中并令 `success=false`，不中断其他实体
 - 未登录 `401`，访客 `403`；不改变 `/api/entities`、F1–F5 页面与既有演示路径
 
+### 4.25 HA 注册表视图
+
+- `GET /api/config/areas`：返回 `id`/`area_id`（`room_<id>`）、`name`、`icon`、`floor_id`、`aliases`、`labels`、`picture`
+- `GET /api/config/devices`：返回 `id`、`name`、`area_id`、`platform`、`type_key`、`manufacturer`、`model`、`model_id`、`identifiers`、`connections`、`disabled_by`、`hidden_by`、`entry_type` 等；内置演示设备 `platform=demo`，MQTT 导入设备 `platform=mqtt`
+- `GET /api/config/entities`：返回 `id`/`entity_id`、`unique_id`、`name`、`domain`、`platform`、`device_id`、`area_id`、`entity_category`、`disabled_by`、`hidden_by`、单位与 device/state class
+- 传感器领域附属在可执行设备上的读数（如空调室温/湿度、除湿机湿度）标记 `entity_category=diagnostic`；环境传感器设备自身的读数保持 `null`
+- 查询筛选：`/devices` 支持 `area_id`、`platform`；`/entities` 支持 `domain`、`area_id`、`device_id`、`platform`；`area_id` 同时接受 `room_3` 与 `3`，非法值返回 `422`
+- 三个接口均只读，需要登录，访客可查看；不新增数据表，也不改变 `/api/entities` 与现有页面
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -579,6 +588,9 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | GET | `/api/states` | HA 兼容状态列表（`entity_id/state/attributes/last_changed/last_reported/context`） |
 | GET | `/api/services` | HA 服务注册表（domain/service/fields/selector/target） |
 | POST | `/api/services/{domain}/{service}` | 服务调用，支持 entity/device/area 目标（需 `control`） |
+| GET | `/api/config/areas` | HA 区域注册表（`area_id/name/floor_id`） |
+| GET | `/api/config/devices` | HA 设备注册表（区域/平台/型号/identifiers，可筛选） |
+| GET | `/api/config/entities` | HA 实体注册表（`unique_id/platform/entity_category`，可筛选） |
 | GET | `/api/logbook` | 实体/场景/自动化统一时间线 |
 | GET | `/api/integrations/mqtt/status` | MQTT 连接状态、发布/导入/可用性统计 |
 | GET | `/api/integrations/mqtt/topics` | 基础主题、订阅模式与逐实体主题 |
@@ -666,6 +678,7 @@ cd backend
 - `tests/test_health.py`：`/api/health` 数据库/WS/MQTT/自动化指标、队列计数与 degraded 原因汇总
 - `tests/test_ha_states.py`：`/api/states` HA 状态字段/筛选/鉴权、WS `get_states`、`state_changed` 订阅事件与订阅隔离
 - `tests/test_services.py`：服务注册表字段/selector、实体/设备/区域目标、服务数据与目标校验、访客 403
+- `tests/test_config_registry.py`：区域/设备/实体注册表字段、区域与平台关联、`diagnostic` 分类、筛选与鉴权
 - `tests/test_intents.py`：意图注册表接口、HA 服务映射、关键词解析 `hassIntent` 注记与 serviceData
 - `tests/test_assist.py`：对话创建/列表/消息历史、多轮房间/设备上下文复用、全局指令不继承上下文与用户隔离
 - `tests/test_disambiguation.py`：别名派生、最长别名优先、房间/设备多目标消歧、候选列表与对话 resolution
