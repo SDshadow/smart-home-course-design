@@ -6,6 +6,7 @@ import AppNav from '../components/layout/AppNav';
 import AreaCard from '../components/ha/AreaCard';
 import EntityCard from '../components/ha/EntityCard';
 import MoreInfoDialog from '../components/ha/MoreInfoDialog';
+import ServiceCallDialog from '../components/ha/ServiceCallDialog';
 import { registryApi, stateApi } from '../api/endpoints';
 import { isEntityActive } from '../constants/haTokens';
 import { buildStateMap, groupEntitiesByArea, registryEntityToCard } from '../utils/registry';
@@ -18,6 +19,7 @@ export default function Areas() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [moreInfo, setMoreInfo] = useState(null);
+  const [serviceEntity, setServiceEntity] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -173,6 +175,7 @@ export default function Areas() {
                         key={card.entityId}
                         entity={card}
                         onOpen={setMoreInfo}
+                        onService={setServiceEntity}
                       />
                     ))}
                   </div>
@@ -189,6 +192,13 @@ export default function Areas() {
             entity={moreInfo}
             onClose={() => setMoreInfo(null)}
             onUpdated={onUpdated}
+          />
+        )}
+        {serviceEntity && (
+          <ServiceCallDialog
+            entity={serviceEntity}
+            onClose={() => setServiceEntity(null)}
+            onSuccess={load}
           />
         )}
       </main>

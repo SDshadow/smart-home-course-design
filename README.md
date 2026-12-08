@@ -577,6 +577,15 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - `src/utils/registry.js`：注册表实体 + HA 状态 → 共享卡片结构，并提供状态索引与区域分组；新增单元测试覆盖缺省状态与未分配区域
 - 新增 `tests/ha-registry-pages.spec.ts` 模拟真实注册表/状态响应，验证区域聚合、设备详情、MoreInfo 入口与实体详情复用；不修改 F1–F5 演示路径
 
+### 4.29 Service Call 对话框
+
+- `src/api/endpoints.js` 新增 `serviceApi`：读取 `/api/services` 注册表并调用 `POST /api/services/{domain}/{service}`
+- `src/components/ha/ServiceCallDialog.jsx`：领域/服务下拉、目标类型（实体/设备/区域）与目标输入；实体入口自动预填当前 entity_id，设备/区域自动预填设备与区域 ID
+- 参数按服务 `fields` 的 `selector` 生成：`number` → 数字输入（min/max/step）、`select` → 下拉、`boolean` → 勾选，其余为文本；必填字段使用原生 `required`
+- 提交状态：`pending` 显示「执行中…」并禁用按钮；`success` 显示更新实体数、逐实体结果（成功/失败原因）；`error` 保留弹窗并显示后端中文错误
+- 接入：实体卡片右下角扳手按钮（实体页/区域页/设备详情页）、实体详情页「调用服务」按钮；成功后刷新列表/详情
+- `tests/ha-service-call.spec.ts` 模拟真实服务注册表与调用响应，验证字段生成、请求体、成功/失败状态、设备目标与详情页入口
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -740,6 +749,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证实体页共享卡片/状态色/密度/列表切换与 Dashboard 磁贴状态切换
 - `tests/ha-more-info.spec.ts`：模拟实体详情/历史/命令接口，验证弹窗不跳页、快捷动作、遮罩与 ESC 关闭、传感器曲线和 Dashboard 磁贴入口
 - `tests/ha-registry-pages.spec.ts`：模拟注册表/状态接口，验证区域聚合、设备详情、实体 MoreInfo 入口与实体详情复用
+- `tests/ha-service-call.spec.ts`：模拟服务注册表与调用响应，验证字段生成、实体/设备目标、成功/失败状态与详情页入口
 
 前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
 
@@ -756,8 +766,8 @@ npx playwright test tests/automation-editor.spec.ts
 
 ## 9. 最终验收
 
-- 路线图 H1–H6 与 H7.1–H7.6 完成
-- 后端 101 passed；前端单元 27 passed；新功能 E2E 27 passed
+- 路线图 H1–H6 与 H7.1–H7.7 完成
+- 后端 101 passed；前端单元 27 passed；新功能 E2E 31 passed
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 

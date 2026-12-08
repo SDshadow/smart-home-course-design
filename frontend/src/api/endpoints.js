@@ -103,6 +103,15 @@ export const entityApi = {
   mqttStatus: () => api('/integrations/mqtt/status'),
 };
 
+export const serviceApi = {
+  list: () => api('/services'),
+  call: (domain, service, target, data = {}) =>
+    api(`/services/${encodeURIComponent(domain)}/${encodeURIComponent(service)}`, {
+      method: 'POST',
+      body: { target, data },
+    }),
+};
+
 export const stateApi = {
   list: (entityIds = []) => {
     const query = new URLSearchParams();

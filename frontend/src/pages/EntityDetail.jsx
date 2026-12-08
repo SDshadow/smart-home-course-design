@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Copy, Radio, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Radio, RefreshCw, Wrench } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
 import EntityIcon from '../components/entities/EntityIcon';
+import Sparkline from '../components/devices/Sparkline';
 import {
   MoreInfoAttributes,
   MoreInfoControls,
   MoreInfoHistory,
 } from '../components/ha/EntityMoreInfo';
+import ServiceCallDialog from '../components/ha/ServiceCallDialog';
 import { entityApi } from '../api/endpoints';
 import { formatTime } from '../api/client';
 import { DOMAIN_LABELS, formatEntityState } from '../constants/labels';
@@ -23,6 +25,7 @@ export default function EntityDetail() {
   const [mqtt, setMqtt] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [serviceOpen, setServiceOpen] = useState(false);
   const [copied, setCopied] = useState('');
 
   const load = async () => {
@@ -115,6 +118,9 @@ export default function EntityDetail() {
             <span className={`online-dot ${entity.available ? 'on' : ''}`}>
               {entity.available ? '可用' : '不可用'}
             </span>
+            <button className="btn-ghost" onClick={() => setServiceOpen(true)} data-testid="open-service-call">
+              <Wrench size={14} /> 调用服务
+            </button>
             <button className="btn-ghost" onClick={load}>
               <RefreshCw size={14} /> 刷新
             </button>
@@ -264,6 +270,14 @@ export default function EntityDetail() {
             <div className="muted">该实体不是数值型，暂无统计聚合。</div>
           )}
         </section>
+
+        {serviceOpen && (
+          <ServiceCallDialog
+            entity={entity}
+            onClose={() => setServiceOpen(false)}
+            onSuccess={load}
+          />
+        )}
       </main>
     </div>
   );

@@ -6,6 +6,7 @@ import AreaCard from '../components/ha/AreaCard';
 import EntityCard from '../components/ha/EntityCard';
 import EntityRow from '../components/ha/EntityRow';
 import MoreInfoDialog from '../components/ha/MoreInfoDialog';
+import ServiceCallDialog from '../components/ha/ServiceCallDialog';
 import EntityIcon from '../components/entities/EntityIcon';
 import { entityApi } from '../api/endpoints';
 import { DOMAIN_LABELS } from '../constants/labels';
@@ -23,6 +24,7 @@ export default function Entities() {
   const [view, setView] = useState('cards');
   const [density, setDensity] = useState(DENSITIES.comfortable.id);
   const [moreInfo, setMoreInfo] = useState(null);
+  const [serviceEntity, setServiceEntity] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const rooms = useCatalogStore((state) => state.rooms);
@@ -189,6 +191,7 @@ export default function Entities() {
                     entity={entity}
                     density={density}
                     onOpen={setMoreInfo}
+                    onService={setServiceEntity}
                   />
                 ))}
               </div>
@@ -210,6 +213,13 @@ export default function Entities() {
                 items.map((item) => (item.entityId === updated.entityId ? updated : item)),
               )
             }
+          />
+        )}
+        {serviceEntity && (
+          <ServiceCallDialog
+            entity={serviceEntity}
+            onClose={() => setServiceEntity(null)}
+            onSuccess={load}
           />
         )}
       </main>

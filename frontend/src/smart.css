@@ -3701,6 +3701,141 @@ input[type='range'] {
   }
 }
 
+.ha-entity-card-shell {
+  position: relative;
+}
+
+.ha-entity-card-shell .entity-card {
+  width: 100%;
+}
+
+.ha-entity-card-shell .entity-meta {
+  padding-right: 28px;
+}
+
+.ha-service-trigger {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.82);
+  color: var(--sh-muted);
+  cursor: pointer;
+}
+
+.ha-service-trigger:hover {
+  color: var(--sh-text);
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+/* ---------- Service call dialog ---------- */
+.ha-service-call {
+  width: min(700px, 100%);
+}
+
+.ha-service-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ha-service-form label,
+.ha-service-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.68rem;
+  color: var(--sh-muted);
+}
+
+.ha-service-target {
+  grid-column: 1 / -1;
+}
+
+.ha-service-form select,
+.ha-service-form input,
+.ha-service-field select,
+.ha-service-field input {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--sh-border);
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--sh-text);
+  font: inherit;
+}
+
+.ha-service-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--sh-border);
+  background: rgba(148, 163, 184, 0.03);
+}
+
+.ha-service-fields h4 {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--sh-muted);
+}
+
+.ha-service-field span em {
+  color: var(--ha-state-unavailable);
+  font-style: normal;
+  margin-left: 2px;
+}
+
+.ha-service-field small {
+  font-size: 0.6rem;
+  color: var(--sh-muted);
+}
+
+.ha-service-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 140px;
+  overflow: auto;
+  font-size: 0.68rem;
+}
+
+.ha-service-results li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.05);
+}
+
+.ha-service-results strong {
+  color: var(--ha-state-inactive);
+}
+
+.ha-service-results strong.ok {
+  color: var(--ha-state-active);
+}
+
+.ha-service-results strong.failed {
+  color: var(--ha-state-unavailable);
+}
+
+@media (max-width: 760px) {
+  .ha-service-form {
+    grid-template-columns: 1fr;
+  }
+}
+
 @keyframes ha-card-in {
   from {
     opacity: 0.6;

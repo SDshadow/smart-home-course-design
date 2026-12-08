@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Wrench } from 'lucide-react';
 
 import EntityIcon from '../entities/EntityIcon';
 import { formatTime } from '../../api/client';
@@ -28,6 +29,7 @@ export default function EntityCard({
   readOnly = false,
   onToggle,
   onOpen,
+  onService,
 }) {
   const tone = entityTone(entity);
   const active = isEntityActive(entity);
@@ -110,23 +112,19 @@ export default function EntityCard({
     </>
   );
 
-  if (onOpen) {
-    return (
-      <button
-        type="button"
-        className="entity-card ha-entity-card ha-entity-card-button"
-        data-density={density}
-        data-tone={tone}
-        data-testid={`entity-card-${entity.entityId}`}
-        onClick={() => onOpen(entity)}
-        aria-label={openLabel}
-      >
-        {content}
-      </button>
-    );
-  }
-
-  return (
+  const card = onOpen ? (
+    <button
+      type="button"
+      className="entity-card ha-entity-card ha-entity-card-button"
+      data-density={density}
+      data-tone={tone}
+      data-testid={`entity-card-${entity.entityId}`}
+      onClick={() => onOpen(entity)}
+      aria-label={openLabel}
+    >
+      {content}
+    </button>
+  ) : (
     <Link
       to={`/entities/${encodeURIComponent(entity.entityId)}`}
       className="entity-card ha-entity-card"
@@ -136,5 +134,23 @@ export default function EntityCard({
     >
       {content}
     </Link>
+  );
+
+  if (!onService) return card;
+
+  return (
+    <div className="ha-entity-card-shell" data-tone={tone}>
+      {card}
+      <button
+        type="button"
+        className="ha-service-trigger"
+        title="调用服务"
+        aria-label={`调用 ${entity.name} 的服务`}
+        onClick={() => onService(entity)}
+        data-testid={`service-call-${entity.entityId}`}
+      >
+        <Wrench size={13} />
+      </button>
+    </div>
   );
 }

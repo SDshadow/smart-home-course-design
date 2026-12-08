@@ -5,6 +5,7 @@ import { ArrowLeft, Boxes, Map as MapIcon, RefreshCw, SlidersHorizontal } from '
 import AppNav from '../components/layout/AppNav';
 import EntityCard from '../components/ha/EntityCard';
 import MoreInfoDialog from '../components/ha/MoreInfoDialog';
+import ServiceCallDialog from '../components/ha/ServiceCallDialog';
 import { registryApi, stateApi } from '../api/endpoints';
 import { buildStateMap, registryEntityToCard } from '../utils/registry';
 
@@ -17,6 +18,7 @@ export default function DeviceDetail() {
   const [error, setError] = useState('');
   const [notFound, setNotFound] = useState(false);
   const [moreInfo, setMoreInfo] = useState(null);
+  const [serviceEntity, setServiceEntity] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -182,7 +184,12 @@ export default function DeviceDetail() {
             ) : (
               <div className="entity-grid">
                 {cards.map((card) => (
-                  <EntityCard key={card.entityId} entity={card} onOpen={setMoreInfo} />
+                  <EntityCard
+                    key={card.entityId}
+                    entity={card}
+                    onOpen={setMoreInfo}
+                    onService={setServiceEntity}
+                  />
                 ))}
               </div>
             )}
@@ -194,6 +201,13 @@ export default function DeviceDetail() {
             entity={moreInfo}
             onClose={() => setMoreInfo(null)}
             onUpdated={onUpdated}
+          />
+        )}
+        {serviceEntity && (
+          <ServiceCallDialog
+            entity={serviceEntity}
+            onClose={() => setServiceEntity(null)}
+            onSuccess={load}
           />
         )}
       </main>
