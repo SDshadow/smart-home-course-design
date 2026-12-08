@@ -7,6 +7,7 @@ mkdir -p /tmp/mosquitto
 : "${MQTT_PASSWORD:=smarthome}"
 
 # Demo credentials are generated at container start; change them via .env.
+rm -f /tmp/mosquitto/passwd
 mosquitto_passwd -b -c /tmp/mosquitto/passwd "$MQTT_USERNAME" "$MQTT_PASSWORD"
 
 cat > /tmp/mosquitto/acl <<EOF
