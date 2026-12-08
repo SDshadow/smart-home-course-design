@@ -100,9 +100,26 @@
 - 危险操作确认与白名单：HMAC 确认令牌绑定用户/文本/设备、`ASSIST_ALLOWED_TYPES` 设备类型白名单、`ASSIST_CONFIRM_TYPES` 高危类型、`assist.blocked/confirmed` 审计、设备中心确认面板与拦截提示
 - 84 个后端测试、21 个前端单元测试、18 个门禁 Playwright 用例、前端 lint/build 通过
 
-## 下一批
+## H7 HA 体感对齐
 
-全部路线图任务已完成。最终验收记录见 `docs/ACCEPTANCE.md`。
+目标：不 fork Home Assistant Core 或 Frontend，不引入 Lit；在现有 React + FastAPI 上实现一层 HA 兼容契约和交互组件，让信息架构、卡片、弹窗、服务调用和编辑体验先接近 HA。
+
+约束：
+
+- 每个任务只做一个最小闭环：实现 → 后端测试/前端测试 → 文档 → commit → push。
+- 新增 HA 兼容 API 时保留现有接口，不破坏 F1–F5、E1/E3 和现有页面。
+- 前端继续使用 React，不引入 HA 前端源码；借鉴交互模式与数据结构。
+- 界面中文、桌面优先；新增交互要有加载、成功、失败反馈。
+- 每个任务完成后更新 `docs/ROADMAP.md` 与相关说明。
+
+- [ ] H7.1 HA 状态契约：`GET /api/states` 返回 `entity_id/state/attributes/last_changed/last_reported/context`；WebSocket 支持 `get_states` 与 `subscribe_events`（`state_changed`），复用现有实体状态数据
+- [ ] H7.2 服务注册表：`GET /api/services` 返回 domain/service/fields/selector；`POST /api/services/{domain}/{service}` 支持 `target`（entity/device/area）与 `data`，复用现有 EntityService，返回执行结果
+- [ ] H7.3 注册表视图：`GET /api/config/areas`、`/devices`、`/entities`，返回 `id/name/area_id/device_id/platform/unique_id/entity_category/disabled_by/hidden_by` 等 HA 字段
+- [ ] H7.4 前端 HA 设计变量与共享卡片：新增 `EntityCard`、`EntityRow`、`AreaCard` 和状态色/图标/密度 tokens，接入 Dashboard 与实体列表
+- [ ] H7.5 MoreInfoDialog：点击实体卡片打开弹窗，展示状态、属性、历史曲线与快捷动作；支持遮罩/ESC 关闭，不跳页
+- [ ] H7.6 区域/设备/实体页面：基于注册表 API 增加区域聚合页、设备详情页，实体详情复用 MoreInfo；导航保持中文
+- [ ] H7.7 Service Call 对话框：服务选择、目标选择、按 schema 生成字段、执行状态 pending/success/error；接入实体卡片和详情页
+- [ ] H7.8 仪表盘编辑与命令面板：HA 卡片添加/隐藏/排序并保存；`Ctrl/Cmd + K` 搜索实体和页面，回车跳转
 
 ## 验收口径
 
