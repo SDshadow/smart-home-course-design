@@ -528,6 +528,16 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 状态变化事件由设备命令、模拟器、户型同步及外部 MQTT Discovery 状态写入统一触发；`old_state` 为变更前快照，首次创建实体时为 `null`
 - 订阅按连接隔离：只有订阅了 `state_changed` 的 WebSocket 会收到 HA 事件，原有前端仍接收全量设备/环境推送
 
+### 4.24 HA 服务注册表与服务调用
+
+- `GET /api/services` 返回 `domain`、中文 `name` 与 `services`；每个服务包含 `name`、`description`、`fields` 与 `target`，字段使用 HA 风格 `selector`（`number` / `select`），客户端可直接据此生成表单
+- 覆盖 light、switch、climate、cover、humidifier、media_player 六个领域，服务集合与 `resolve_service_command` 保持一致（如 `light.set_brightness`、`climate.set_temperature`、`cover.set_cover_position`、`media_player.volume_set`）
+- `POST /api/services/{domain}/{service}` 请求体：`{"target": {"entity_id" | "device_id" | "area_id": ...}, "data": {...}, "requestId": "..."}`，需要 `control` 权限
+- 目标解析：显式 `entity_id` 必须与领域匹配，否则 `422`；`device_id` / `area_id` 自动按领域过滤，结果去重；不存在的实体/设备返回 `404`，缺少目标返回 `422`
+- 执行复用 `EntityService.command`，保留命令审计、重试、MQTT 发布与 `state_changed` 事件；服务数据在同一请求的所有设备执行前统一校验，缺失必填参数直接 `422`
+- 响应：`{"domain","service","success","count","changed":[...HA State...],"results":[{"entityId","status","error","commandId","requestId","capability","value"}]}`；单实体失败会出现在 `results` 中并令 `success=false`，不中断其他实体
+- 未登录 `401`，访客 `403`；不改变 `/api/entities`、F1–F5 页面与既有演示路径
+
 ### 4.12 概览 Dashboard
 
 - `/dashboard` 按区域聚合实体卡片，支持灯/开关/窗帘的快捷开关。
@@ -567,6 +577,8 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | GET | `/api/entities/{entity_id}/history` | 实体状态历史 |
 | GET | `/api/entities/{entity_id}/statistics` | 数值实体统计（min/max/mean/分桶） |
 | GET | `/api/states` | HA 兼容状态列表（`entity_id/state/attributes/last_changed/last_reported/context`） |
+| GET | `/api/services` | HA 服务注册表（domain/service/fields/selector/target） |
+| POST | `/api/services/{domain}/{service}` | 服务调用，支持 entity/device/area 目标（需 `control`） |
 | GET | `/api/logbook` | 实体/场景/自动化统一时间线 |
 | GET | `/api/integrations/mqtt/status` | MQTT 连接状态、发布/导入/可用性统计 |
 | GET | `/api/integrations/mqtt/topics` | 基础主题、订阅模式与逐实体主题 |
@@ -653,6 +665,7 @@ cd backend
 - `tests/test_backup.py`：配置导出脱敏、快照创建/恢复/删除、无效备份校验与快照保留策略
 - `tests/test_health.py`：`/api/health` 数据库/WS/MQTT/自动化指标、队列计数与 degraded 原因汇总
 - `tests/test_ha_states.py`：`/api/states` HA 状态字段/筛选/鉴权、WS `get_states`、`state_changed` 订阅事件与订阅隔离
+- `tests/test_services.py`：服务注册表字段/selector、实体/设备/区域目标、服务数据与目标校验、访客 403
 - `tests/test_intents.py`：意图注册表接口、HA 服务映射、关键词解析 `hassIntent` 注记与 serviceData
 - `tests/test_assist.py`：对话创建/列表/消息历史、多轮房间/设备上下文复用、全局指令不继承上下文与用户隔离
 - `tests/test_disambiguation.py`：别名派生、最长别名优先、房间/设备多目标消歧、候选列表与对话 resolution

@@ -99,7 +99,8 @@
 - 语音前端：`/assist` 页面接入浏览器 Web Speech（`zh-CN`、实时 interim、final 自动发送）、文字降级与错误提示、`speechSynthesis` 回复播报、对话多轮上下文与 `hassIntent` 展示
 - 危险操作确认与白名单：HMAC 确认令牌绑定用户/文本/设备、`ASSIST_ALLOWED_TYPES` 设备类型白名单、`ASSIST_CONFIRM_TYPES` 高危类型、`assist.blocked/confirmed` 审计、设备中心确认面板与拦截提示
 - HA 状态契约：`GET /api/states` 输出 `entity_id/state/attributes/last_changed/last_reported/context`；`/ws/state` 支持 `get_states`、`subscribe_events` / `unsubscribe_events`，实体状态变化广播 `state_changed` 事件（旧/新状态）
-- 87 个后端测试、21 个前端单元测试、18 个门禁 Playwright 用例、前端 lint/build 通过
+- HA 服务注册表：`GET /api/services` 输出 6 个领域/服务/字段/selector；`POST /api/services/{domain}/{service}` 解析 entity/device/area 目标并复用实体命令链执行，返回逐实体结果与变更状态
+- 92 个后端测试、21 个前端单元测试、18 个门禁 Playwright 用例、前端 lint/build 通过
 
 ## H7 HA 体感对齐
 
@@ -114,7 +115,7 @@
 - 每个任务完成后更新 `docs/ROADMAP.md` 与相关说明。
 
 - [x] H7.1 HA 状态契约：`GET /api/states` 返回 `entity_id/state/attributes/last_changed/last_reported/context`；WebSocket 支持 `get_states` 与 `subscribe_events`（`state_changed`），复用现有实体状态数据
-- [ ] H7.2 服务注册表：`GET /api/services` 返回 domain/service/fields/selector；`POST /api/services/{domain}/{service}` 支持 `target`（entity/device/area）与 `data`，复用现有 EntityService，返回执行结果
+- [x] H7.2 服务注册表：`GET /api/services` 返回 domain/service/fields/selector；`POST /api/services/{domain}/{service}` 支持 `target`（entity/device/area）与 `data`，复用现有 EntityService，返回执行结果
 - [ ] H7.3 注册表视图：`GET /api/config/areas`、`/devices`、`/entities`，返回 `id/name/area_id/device_id/platform/unique_id/entity_category/disabled_by/hidden_by` 等 HA 字段
 - [ ] H7.4 前端 HA 设计变量与共享卡片：新增 `EntityCard`、`EntityRow`、`AreaCard` 和状态色/图标/密度 tokens，接入 Dashboard 与实体列表
 - [ ] H7.5 MoreInfoDialog：点击实体卡片打开弹窗，展示状态、属性、历史曲线与快捷动作；支持遮罩/ESC 关闭，不跳页

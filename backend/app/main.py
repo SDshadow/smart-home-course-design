@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import assist, auth, audit, automation, automation_v2, backup, catalog, dashboard, devices, entities, env, floorplan, furniture, health, integrations, logbook, nl, notifications, scenes, states, webhook, ws
+from app.api.routes import assist, auth, audit, automation, automation_v2, backup, catalog, dashboard, devices, entities, env, floorplan, furniture, health, integrations, logbook, nl, notifications, scenes, services, states, webhook, ws
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.data.availability import device_availability_loop
@@ -84,6 +84,7 @@ app.include_router(floorplan.router, prefix=settings.api_prefix)
 app.include_router(furniture.router, prefix=settings.api_prefix)
 app.include_router(devices.router, prefix=settings.api_prefix)
 app.include_router(entities.router, prefix=settings.api_prefix)
+app.include_router(services.router, prefix=settings.api_prefix)
 app.include_router(states.router, prefix=settings.api_prefix)
 app.include_router(integrations.router, prefix=settings.api_prefix)
 app.include_router(logbook.router, prefix=settings.api_prefix)

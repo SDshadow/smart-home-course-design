@@ -87,6 +87,12 @@ class EntityCommandRequest(BaseModel):
     requestId: str | None = None
 
 
+class ServiceCallRequest(BaseModel):
+    target: dict[str, Any] = Field(default_factory=dict)
+    data: dict[str, Any] = Field(default_factory=dict)
+    requestId: str | None = Field(default=None, max_length=64)
+
+
 class AutomationCreateRequest(BaseModel):
     key: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=64)
