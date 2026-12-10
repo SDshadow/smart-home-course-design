@@ -24,8 +24,8 @@ function gradeColor(input) {
   color.getHSL(hsl);
   const muted = new THREE.Color().setHSL(
     hsl.h,
-    clamp(hsl.s * 0.55, 0, 0.45),
-    clamp(hsl.l * 0.88, 0.12, 0.82),
+    clamp(hsl.s * 0.08, 0, 0.08),
+    clamp(hsl.l * 0.9, 0.16, 0.86),
   );
   const hex = `#${muted.getHexString()}`;
   colorCache.set(input, hex);
@@ -160,7 +160,7 @@ function RBox({
   );
 }
 
-function Legs({ width, depth, height, color = '#4b3a2f', size = 0.05 }) {
+function Legs({ width, depth, height, color = '#2a2a2a', size = 0.05 }) {
   const material = surfaceMaterial('wood', color, { roughness: 0.58, metalness: 0.04 });
   const x = width / 2 - size * 0.9;
   const z = depth / 2 - size * 0.9;
@@ -176,6 +176,33 @@ function Legs({ width, depth, height, color = '#4b3a2f', size = 0.05 }) {
           <boxGeometry args={[size, height, size]} />
           <meshStandardMaterial {...material} />
         </mesh>
+      ))}
+    </>
+  );
+}
+
+function TaperedLegs({ width, depth, height, color = '#2a2a2a', size = 0.045 }) {
+  const material = surfaceMaterial('wood', color, { roughness: 0.52, metalness: 0.06 });
+  const x = width / 2 - size * 0.9;
+  const z = depth / 2 - size * 0.9;
+  return (
+    <>
+      {[
+        [-x, -z],
+        [x, -z],
+        [-x, z],
+        [x, z],
+      ].map(([px, pz], index) => (
+        <group key={index} position={[px, 0, pz]}>
+          <mesh position={[0, height / 2, 0]} castShadow>
+            <cylinderGeometry args={[size * 0.5, size * 0.34, height, 10]} />
+            <meshStandardMaterial {...material} />
+          </mesh>
+          <mesh position={[0, 0.012, 0]} castShadow>
+            <cylinderGeometry args={[size * 0.4, size * 0.4, 0.024, 10]} />
+            <meshStandardMaterial color="#0f0f0f" metalness={0.55} roughness={0.3} />
+          </mesh>
+        </group>
       ))}
     </>
   );
@@ -215,6 +242,34 @@ function Sofa({ w, d, h, color }) {
           roughness={0.85}
         />
       ))}
+      {Array.from({ length: cushions }).map((_, index) => (
+        <mesh
+          key={`seam-${index}`}
+          position={[
+            -width / 2 + arm + cushionWidth / 2 + index * (cushionWidth + 0.02),
+            seatHeight + 0.065,
+            depth / 2 - 0.07,
+          ]}
+        >
+          <boxGeometry args={[cushionWidth - 0.035, 0.012, 0.016]} />
+          <meshStandardMaterial color="#1f1f1f" roughness={0.9} />
+        </mesh>
+      ))}
+      {Array.from({ length: cushions }).map((_, index) => (
+        <RBox
+          key={`back-${index}`}
+          args={[cushionWidth * 0.92, backHeight * 0.62, 0.13]}
+          position={[
+            -width / 2 + arm + cushionWidth / 2 + index * (cushionWidth + 0.02),
+            seatHeight + backHeight * 0.36,
+            -depth / 2 + 0.18,
+          ]}
+          color="#bdbdbd"
+          radius={0.055}
+          roughness={0.95}
+          surface="fabric"
+        />
+      ))}
       <RBox
         args={[width, backHeight, 0.16]}
         position={[0, seatHeight + backHeight / 2, -depth / 2 + 0.08]}
@@ -252,16 +307,16 @@ function Sofa({ w, d, h, color }) {
 function Bed({ w, d, color }) {
   const width = m(w);
   const depth = m(d);
-  const duvetColor = '#ddd4c4';
+  const duvetColor = '#d4d4d4';
 
   return (
     <group>
       <Legs width={width * 0.95} depth={depth * 0.95} height={0.12} />
-      <RBox args={[width, 0.22, depth]} position={[0, 0.22, 0]} color="#7c4a2d" radius={0.04} surface="wood" />
+      <RBox args={[width, 0.22, depth]} position={[0, 0.22, 0]} color="#3a3a3a" radius={0.04} surface="wood" />
       <RBox
         args={[width - 0.08, 0.24, depth - 0.08]}
         position={[0, 0.43, 0]}
-        color="#f8fafc"
+        color="#fafafa"
         radius={0.06}
         roughness={0.95}
       />
@@ -271,6 +326,20 @@ function Bed({ w, d, color }) {
         color={duvetColor}
         radius={0.05}
         roughness={0.95}
+      />
+      {[0, 1, 2].map((index) => (
+        <mesh key={`fold-${index}`} position={[0, 0.625, depth * 0.12 + index * 0.12]}>
+          <boxGeometry args={[width - 0.1, 0.012, 0.018]} />
+          <meshStandardMaterial color="#b8b8b8" roughness={0.95} />
+        </mesh>
+      ))}
+      <RBox
+        args={[width - 0.06, 0.035, 0.42]}
+        position={[0, 0.625, depth / 2 - 0.34]}
+        color="#8a8a8a"
+        radius={0.02}
+        roughness={0.98}
+        surface="fabric"
       />
       <RBox
         args={[0.42, 0.12, 0.28]}
@@ -288,10 +357,24 @@ function Bed({ w, d, color }) {
         radius={0.06}
         roughness={0.95}
       />
+      {Array.from({ length: 6 }).map((_, index) => (
+        <mesh
+          key={`slat-${index}`}
+          position={[
+            -width / 2 + 0.16 + index * ((width - 0.32) / 5),
+            0.55,
+            -depth / 2 + 0.035,
+          ]}
+          castShadow
+        >
+          <boxGeometry args={[0.035, 0.78, 0.03]} />
+          <meshStandardMaterial color="#1f1f1f" roughness={0.55} metalness={0.15} />
+        </mesh>
+      ))}
       <RBox
         args={[width + 0.04, 0.85, 0.1]}
         position={[0, 0.55, -depth / 2 - 0.01]}
-        color={color || '#4a3a30'}
+        color={color || '#2a2a2a'}
         radius={0.05}
       />
     </group>
@@ -306,11 +389,11 @@ function Table({ w, d, h, color }) {
   return (
     <group>
       <RBox args={[width, 0.06, depth]} position={[0, height, 0]} color={color} radius={0.02} />
-      <Legs width={width} depth={depth} height={height} color="#5b4636" size={0.06} />
+      <TaperedLegs width={width} depth={depth} height={height} color="#2a2a2a" size={0.05} />
       <RBox
         args={[width - 0.08, 0.04, depth - 0.08]}
         position={[0, height - 0.07, 0]}
-        color="#8b5a3c"
+        color="#3a3a3a"
         radius={0.02}
       />
     </group>
@@ -323,14 +406,31 @@ function Chair({ w, d, color }) {
 
   return (
     <group>
-      <Legs width={width * 0.9} depth={depth * 0.9} height={0.44} color="#6b4f3a" size={0.04} />
+      <TaperedLegs width={width * 0.9} depth={depth * 0.9} height={0.44} color="#3a3a3a" size={0.038} />
       <RBox args={[width, 0.06, depth]} position={[0, 0.46, 0]} color={color} radius={0.02} />
+      <RBox
+        args={[width - 0.04, 0.045, depth - 0.04]}
+        position={[0, 0.505, 0]}
+        color="#d4d4d4"
+        radius={0.02}
+        roughness={0.9}
+        surface="fabric"
+      />
       <RBox
         args={[width, 0.5, 0.06]}
         position={[0, 0.72, -depth / 2 + 0.03]}
         rotation={[-0.08, 0, 0]}
         color={color}
         radius={0.02}
+      />
+      <RBox
+        args={[width - 0.06, 0.38, 0.035]}
+        position={[0, 0.74, -depth / 2 + 0.065]}
+        rotation={[-0.08, 0, 0]}
+        color="#c4c4c4"
+        radius={0.015}
+        roughness={0.92}
+        surface="fabric"
       />
     </group>
   );
@@ -345,6 +445,12 @@ function Wardrobe({ w, d, h, color }) {
   return (
     <group>
       <RBox args={[width, height, depth]} position={[0, height / 2, 0]} color={color} radius={0.03} />
+      <RBox args={[width - 0.06, 0.06, depth - 0.03]} position={[0, 0.03, 0]} color="#1a1a1a" radius={0.01} />
+      <RBox args={[width + 0.03, 0.045, depth + 0.02]} position={[0, height + 0.02, 0]} color="#1a1a1a" radius={0.01} />
+      <mesh position={[0, height / 2, depth / 2 + 0.036]}>
+        <boxGeometry args={[0.012, height - 0.1, 0.01]} />
+        <meshStandardMaterial color="#0a0a0a" roughness={0.5} />
+      </mesh>
       {[-1, 1].map((side) => (
         <group key={side}>
           <RBox
@@ -360,7 +466,7 @@ function Wardrobe({ w, d, h, color }) {
             castShadow
           >
             <cylinderGeometry args={[0.012, 0.012, 0.16, 10]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.7} roughness={0.25} />
+            <meshStandardMaterial color="#d4d4d4" metalness={0.7} roughness={0.25} />
           </mesh>
         </group>
       ))}
@@ -381,11 +487,18 @@ function TVUnit({ w, d, color }) {
           key={side}
           args={[width / 2 - 0.04, 0.34, 0.02]}
           position={[side * width / 4, 0.32, depth / 2 + 0.01]}
-          color="#1f2937"
+          color="#1c1c1c"
           radius={0.01}
           roughness={0.45}
           surface="painted"
         />
+      ))}
+      <RBox args={[width + 0.03, 0.025, depth + 0.02]} position={[0, 0.545, 0]} color="#0f0f0f" radius={0.008} />
+      {[-1, 1].map((side) => (
+        <mesh key={`handle-${side}`} position={[side * width * 0.22, 0.36, depth / 2 + 0.035]}>
+          <boxGeometry args={[0.12, 0.012, 0.012]} />
+          <meshStandardMaterial color="#e5e5e5" metalness={0.85} roughness={0.18} />
+        </mesh>
       ))}
     </group>
   );
@@ -404,8 +517,8 @@ function TV({ w, d }) {
       <mesh position={[0, 1.18, 0.032]}>
         <planeGeometry args={[width - 0.05, height - 0.05]} />
         <meshStandardMaterial
-          color="#0b1b33"
-          emissive="#1d4ed8"
+          color="#0a0a0a"
+          emissive="#e5e5e5"
           emissiveIntensity={0.14}
           roughness={0.12}
           metalness={0.2}
@@ -414,9 +527,9 @@ function TV({ w, d }) {
       </mesh>
       <mesh position={[0, 1.18 - height / 2 - 0.06, 0]}>
         <boxGeometry args={[0.1, 0.12, 0.1]} />
-        <meshStandardMaterial color="#111827" />
+        <meshStandardMaterial color="#0f0f0f" />
       </mesh>
-      <RBox args={[0.46, 0.03, 0.24]} position={[0, 0.78, 0]} color="#111827" radius={0.01} />
+      <RBox args={[0.46, 0.03, 0.24]} position={[0, 0.78, 0]} color="#0f0f0f" radius={0.01} />
     </group>
   );
 }
@@ -429,16 +542,16 @@ function Desk({ w, d, h, color }) {
   return (
     <group>
       <RBox args={[width, 0.05, depth]} position={[0, height, 0]} color={color} radius={0.02} />
-      <Legs width={width} depth={depth} height={height} color="#5b4636" size={0.05} />
+      <Legs width={width} depth={depth} height={height} color="#2a2a2a" size={0.05} />
       <RBox
         args={[width * 0.42, 0.22, 0.05]}
         position={[width * 0.25, height - 0.16, depth / 2 - 0.04]}
-        color="#6b4f3a"
+        color="#3a3a3a"
         radius={0.02}
       />
       <mesh position={[-width * 0.18, height + 0.24, -0.02]} castShadow>
         <boxGeometry args={[0.46, 0.3, 0.03]} />
-        <meshStandardMaterial color="#111827" roughness={0.3} />
+        <meshStandardMaterial color="#0f0f0f" roughness={0.3} />
       </mesh>
       <mesh position={[-width * 0.18, height + 0.1, -0.02]}>
         <cylinderGeometry args={[0.02, 0.02, 0.18, 8]} />
@@ -461,7 +574,7 @@ function Bookshelf({ w, d, h, color }) {
           key={ratio}
           args={[width - 0.06, 0.025, depth - 0.05]}
           position={[0, height * ratio, 0]}
-          color="#a16207"
+          color="#4a4a4a"
           radius={0.005}
         />
       ))}
@@ -470,7 +583,7 @@ function Bookshelf({ w, d, h, color }) {
         [0.1, 0.2, '#ef4444'],
         [0.08, 0.16, '#3b82f6'],
         [0.14, 0.17, '#10b981'],
-        [0.09, 0.19, '#8b5cf6'],
+        [0.09, 0.19, '#d4d4d4'],
       ].map(([, bookHeight, bookColor], index) => (
         <mesh
           key={index}
@@ -492,7 +605,7 @@ function Door({ w, h, color }) {
   return (
     <group>
       <RBox args={[width, height, 0.05]} position={[0, height / 2, 0]} color={color} radius={0.01} roughness={0.55} />
-      <RBox args={[width + 0.08, 0.07, 0.09]} position={[0, height + 0.02, 0]} color="#6b4f3a" radius={0.01} />
+      <RBox args={[width + 0.08, 0.07, 0.09]} position={[0, height + 0.02, 0]} color="#3a3a3a" radius={0.01} />
       <mesh position={[width / 2 - 0.12, height * 0.52, 0.05]} castShadow>
         <sphereGeometry args={[0.035, 12, 12]} />
         <meshStandardMaterial color="#d4a373" metalness={0.75} roughness={0.2} />
@@ -510,7 +623,7 @@ function Window({ w, h }) {
       <mesh position={[0, height / 2, 0]}>
         <boxGeometry args={[width, height, 0.035]} />
         <meshStandardMaterial
-          color="#dbeafe"
+          color="#e5e5e5"
           transparent
           opacity={0.3}
           roughness={0.04}
@@ -518,11 +631,11 @@ function Window({ w, h }) {
           envMapIntensity={1.8}
         />
       </mesh>
-      <RBox args={[width + 0.06, 0.06, 0.09]} position={[0, height + 0.01, 0]} color="#94a3b8" radius={0.01} />
-      <RBox args={[width + 0.06, 0.06, 0.09]} position={[0, -0.01, 0]} color="#94a3b8" radius={0.01} />
+      <RBox args={[width + 0.06, 0.06, 0.09]} position={[0, height + 0.01, 0]} color="#a3a3a3" radius={0.01} />
+      <RBox args={[width + 0.06, 0.06, 0.09]} position={[0, -0.01, 0]} color="#a3a3a3" radius={0.01} />
       <mesh position={[0, height / 2, 0]}>
         <boxGeometry args={[0.035, height, 0.05]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.4} roughness={0.35} />
+        <meshStandardMaterial color="#d4d4d4" metalness={0.4} roughness={0.35} />
       </mesh>
     </group>
   );
@@ -535,21 +648,21 @@ function Bathtub({ w, d, h }) {
 
   return (
     <group>
-      <RBox args={[width, height, depth]} position={[0, height / 2, 0]} color="#e2e8f0" radius={0.07} roughness={0.25} />
+      <RBox args={[width, height, depth]} position={[0, height / 2, 0]} color="#e5e5e5" radius={0.07} roughness={0.25} />
       <RBox
         args={[width - 0.12, height - 0.12, depth - 0.12]}
         position={[0, height / 2 + 0.06, 0]}
-        color="#f8fafc"
+        color="#fafafa"
         radius={0.05}
         roughness={0.15}
       />
       <mesh position={[0, height - 0.04, 0]}>
         <boxGeometry args={[width - 0.16, 0.02, depth - 0.16]} />
-        <meshStandardMaterial color="#7dd3fc" transparent opacity={0.55} roughness={0.1} />
+        <meshStandardMaterial color="#d4d4d4" transparent opacity={0.55} roughness={0.1} />
       </mesh>
       <mesh position={[width / 2 - 0.14, height + 0.16, depth / 2 - 0.12]}>
         <cylinderGeometry args={[0.018, 0.018, 0.3, 10]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.8} roughness={0.2} />
+        <meshStandardMaterial color="#d4d4d4" metalness={0.8} roughness={0.2} />
       </mesh>
     </group>
   );
@@ -563,12 +676,12 @@ function Toilet({ w, d }) {
     <group>
       <mesh position={[0, 0.18, 0.04]} castShadow>
         <cylinderGeometry args={[width / 2, width / 2.4, 0.36, 18]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.3} />
+        <meshStandardMaterial color="#fafafa" roughness={0.3} />
       </mesh>
       <RBox
         args={[width, 0.48, depth * 0.32]}
         position={[0, 0.24, -depth / 2 + 0.1]}
-        color="#f8fafc"
+        color="#fafafa"
         radius={0.04}
       />
       <RBox
@@ -589,11 +702,11 @@ function Basin({ w, d, h }) {
 
   return (
     <group>
-      <RBox args={[width, height * 0.72, depth]} position={[0, height * 0.36, 0]} color="#e2e8f0" radius={0.03} />
+      <RBox args={[width, height * 0.72, depth]} position={[0, height * 0.36, 0]} color="#e5e5e5" radius={0.03} />
       <RBox
         args={[width - 0.04, 0.12, depth - 0.04]}
         position={[0, height * 0.78, 0]}
-        color="#f8fafc"
+        color="#fafafa"
         radius={0.04}
         roughness={0.2}
       />
@@ -603,7 +716,7 @@ function Basin({ w, d, h }) {
       </mesh>
       <mesh position={[0, height * 0.94, -depth * 0.28]}>
         <cylinderGeometry args={[0.015, 0.015, 0.24, 10]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.8} roughness={0.2} />
+        <meshStandardMaterial color="#d4d4d4" metalness={0.8} roughness={0.2} />
       </mesh>
     </group>
   );
@@ -615,18 +728,18 @@ function Shower({ w, d }) {
 
   return (
     <group>
-      <RBox args={[width, 0.12, depth]} position={[0, 0.06, 0]} color="#cbd5e1" radius={0.02} roughness={0.3} />
+      <RBox args={[width, 0.12, depth]} position={[0, 0.06, 0]} color="#d4d4d4" radius={0.02} roughness={0.3} />
       <mesh position={[-width / 2 + 0.03, 1.1, 0]}>
         <boxGeometry args={[0.02, 2.15, depth]} />
-        <meshStandardMaterial color="#bae6fd" transparent opacity={0.25} roughness={0.05} />
+        <meshStandardMaterial color="#e5e5e5" transparent opacity={0.25} roughness={0.05} />
       </mesh>
       <mesh position={[0, 1.1, -depth / 2 + 0.03]}>
         <boxGeometry args={[width, 2.15, 0.02]} />
-        <meshStandardMaterial color="#bae6fd" transparent opacity={0.25} roughness={0.05} />
+        <meshStandardMaterial color="#e5e5e5" transparent opacity={0.25} roughness={0.05} />
       </mesh>
       <mesh position={[0, 2.2, -depth / 2 + 0.12]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.14, 0.14, 0.04, 18]} />
-        <meshStandardMaterial color="#e2e8f0" metalness={0.6} roughness={0.25} />
+        <meshStandardMaterial color="#e5e5e5" metalness={0.6} roughness={0.25} />
       </mesh>
     </group>
   );
@@ -646,10 +759,16 @@ function Counter({ w, d, h, color }) {
           key={side}
           args={[width / 3 - 0.04, height - 0.24, 0.02]}
           position={[side * width / 3, (height - 0.08) / 2, depth / 2 + 0.01]}
-          color="#57534e"
+          color="#3a3a3a"
           radius={0.01}
           surface="painted"
         />
+      ))}
+      {[-1, 0, 1].map((side) => (
+        <mesh key={`handle-${side}`} position={[side * width / 3, height - 0.24, depth / 2 + 0.035]}>
+          <boxGeometry args={[0.12, 0.012, 0.012]} />
+          <meshStandardMaterial color="#e5e5e5" metalness={0.85} roughness={0.18} />
+        </mesh>
       ))}
     </group>
   );
@@ -680,12 +799,12 @@ function Fridge({ w, d, h, color }) {
       {[0.4, 0.82].map((ratio) => (
         <mesh key={ratio} position={[width / 2 - 0.09, height * ratio, depth / 2 + 0.05]} castShadow>
           <boxGeometry args={[0.025, 0.3, 0.04]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.2} />
+          <meshStandardMaterial color="#a3a3a3" metalness={0.8} roughness={0.2} />
         </mesh>
       ))}
       <mesh position={[0, height - 0.12, depth / 2 + 0.03]}>
         <boxGeometry args={[width * 0.4, 0.05, 0.01]} />
-        <meshStandardMaterial color="#0ea5e9" emissive="#0ea5e9" emissiveIntensity={0.7} />
+        <meshStandardMaterial color="#0ea5e9" emissive="#e5e5e5" emissiveIntensity={0.7} />
       </mesh>
     </group>
   );
@@ -698,10 +817,10 @@ function Stove({ w, d, h }) {
 
   return (
     <group>
-      <RBox args={[width, height - 0.04, depth]} position={[0, (height - 0.04) / 2, 0]} color="#1f2937" radius={0.02} />
+      <RBox args={[width, height - 0.04, depth]} position={[0, (height - 0.04) / 2, 0]} color="#1c1c1c" radius={0.02} />
       <mesh position={[0, height, 0]}>
         <boxGeometry args={[width, 0.03, depth]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.3} />
+        <meshStandardMaterial color="#0f0f0f" roughness={0.3} />
       </mesh>
       {[
         [-0.25, -0.18],
@@ -711,7 +830,7 @@ function Stove({ w, d, h }) {
       ].map(([x, z], index) => (
         <mesh key={index} position={[x * width, height + 0.025, z * depth]}>
           <cylinderGeometry args={[0.09, 0.09, 0.02, 20]} />
-          <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.3} />
+          <meshStandardMaterial color="#333333" metalness={0.6} roughness={0.3} />
         </mesh>
       ))}
       <RBox args={[width * 0.8, 0.26, 0.03]} position={[0, height * 0.55, depth / 2 + 0.01]} color="#0b1220" radius={0.01} />
@@ -730,11 +849,11 @@ function Sink({ w, d, h }) {
       <RBox args={[width + 0.02, 0.06, depth + 0.02]} position={[0, height, 0]} color="#e8e4dd" radius={0.01} surface="stone" />
       <mesh position={[0, height - 0.06, 0]}>
         <boxGeometry args={[width * 0.66, 0.12, depth * 0.62]} />
-        <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.25} envMapIntensity={1.4} />
+        <meshStandardMaterial color="#737373" metalness={0.7} roughness={0.25} envMapIntensity={1.4} />
       </mesh>
       <mesh position={[0, height + 0.16, -depth * 0.26]}>
         <cylinderGeometry args={[0.016, 0.016, 0.34, 10]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.15} envMapIntensity={1.6} />
+        <meshStandardMaterial color="#d4d4d4" metalness={0.85} roughness={0.15} envMapIntensity={1.6} />
       </mesh>
     </group>
   );
@@ -780,7 +899,7 @@ function Planter({ w, h, color }) {
           castShadow
         >
           <sphereGeometry args={[scale * size, 10, 10]} />
-          <meshStandardMaterial color={color || '#4d6b3a'} roughness={0.9} />
+          <meshStandardMaterial color={color || '#4d5a4d'} roughness={0.9} />
         </mesh>
       ))}
     </group>
@@ -796,15 +915,15 @@ function AC({ w, d, color }) {
       <RBox args={[width, 0.3, depth]} position={[0, 2.2, 0]} color={color || '#e2e8f0'} radius={0.06} roughness={0.35} />
       <mesh position={[0, 2.08, depth / 2 + 0.012]}>
         <boxGeometry args={[width - 0.1, 0.12, 0.015]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
+        <meshStandardMaterial color="#d4d4d4" roughness={0.5} />
       </mesh>
       <mesh position={[width * 0.3, 2.2, depth / 2 + 0.02]}>
         <boxGeometry args={[0.18, 0.05, 0.01]} />
-        <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={0.8} />
+        <meshStandardMaterial color="#e5e5e5" emissive="#e5e5e5" emissiveIntensity={0.8} />
       </mesh>
       <mesh position={[0, 2.08, depth / 2 + 0.03]} rotation={[0.25, 0, 0]}>
         <boxGeometry args={[width - 0.12, 0.02, 0.14]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.4} />
+        <meshStandardMaterial color="#e5e5e5" roughness={0.4} />
       </mesh>
     </group>
   );
@@ -816,11 +935,11 @@ function CeilingLight({ w, d, color }) {
     <group>
       <mesh position={[0, 2.94, 0]}>
         <cylinderGeometry args={[0.07, 0.07, 0.04, 16]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.4} roughness={0.4} />
+        <meshStandardMaterial color="#d4d4d4" metalness={0.4} roughness={0.4} />
       </mesh>
       <mesh position={[0, 2.7, 0]}>
         <cylinderGeometry args={[0.012, 0.012, 0.48, 8]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} />
+        <meshStandardMaterial color="#a3a3a3" metalness={0.6} roughness={0.3} />
       </mesh>
       <mesh position={[0, 2.4, 0]} castShadow>
         <coneGeometry args={[size * 0.62, 0.28, 24, 1, true]} />
@@ -828,7 +947,7 @@ function CeilingLight({ w, d, color }) {
       </mesh>
       <mesh position={[0, 2.31, 0]}>
         <sphereGeometry args={[size * 0.24, 18, 18]} />
-        <meshStandardMaterial color="#fff7ed" emissive="#fbbf24" emissiveIntensity={1.8} />
+        <meshStandardMaterial color="#fff7ed" emissive="#ffffff" emissiveIntensity={1.8} />
       </mesh>
     </group>
   );
@@ -875,7 +994,7 @@ function Curtain({ w, d, color, obj }) {
     <group>
       <mesh position={[0, 2.6, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
         <cylinderGeometry args={[0.018, 0.018, width + 0.1, 10]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} envMapIntensity={1.4} />
+        <meshStandardMaterial color="#a3a3a3" metalness={0.6} roughness={0.3} envMapIntensity={1.4} />
       </mesh>
       {panels}
     </group>
@@ -893,16 +1012,16 @@ function Dehumidifier({ w, d, h, color }) {
       {[0.52, 0.6, 0.68, 0.76].map((ratio, index) => (
         <mesh key={index} position={[0, height * ratio, depth / 2 + 0.02]}>
           <boxGeometry args={[width * 0.62, 0.018, 0.012]} />
-          <meshStandardMaterial color="#94a3b8" roughness={0.6} />
+          <meshStandardMaterial color="#a3a3a3" roughness={0.6} />
         </mesh>
       ))}
       <mesh position={[0, height * 0.28, depth / 2 + 0.02]}>
         <boxGeometry args={[width * 0.5, height * 0.24, 0.012]} />
-        <meshStandardMaterial color="#7dd3fc" transparent opacity={0.55} roughness={0.15} />
+        <meshStandardMaterial color="#d4d4d4" transparent opacity={0.55} roughness={0.15} />
       </mesh>
       <mesh position={[0, height + 0.04, 0]}>
         <cylinderGeometry args={[width * 0.16, width * 0.16, 0.02, 16]} />
-        <meshStandardMaterial color="#0ea5e9" emissive="#0ea5e9" emissiveIntensity={0.6} />
+        <meshStandardMaterial color="#0ea5e9" emissive="#e5e5e5" emissiveIntensity={0.6} />
       </mesh>
       {[-1, 1].map((side) => (
         <mesh key={side} position={[side * width * 0.32, 0.04, depth * 0.18]} rotation={[0, 0, Math.PI / 2]}>
@@ -923,7 +1042,7 @@ function Humidifier({ w, d, h, color }) {
       <RBox args={[width, height, m(d)]} position={[0, height / 2, 0]} color={color || '#bae6fd'} radius={0.05} />
       <mesh position={[0, height + 0.06, 0]}>
         <cylinderGeometry args={[0.05, 0.08, 0.12, 16]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
+        <meshStandardMaterial color="#e5e5e5" roughness={0.5} />
       </mesh>
       <mesh position={[0, height + 0.2, 0]}>
         <sphereGeometry args={[0.04, 12, 12]} />
@@ -936,14 +1055,14 @@ function Humidifier({ w, d, h, color }) {
 function Socket() {
   return (
     <group>
-      <RBox args={[0.1, 0.14, 0.02]} position={[0, 0.3, 0]} color="#f8fafc" radius={0.01} roughness={0.4} />
+      <RBox args={[0.1, 0.14, 0.02]} position={[0, 0.3, 0]} color="#fafafa" radius={0.01} roughness={0.4} />
       <mesh position={[0, 0.3, 0.015]}>
         <circleGeometry args={[0.012, 12]} />
-        <meshStandardMaterial color="#0f172a" />
+        <meshStandardMaterial color="#0f0f0f" />
       </mesh>
       <mesh position={[0, 0.3, 0.015]}>
         <circleGeometry args={[0.012, 12]} />
-        <meshStandardMaterial color="#0f172a" />
+        <meshStandardMaterial color="#0f0f0f" />
       </mesh>
     </group>
   );
@@ -954,7 +1073,7 @@ function Sensor() {
     <group>
       <mesh position={[0, 1.45, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.06, 0.06, 0.035, 20]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.35} />
+        <meshStandardMaterial color="#fafafa" roughness={0.35} />
       </mesh>
       <mesh position={[0, 1.45, 0.02]}>
         <circleGeometry args={[0.012, 12]} />
@@ -1025,4 +1144,5 @@ export default function FurnitureModel3D({ obj }) {
     </SurfaceKindContext.Provider>
   );
 }
+
 

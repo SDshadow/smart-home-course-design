@@ -1,24 +1,25 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
-import Editor from './pages/Editor';
-import Devices from './pages/Devices';
-import DeviceDetail from './pages/DeviceDetail';
-import Areas from './pages/Areas';
-import View3D from './pages/View3D';
-import Entities from './pages/Entities';
-import EntityDetail from './pages/EntityDetail';
-import Automations from './pages/Automations';
-import Audit from './pages/Audit';
-import Assist from './pages/Assist';
-import Dashboard from './pages/Dashboard';
-import Logbook from './pages/Logbook';
-import Notifications from './pages/Notifications';
-import Environment from './pages/Environment';
-import Integrations from './pages/Integrations';
-import Login from './pages/Login';
-import Scenes from './pages/Scenes';
-import Settings from './pages/Settings';
+const Editor = lazy(() => import('./pages/Editor'));
+const Devices = lazy(() => import('./pages/Devices'));
+const DeviceDetail = lazy(() => import('./pages/DeviceDetail'));
+const Areas = lazy(() => import('./pages/Areas'));
+const View3D = lazy(() => import('./pages/View3D'));
+const Entities = lazy(() => import('./pages/Entities'));
+const EntityDetail = lazy(() => import('./pages/EntityDetail'));
+const Automations = lazy(() => import('./pages/Automations'));
+const Audit = lazy(() => import('./pages/Audit'));
+const Assist = lazy(() => import('./pages/Assist'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Logbook = lazy(() => import('./pages/Logbook'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Environment = lazy(() => import('./pages/Environment'));
+const Integrations = lazy(() => import('./pages/Integrations'));
+const Login = lazy(() => import('./pages/Login'));
+const Scenes = lazy(() => import('./pages/Scenes'));
+const Settings = lazy(() => import('./pages/Settings'));
+
 import NotificationToasts from './components/layout/NotificationToasts';
 import CommandPalette from './components/layout/CommandPalette';
 import { connectStateSocket, disconnectStateSocket } from './api/ws';
@@ -74,7 +75,8 @@ export default function App() {
       <AppSync />
       <NotificationToasts />
       <CommandPalette />
-      <Routes>
+      <Suspense fallback={<div className="route-loading">加载中…</div>}>
+        <Routes>
         <Route path="/login" element={<Login />} />
         <Route
           path="/editor"
@@ -213,8 +215,10 @@ export default function App() {
           }
         />
         <Route path="*" element={<Navigate to="/editor" replace />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }
+
 

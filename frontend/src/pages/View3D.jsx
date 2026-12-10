@@ -10,11 +10,10 @@ import {
   Radio,
   Thermometer,
   Tv,
-  X,
 } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
-import CapabilityControl from '../components/devices/CapabilityControl';
+import DeviceQuickMenu from '../components/view3d/DeviceQuickMenu';
 import Scene25D from '../components/view3d/Scene25D';
 import { deviceApi, floorplanApi } from '../api/endpoints';
 import { useDeviceStore } from '../store/useDeviceStore';
@@ -35,25 +34,6 @@ const DEVICE_ICONS = {
   dehumidifier: Droplets,
   humidifier: Droplets,
   sensor: Radio,
-};
-
-const STATE_LABELS = {
-  power: '开关',
-  brightness: '亮度',
-  color_temp: '色温',
-  opening: '开合度',
-  target_temp: '目标温度',
-  fan_speed: '风速',
-  mode: '模式',
-  target_humidity: '目标湿度',
-  current_humidity: '当前湿度',
-  current_temp: '当前温度',
-  humidity: '湿度',
-  temperature: '温度',
-  occupancy: '人体存在',
-  illuminance: '光照',
-  volume: '音量',
-  input: '信号源',
 };
 
 function deviceSummary(device) {
@@ -88,7 +68,7 @@ function DeviceRow({ device, active, busy, onSelect, onToggle }) {
     <button
       type="button"
       className={`view3d-device ${active ? 'active' : ''} ${online ? '' : 'offline'}`}
-      onClick={() => onSelect(device.objectId)}
+      onClick={(event) => onSelect(device.objectId, { x: event.clientX, y: event.clientY })}
       data-testid={`view3d-device-${device.id}`}
     >
       <span className={`view3d-device-icon ${device.state?.power ? 'on' : ''}`}>
@@ -127,6 +107,7 @@ export default function View3D() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
+  const [anchor, setAnchor] = useState({ x: 24, y: 120 });
   const [busyId, setBusyId] = useState(null);
 
   const devicesById = useDeviceStore((state) => state.byId);
@@ -188,14 +169,14 @@ export default function View3D() {
     }
   };
 
-  const selectedCaps = selected
-    ? Object.entries(selected.capabilities || {}).filter(([, schema]) => schema.writable)
-    : [];
-  const selectedState = selected
-    ? Object.entries(selected.state || {}).filter(
-        ([key, value]) => key !== 'status' && value !== null && value !== undefined,
-      )
-    : [];
+  const selectDevice = (objectId, point) => {
+    if (!objectId) {
+      setSelectedId(null);
+      return;
+    }
+    setSelectedId(objectId);
+    if (point) setAnchor(point);
+  };
 
   return (
     <div className="app-page view3d-page" data-testid="view3d-page">
@@ -233,7 +214,7 @@ export default function View3D() {
                 objects={objects}
                 view={view}
                 selectedId={selectedId}
-                onSelect={setSelectedId}
+                onSelect={selectDevice}
               />
             ) : (
               <div className="view3d-empty">
@@ -254,75 +235,14 @@ export default function View3D() {
             </div>
 
             {selected && (
-              <aside className="view3d-panel" data-testid="view3d-panel">
-                <header>
-                  <div>
-                    <h3>{selected.name}</h3>
-                    <p>
-                      {selected.typeName || selected.typeKey} ·{' '}
-                      {selected.roomName || '未分配'} ·{' '}
-                      {selected.online === false ? '离线' : '在线'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => setSelectedId(null)}
-                    data-testid="view3d-panel-close"
-                    aria-label="关闭设备面板"
-                  >
-                    <X size={16} />
-                  </button>
-                </header>
-
-                <div className="view3d-panel-state">
-                  <span className="view3d-state-dot" />
-                  当前状态：{deviceSummary(selected)}
-                </div>
-
-                {selected.capabilities?.power?.writable && (
-                  <button
-                    type="button"
-                    className={`btn-primary view3d-power ${selected.state?.power ? 'on' : ''}`}
-                    onClick={() => togglePower(selected)}
-                    disabled={busyId === selected.id}
-                    data-testid="view3d-power"
-                  >
-                    <Power size={15} />
-                    {busyId === selected.id
-                      ? '执行中…'
-                      : selected.state?.power
-                        ? '关闭设备'
-                        : '打开设备'}
-                  </button>
-                )}
-
-                {selectedCaps.length > 0 ? (
-                  <div className="view3d-controls">
-                    {selectedCaps.map(([capability, schema]) => (
-                      <CapabilityControl
-                        key={capability}
-                        device={selected}
-                        capability={capability}
-                        schema={schema}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <dl className="view3d-readonly">
-                    {selectedState.map(([key, value]) => (
-                      <div key={key}>
-                        <dt>{STATE_LABELS[key] || key}</dt>
-                        <dd>{String(value)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-
-                <p className="view3d-panel-hint">
-                  此页面不提供家具拖拽或户型编辑；布局请在「户型编辑」中修改。
-                </p>
-              </aside>
+              <DeviceQuickMenu
+                device={selected}
+                anchor={anchor}
+                summary={deviceSummary(selected)}
+                busy={busyId === selected.id}
+                onClose={() => setSelectedId(null)}
+                onTogglePower={togglePower}
+              />
             )}
           </section>
 
@@ -346,7 +266,7 @@ export default function View3D() {
                       device={device}
                       active={device.objectId === selectedId}
                       busy={busyId === device.id}
-                      onSelect={setSelectedId}
+                      onSelect={selectDevice}
                       onToggle={togglePower}
                     />
                   ))}
@@ -360,3 +280,6 @@ export default function View3D() {
     </div>
   );
 }
+
+
+

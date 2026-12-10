@@ -92,7 +92,7 @@ export function MoreInfoHistory({
       width={width}
       height={height}
       unit={detail?.unit || ''}
-      color={entityTone(detail) === 'active' ? '#4ade80' : '#a78bfa'}
+      color={entityTone(detail) === 'active' ? '#f5f5f5' : '#a3a3a3'}
     />
   );
 }

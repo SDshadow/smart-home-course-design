@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function Sparkline({ points, width = 220, height = 48, color = '#a78bfa', unit = '' }) {
+export default function Sparkline({ points, width = 220, height = 48, color = '#e5e5e5', unit = '' }) {
   const values = (points || []).map((point) => Number(point)).filter((value) => !Number.isNaN(value));
   if (values.length < 2) {
     return <div className="sparkline-empty">暂无足够历史数据</div>;

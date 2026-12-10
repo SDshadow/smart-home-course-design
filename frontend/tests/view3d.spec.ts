@@ -124,12 +124,13 @@ test('2.5D view is read-only and controls devices from fixed angles', async ({ p
   }
 
   await page.getByTestId('view3d-device-1').click();
-  await expect(page.getByTestId('view3d-panel')).toBeVisible();
-  await page.getByTestId('view3d-power').click();
+  await expect(page.getByTestId('device-quick-menu')).toBeVisible();
+  await page.getByTestId('device-quick-power').click();
 
   await expect.poll(() => commandBody).not.toBeNull();
   expect(commandBody).toMatchObject({ capability: 'power', value: true });
   expect(floorplanPut).toBe(false);
 });
+
 
 

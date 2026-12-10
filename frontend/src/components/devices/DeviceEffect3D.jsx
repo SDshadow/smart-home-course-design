@@ -11,7 +11,7 @@ export default function DeviceEffect3D({ obj }) {
 
   const state = device.state || {};
   const active = Boolean(state.power) || Number(state.opening) > 0;
-  const ledColor = !device.online ? '#ef4444' : active ? '#22c55e' : '#64748b';
+  const ledColor = !device.online ? '#f87171' : active ? '#f5f5f5' : '#737373';
   const bounds = getObjectBounds3D(obj);
   const ledY = obj.subType === 'curtain' ? 2.56 : bounds.y + bounds.height / 2 + 0.04;
 
@@ -29,7 +29,7 @@ export default function DeviceEffect3D({ obj }) {
       {device.typeKey === 'light' && state.power && !lowQuality && (
         <pointLight
           position={[0, 2.28, 0]}
-          color="#ffbd7a"
+          color="#ffffff"
           intensity={2 + (Number(state.brightness) || 60) * 0.03}
           distance={6}
           decay={2}
@@ -45,13 +45,13 @@ export default function DeviceEffect3D({ obj }) {
       )}
 
       {device.typeKey === 'tv' && state.power && !lowQuality && (
-        <pointLight position={[0, 1.2, 0.4]} color="#6f8cff" intensity={2.4} distance={4} decay={2} />
+        <pointLight position={[0, 1.2, 0.4]} color="#d4d4d4" intensity={2.4} distance={4} decay={2} />
       )}
 
       {device.typeKey === 'dehumidifier' && state.power && (
         <mesh position={[0, 0.72, 0.22]}>
           <boxGeometry args={[0.08, 0.02, 0.012]} />
-          <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={1.8} />
+          <meshStandardMaterial color="#e5e5e5" emissive="#e5e5e5" emissiveIntensity={1.8} />
         </mesh>
       )}
 

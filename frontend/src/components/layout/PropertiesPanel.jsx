@@ -305,7 +305,7 @@ export default function PropertiesPanel() {
                   fontSize: '0.8rem',
                   fontWeight: 700,
                   color: 'var(--primary-light)',
-                  background: 'rgba(124,58,237,0.08)',
+                  background: 'rgba(255,255,255,0.08)',
                   padding: '4px 8px',
                   borderRadius: 'var(--radius-xs)',
                 }}
@@ -327,7 +327,7 @@ export default function PropertiesPanel() {
               </div>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {['#ffffff', '#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6'].map((color) => (
+              {['#ffffff', '#d4d4d4', '#a3a3a3', '#737373', '#3a3a3a', '#111111', '#c4c4c4', '#8a8a8a'].map((color) => (
                 <button
                   key={color}
                   className="color-swatch"

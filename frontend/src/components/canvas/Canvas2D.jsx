@@ -6,6 +6,7 @@ import { resolveConstraints, resolveWallEndpoint, constrainAngle } from '../../e
 import { checkCollision } from '../../engine/collisionEngine';
 import { propagateWallMove, shouldDetach } from '../../engine/dependencyEngine';
 import DeviceBadge2D from '../devices/DeviceBadge2D';
+import { gradeColor } from '../../utils/color';
 
 const GRID = 20;
 const HANDLE_SIZE = 8;
@@ -1105,8 +1106,8 @@ export default function Canvas2D() {
             className="absolute pointer-events-none"
             style={
               guide.type === 'v'
-                ? { left: `${guide.pos}px`, top: '-5000px', width: '1px', height: '10000px', background: 'rgba(124,58,237,0.45)' }
-                : { top: `${guide.pos}px`, left: '-5000px', height: '1px', width: '10000px', background: 'rgba(124,58,237,0.45)' }
+                ? { left: `${guide.pos}px`, top: '-5000px', width: '1px', height: '10000px', background: 'rgba(255,255,255,0.35)' }
+                : { top: `${guide.pos}px`, left: '-5000px', height: '1px', width: '10000px', background: 'rgba(255,255,255,0.35)' }
             }
           />
         ))}
@@ -1152,11 +1153,11 @@ export default function Canvas2D() {
                     height: `${obj.thickness || 10}px`,
                     pointerEvents: isDrawingWall ? 'none' : 'auto',
                     transform: `rotate(${angle}deg)`,
-                    background: isSelected ? '#7C3AED' : isHovered ? '#A78BFA' : '#94A3B8',
+                    background: isSelected ? '#f5f5f5' : isHovered ? '#d4d4d4' : '#94A3B8',
                     boxShadow: isSelected
-                      ? '0 0 16px rgba(124,58,237,0.5)'
+                      ? '0 0 16px rgba(255,255,255,0.45)'
                       : isHovered
-                        ? '0 0 12px rgba(167,139,250,0.35), 0 2px 6px rgba(0,0,0,0.3)'
+                        ? '0 0 12px rgba(255,255,255,0.3), 0 2px 6px rgba(0,0,0,0.3)'
                         : '0 1px 4px rgba(0,0,0,0.3)',
                     borderRadius: '2px',
                     transition: 'box-shadow 0.2s ease, background 0.2s ease',
@@ -1187,7 +1188,7 @@ export default function Canvas2D() {
           const x = obj.x || 0;
           const y = obj.y || 0;
           const rotation = obj.rotation || 0;
-          const itemColor = obj.color || '#94A3B8';
+          const itemColor = gradeColor(obj.color || '#94A3B8');
 
           const isHovered = hoveredObjId === obj.id;
 
@@ -1213,13 +1214,13 @@ export default function Canvas2D() {
                     ? `linear-gradient(135deg, ${itemColor}dd, ${itemColor}99)`
                     : `linear-gradient(135deg, ${itemColor}aa, ${itemColor}66)`,
                   border: isSelected
-                    ? '2px solid #7C3AED'
+                    ? '2px solid #f5f5f5'
                     : isHovered
                       ? `2px solid ${itemColor}cc`
                       : `1.5px solid ${itemColor}88`,
                   borderRadius: '6px',
                   boxShadow: isSelected
-                    ? '0 0 0 1px rgba(124,58,237,0.3), 0 0 20px rgba(124,58,237,0.25), 0 4px 12px rgba(0,0,0,0.3)'
+                    ? '0 0 0 1px rgba(255,255,255,0.3), 0 0 20px rgba(255,255,255,0.25), 0 4px 12px rgba(0,0,0,0.3)'
                     : isHovered
                       ? `0 0 0 1px ${itemColor}44, 0 0 16px ${itemColor}22, 0 4px 12px rgba(0,0,0,0.3)`
                       : '0 2px 8px rgba(0,0,0,0.25)',
@@ -1314,7 +1315,7 @@ export default function Canvas2D() {
                         pointerEvents: isDrawingWall ? 'none' : 'auto',
                         borderRadius: '50%',
                         background: 'white',
-                        border: '2px solid #7C3AED',
+                        border: '2px solid #f5f5f5',
                         cursor: corner === 'tl' || corner === 'br' ? 'nwse-resize' : 'nesw-resize',
                         zIndex: 999,
                         boxShadow: '0 1px 6px rgba(0,0,0,0.3)',
@@ -1331,7 +1332,7 @@ export default function Canvas2D() {
                       height: '10px',
                       pointerEvents: isDrawingWall ? 'none' : 'auto',
                       borderRadius: '50%',
-                      background: '#7C3AED',
+                      background: '#f5f5f5',
                       border: '2px solid white',
                       cursor: 'grab',
                       zIndex: 999,
@@ -1345,7 +1346,7 @@ export default function Canvas2D() {
                       top: `${y - height / 2 - ROTATION_HANDLE_OFFSET}px`,
                       width: '1px',
                       height: `${ROTATION_HANDLE_OFFSET}px`,
-                      background: '#7C3AED',
+                      background: '#f5f5f5',
                       opacity: 0.4,
                       zIndex: 998,
                     }}
@@ -1371,7 +1372,7 @@ export default function Canvas2D() {
                 width: `${length}px`,
                 height: '10px',
                 transform: `rotate(${angle}deg)`,
-                background: 'rgba(124,58,237,0.4)',
+                background: 'rgba(255,255,255,0.4)',
                 borderRadius: '2px',
               }}
             >
@@ -1402,7 +1403,7 @@ export default function Canvas2D() {
               width: `${Math.abs(selectionBox.x2 - selectionBox.x1)}px`,
               height: `${Math.abs(selectionBox.y2 - selectionBox.y1)}px`,
               border: '1px dashed var(--primary)',
-              background: 'rgba(124,58,237,0.06)',
+              background: 'rgba(255,255,255,0.06)',
               borderRadius: '4px',
             }}
           />
@@ -1494,3 +1495,4 @@ export default function Canvas2D() {
     </div>
   );
 }
+

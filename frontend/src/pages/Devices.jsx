@@ -139,7 +139,7 @@ function DeviceCard({ device }) {
                 <Sparkline
                   points={history}
                   unit={device.capabilities?.[cap]?.unit || ''}
-                  color={device.typeKey === 'light' ? '#fbbf24' : '#a78bfa'}
+                  color={device.typeKey === 'light' ? '#f5f5f5' : '#a3a3a3'}
                 />
               )}
             </div>

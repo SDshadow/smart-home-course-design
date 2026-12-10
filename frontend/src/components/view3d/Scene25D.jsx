@@ -155,7 +155,7 @@ function Wall25D({ obj }) {
       <mesh position={[midX, WALL_HEIGHT / 2, midZ]} rotation={[0, angle, 0]} receiveShadow>
         <boxGeometry args={[length, WALL_HEIGHT, thickness]} />
         <meshStandardMaterial
-          color="#e9dfcf"
+          color="#e8e8e8"
           transparent
           opacity={0.24}
           depthWrite={false}
@@ -166,7 +166,7 @@ function Wall25D({ obj }) {
       </mesh>
       <mesh position={[midX, 0.04, midZ]} rotation={[0, angle, 0]} receiveShadow>
         <boxGeometry args={[length + 0.03, 0.08, thickness + 0.04]} />
-        <meshStandardMaterial color="#b89e7d" roughness={0.55} metalness={0.02} />
+        <meshStandardMaterial color="#8a8a8a" roughness={0.55} metalness={0.02} />
       </mesh>
     </group>
   );
@@ -188,7 +188,7 @@ function SceneItem({ obj, selected, onSelect }) {
         device
           ? (event) => {
               event.stopPropagation();
-              onSelect(obj.id);
+              onSelect(obj.id, { x: event.nativeEvent.clientX, y: event.nativeEvent.clientY });
             }
           : undefined
       }
@@ -215,7 +215,7 @@ function SceneItem({ obj, selected, onSelect }) {
       {selected && (
         <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[Math.max(width, depth) * 0.48, Math.max(width, depth) * 0.56, 40]} />
-          <meshBasicMaterial color="#8b5cf6" transparent opacity={0.8} side={THREE.DoubleSide} />
+          <meshBasicMaterial color="#f5f5f5" transparent opacity={0.8} side={THREE.DoubleSide} />
         </mesh>
       )}
     </group>
@@ -239,11 +239,11 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
       <StaticShadows objects={objects} />
       <DeviceInvalidator />
 
-      <ambientLight intensity={0.18} color="#ffe4c4" />
-      <hemisphereLight args={['#ffc58a', '#241812', 0.32]} />
+      <ambientLight intensity={0.18} color="#ffffff" />
+      <hemisphereLight args={['#ffffff', '#1a1a1a', 0.32]} />
       <directionalLight
         position={[bounds.cx + maxDim, maxDim * 1.2, bounds.cz + maxDim * 0.7]}
-        color="#ffcf9e"
+        color="#ffffff"
         intensity={2.1}
         castShadow
         shadow-mapSize-width={2048}
@@ -256,8 +256,8 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
         shadow-bias={-0.0002}
         shadow-normalBias={0.03}
       />
-      <directionalLight position={[bounds.cx - maxDim, maxDim * 0.6, bounds.cz - maxDim]} color="#8aa4ff" intensity={0.35} />
-      <pointLight position={[bounds.cx, 4, bounds.cz]} color="#ffb877" intensity={8} distance={maxDim * 2.2} decay={2} />
+      <directionalLight position={[bounds.cx - maxDim, maxDim * 0.6, bounds.cz - maxDim]} color="#a3a3a3" intensity={0.35} />
+      <pointLight position={[bounds.cx, 4, bounds.cz]} color="#ffffff" intensity={8} distance={maxDim * 2.2} decay={2} />
 
       <mesh position={[bounds.cx, -0.09, bounds.cz]} receiveShadow>
         <boxGeometry args={[bounds.wm + 0.7, 0.18, bounds.dm + 0.7]} />
@@ -271,7 +271,7 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
           metalness={0.03}
           envMapIntensity={0.6}
         />
-        <Edges color="#4a3928" threshold={20} />
+        <Edges color="#2a2a2a" threshold={20} />
       </mesh>
 
       {walls.map((obj) => (
@@ -321,7 +321,7 @@ export default function Scene25D({ objects, view, selectedId, onSelect }) {
       camera={{ position: [0, 20, 20], zoom: 1, near: -1000, far: 5000 }}
       onPointerMissed={() => onSelect(null)}
     >
-      <color attach="background" args={['#0f0c09']} />
+      <color attach="background" args={['#0a0a0a']} />
       <SceneContent
         objects={objects}
         view={view}
@@ -332,6 +332,7 @@ export default function Scene25D({ objects, view, selectedId, onSelect }) {
     </Canvas>
   );
 }
+
 
 
 

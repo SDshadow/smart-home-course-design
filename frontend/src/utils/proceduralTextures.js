@@ -67,9 +67,9 @@ function paintWoodFloor() {
   const bc = bump.getContext('2d');
 
   for (let i = 0; i < planks; i += 1) {
-    const hue = 28 + rand() * 8;
-    const light = 25 + rand() * 8;
-    cc.fillStyle = `hsl(${hue}, 32%, ${light}%)`;
+    const hue = 30 + rand() * 4;
+    const light = 30 + rand() * 9;
+    cc.fillStyle = `hsl(${hue}, 5%, ${light}%)`;
     cc.fillRect(0, i * plankHeight, size, plankHeight);
 
     rc.fillStyle = `hsl(0, 0%, ${58 + rand() * 10}%)`;
@@ -149,7 +149,7 @@ function paintWoodPanel() {
   const rc = rough.getContext('2d');
   const bc = bump.getContext('2d');
 
-  cc.fillStyle = '#e9e1d4';
+  cc.fillStyle = '#e2e2e2';
   cc.fillRect(0, 0, size, size);
   rc.fillStyle = 'hsl(0, 0%, 62%)';
   rc.fillRect(0, 0, size, size);
@@ -159,7 +159,7 @@ function paintWoodPanel() {
   for (let i = 0; i < 220; i += 1) {
     const x = rand() * size;
     const alpha = 0.02 + rand() * 0.07;
-    cc.strokeStyle = `rgba(86, 58, 32, ${alpha})`;
+    cc.strokeStyle = `rgba(42, 42, 42, ${alpha})`;
     cc.lineWidth = 0.5 + rand() * 1.6;
     cc.beginPath();
     cc.moveTo(x, 0);
@@ -189,7 +189,7 @@ function paintFabric() {
   const rc = rough.getContext('2d');
   const bc = bump.getContext('2d');
 
-  cc.fillStyle = '#f1ede7';
+  cc.fillStyle = '#ececec';
   cc.fillRect(0, 0, size, size);
   rc.fillStyle = 'hsl(0, 0%, 76%)';
   rc.fillRect(0, 0, size, size);
@@ -197,13 +197,13 @@ function paintFabric() {
   bc.fillRect(0, 0, size, size);
 
   for (let x = 0; x < size; x += 3) {
-    cc.fillStyle = `rgba(70, 62, 54, ${0.015 + rand() * 0.02})`;
+    cc.fillStyle = `rgba(42, 42, 42, ${0.015 + rand() * 0.02})`;
     cc.fillRect(x, 0, 1, size);
     bc.fillStyle = 'rgba(70, 70, 70, 0.08)';
     bc.fillRect(x, 0, 1, size);
   }
   for (let y = 0; y < size; y += 3) {
-    cc.fillStyle = `rgba(70, 62, 54, ${0.015 + rand() * 0.02})`;
+    cc.fillStyle = `rgba(42, 42, 42, ${0.015 + rand() * 0.02})`;
     cc.fillRect(0, y, size, 1);
     bc.fillStyle = 'rgba(180, 180, 180, 0.08)';
     bc.fillRect(0, y, size, 1);
@@ -211,7 +211,7 @@ function paintFabric() {
   for (let i = 0; i < 2400; i += 1) {
     const x = rand() * size;
     const y = rand() * size;
-    cc.fillStyle = `rgba(60, 52, 45, ${0.01 + rand() * 0.025})`;
+    cc.fillStyle = `rgba(40, 40, 40, ${0.01 + rand() * 0.025})`;
     cc.fillRect(x, y, 1, 1 + rand() * 2);
     rc.fillStyle = `rgba(255, 255, 255, ${0.02 + rand() * 0.03})`;
     rc.fillRect(x, y, 1, 1);
@@ -230,7 +230,7 @@ function paintPlaster() {
   const rc = rough.getContext('2d');
   const bc = bump.getContext('2d');
 
-  cc.fillStyle = '#f3eee7';
+  cc.fillStyle = '#f2f2f2';
   cc.fillRect(0, 0, size, size);
   rc.fillStyle = 'hsl(0, 0%, 84%)';
   rc.fillRect(0, 0, size, size);
@@ -241,7 +241,7 @@ function paintPlaster() {
     const x = rand() * size;
     const y = rand() * size;
     const alpha = 0.01 + rand() * 0.02;
-    cc.fillStyle = `rgba(120, 108, 94, ${alpha})`;
+    cc.fillStyle = `rgba(80, 80, 80, ${alpha})`;
     cc.fillRect(x, y, 1, 1);
     bc.fillStyle = `rgba(100, 100, 100, ${alpha})`;
     bc.fillRect(x, y, 1, 1);
@@ -249,7 +249,7 @@ function paintPlaster() {
   for (let i = 0; i < 26; i += 1) {
     const x = rand() * size;
     const y = rand() * size;
-    cc.strokeStyle = `rgba(140, 126, 108, ${0.015 + rand() * 0.02})`;
+    cc.strokeStyle = `rgba(90, 90, 90, ${0.015 + rand() * 0.02})`;
     cc.lineWidth = 1 + rand() * 2;
     cc.beginPath();
     cc.arc(x, y, 20 + rand() * 50, rand() * Math.PI, rand() * Math.PI + 1.2);
@@ -269,7 +269,7 @@ function paintStone() {
   const rc = rough.getContext('2d');
   const bc = bump.getContext('2d');
 
-  cc.fillStyle = '#ece8e2';
+  cc.fillStyle = '#e6e6e6';
   cc.fillRect(0, 0, size, size);
   rc.fillStyle = 'hsl(0, 0%, 34%)';
   rc.fillRect(0, 0, size, size);
@@ -286,7 +286,7 @@ function paintStone() {
   for (let i = 0; i < 14; i += 1) {
     const startX = rand() * size;
     const startY = rand() * size;
-    cc.strokeStyle = `rgba(92, 94, 98, ${0.06 + rand() * 0.08})`;
+    cc.strokeStyle = `rgba(70, 70, 70, ${0.06 + rand() * 0.08})`;
     cc.lineWidth = 0.6 + rand() * 2;
     cc.beginPath();
     cc.moveTo(startX, startY);
@@ -314,7 +314,7 @@ function paintRug() {
   const rc = rough.getContext('2d');
   const bc = bump.getContext('2d');
 
-  cc.fillStyle = '#efe8dd';
+  cc.fillStyle = '#e8e8e8';
   cc.fillRect(0, 0, size, size);
   rc.fillStyle = 'hsl(0, 0%, 82%)';
   rc.fillRect(0, 0, size, size);
@@ -333,7 +333,7 @@ function paintRug() {
   for (let i = 0; i < 3000; i += 1) {
     const x = rand() * size;
     const y = rand() * size;
-    cc.fillStyle = `rgba(90, 78, 66, ${0.02 + rand() * 0.04})`;
+    cc.fillStyle = `rgba(60, 60, 60, ${0.02 + rand() * 0.04})`;
     cc.fillRect(x, y, 1, 2);
   }
 

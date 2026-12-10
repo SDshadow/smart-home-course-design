@@ -178,8 +178,8 @@ export default function Editor() {
             top: previewMousePos.y,
             width: `${Math.max(56, (dragItem.width || 100) * 0.45)}px`,
             height: `${Math.max(36, (dragItem.height || 100) * 0.45)}px`,
-            background: `${dragItem.color || '#7C3AED'}15`,
-            borderColor: `${dragItem.color || '#7C3AED'}88`,
+            background: `${dragItem.color || '#d4d4d4'}15`,
+            borderColor: `${dragItem.color || '#d4d4d4'}88`,
           }}
         >
           <span style={{ fontSize: '0.75rem', color: 'white', fontWeight: 700, letterSpacing: '0.08em' }}>

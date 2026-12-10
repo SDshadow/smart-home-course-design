@@ -88,7 +88,7 @@ function Wall3D({ obj, isSelected, onClick, wallMaps }) {
       >
         <boxGeometry args={[length, WALL_HEIGHT, thickness]} />
         <meshStandardMaterial
-          color={isSelected ? '#8b5cf6' : '#e6dccb'}
+          color={isSelected ? '#f5f5f5' : '#e8e8e8'}
           map={wallMaps?.map}
           roughnessMap={wallMaps?.roughnessMap}
           bumpMap={wallMaps?.bumpMap}
@@ -105,7 +105,7 @@ function Wall3D({ obj, isSelected, onClick, wallMaps }) {
       <mesh position={[midX, 0.04, midZ]} rotation={[0, angle, 0]} receiveShadow>
         <boxGeometry args={[length + 0.02, 0.08, thickness + 0.04]} />
         <meshStandardMaterial
-          color="#c8b69c"
+          color="#8a8a8a"
           roughness={0.55}
           metalness={0.03}
           envMapIntensity={0.7}
@@ -117,7 +117,7 @@ function Wall3D({ obj, isSelected, onClick, wallMaps }) {
       <mesh position={[midX, WALL_HEIGHT + 0.02, midZ]} rotation={[0, angle, 0]} castShadow>
         <boxGeometry args={[length + 0.02, 0.04, thickness + 0.03]} />
         <meshStandardMaterial
-          color="#d9cdbb"
+          color="#bdbdbd"
           roughness={0.6}
           transparent={xray}
           opacity={xray ? 0.4 : 1}
@@ -241,7 +241,7 @@ function DraggableObject({ obj, objects, isSelected, onClick, onGrabStart, onDra
           {isSelected && (
             <mesh position={[0, bounds.y, 0]}>
               <boxGeometry args={[width / SCALE + 0.1, bounds.height + 0.1, height / SCALE + 0.1]} />
-              <meshBasicMaterial color="#8b5cf6" wireframe transparent opacity={0.5} />
+              <meshBasicMaterial color="#f5f5f5" wireframe transparent opacity={0.5} />
             </mesh>
           )}
         </>
@@ -266,7 +266,7 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
       <hemisphereLight args={['#ffc58a', '#241812', 0.22]} />
       <directionalLight
         position={[18, 16, 12]}
-        color="#ffcf9e"
+        color="#ffffff"
         intensity={1.7}
         castShadow
         shadow-mapSize-width={profile.shadowMap}
@@ -279,8 +279,8 @@ function SceneContent({ objects, selectedIds, selectObject, clearSelection, upda
         shadow-bias={-0.0002}
         shadow-normalBias={0.025}
       />
-      <directionalLight position={[-12, 9, -10]} color="#8aa4ff" intensity={0.45} />
-      <pointLight position={[8, 4, 7]} color="#ffb877" intensity={6} distance={24} decay={2} />
+      <directionalLight position={[-12, 9, -10]} color="#a3a3a3" intensity={0.45} />
+      <pointLight position={[8, 4, 7]} color="#ffffff" intensity={6} distance={24} decay={2} />
 
       <Suspense fallback={null}>
         {objects.map((obj) => (
@@ -372,8 +372,8 @@ export default function Canvas3D() {
         }}
         camera={{ position: [18, 19, 24], fov: 50 }}
       >
-        <color attach="background" args={['#140e09']} />
-        <fog attach="fog" args={['#140e09', 48, 120]} />
+        <color attach="background" args={['#0a0a0a']} />
+        <fog attach="fog" args={['#0a0a0a', 48, 120]} />
         <SceneContent
           objects={objects}
           selectedIds={selectedIds}

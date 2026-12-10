@@ -19,7 +19,7 @@ const catalogItems = {
     { name: '沙发', price: 45000, type: 'furniture', subType: 'sofa', width: 200, height: 80, depth: 85, color: '#6366F1', icon: 'SOFA' },
     { name: '双人床', price: 35000, type: 'furniture', subType: 'bed', width: 160, height: 200, depth: 50, color: '#8B5CF6', icon: 'BED' },
     { name: '餐桌', price: 25000, type: 'furniture', subType: 'table', width: 160, height: 90, depth: 75, color: '#A16207', icon: 'TBL' },
-    { name: '衣柜', price: 28000, type: 'furniture', subType: 'wardrobe', width: 180, height: 60, depth: 200, color: '#7C3AED', icon: 'WRD' },
+    { name: '衣柜', price: 28000, type: 'furniture', subType: 'wardrobe', width: 180, height: 60, depth: 200, color: '#3a3a3a', icon: 'WRD' },
     { name: '电视柜', price: 18000, type: 'furniture', subType: 'tvunit', width: 180, height: 40, depth: 55, color: '#374151', icon: 'TV' },
     { name: '书桌', price: 15000, type: 'furniture', subType: 'desk', width: 120, height: 60, depth: 75, color: '#92400E', icon: 'DSK' },
     { name: '椅子', price: 8000, type: 'furniture', subType: 'chair', width: 50, height: 50, depth: 90, color: '#0D9488', icon: 'CHR' },
@@ -47,7 +47,7 @@ const catalogItems = {
     { name: '大理石地面', price: 8000, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#E2E8F0', icon: 'MRB' },
     { name: '木地板', price: 6000, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#92400E', icon: 'WD' },
     { name: '瓷砖', price: 3500, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 5, color: '#CBD5E1', icon: 'TIL' },
-    { name: '地毯', price: 4500, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 3, color: '#7C3AED', icon: 'RUG' },
+    { name: '地毯', price: 4500, type: 'furniture', subType: 'floor', width: 200, height: 200, depth: 3, color: '#3a3a3a', icon: 'RUG' },
     { name: '石材台面', price: 12000, type: 'furniture', subType: 'counter', width: 180, height: 60, depth: 5, color: '#1E293B', icon: 'GRT' },
     { name: '绿植', price: 5000, type: 'furniture', subType: 'planter', width: 60, height: 60, depth: 80, color: '#166534', icon: 'PLNT' },
   ],
@@ -159,7 +159,7 @@ export default function Sidebar() {
             }}
             onFocus={(event) => {
               event.target.style.borderColor = 'var(--primary)';
-              event.target.style.boxShadow = '0 0 0 3px rgba(124,58,237,0.1)';
+              event.target.style.boxShadow = '0 0 0 3px rgba(255,255,255,0.1)';
             }}
             onBlur={(event) => {
               event.target.style.borderColor = 'var(--border-color)';
@@ -289,9 +289,9 @@ export default function Sidebar() {
               style={{
                 cursor: 'pointer',
                 borderColor: isDrawingWall ? 'rgba(124, 58, 237, 0.3)' : undefined,
-                background: isDrawingWall ? 'rgba(124,58,237,0.08)' : undefined,
+                background: isDrawingWall ? 'rgba(255,255,255,0.08)' : undefined,
                 boxShadow: isDrawingWall
-                  ? '0 0 0 1px rgba(124,58,237,0.2), 0 4px 12px rgba(124,58,237,0.1)'
+                  ? '0 0 0 1px rgba(255,255,255,0.2), 0 4px 12px rgba(255,255,255,0.1)'
                   : undefined,
               }}
             >
@@ -299,7 +299,7 @@ export default function Sidebar() {
                 style={{
                   width: '100%',
                   height: '56px',
-                  background: isDrawingWall ? 'rgba(124,58,237,0.06)' : 'var(--bg-color)',
+                  background: isDrawingWall ? 'rgba(255,255,255,0.06)' : 'var(--bg-color)',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--border-subtle)',
                   display: 'flex',

@@ -21,7 +21,7 @@ export default function SceneEffects({ quality = 'medium' }) {
         aoRadius={1.15}
         distanceFalloff={0.85}
         intensity={high ? 2.6 : 2.2}
-        color="#1a120c"
+        color="#111111"
       />
       <Bloom
         mipmapBlur
