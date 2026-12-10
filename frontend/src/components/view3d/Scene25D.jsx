@@ -18,15 +18,15 @@ import { getObjectBounds3D } from '../canvas/furnitureBounds3D';
 import DeviceEffect3D from '../devices/DeviceEffect3D';
 
 const SCALE = 100;
-const WALL_HEIGHT = 2.7;
+const WALL_HEIGHT = 2.0;
 
-// The camera sits directly above the home centre. The compass buttons only
-// rotate the map around the vertical axis by changing the camera's up vector.
-const UP_DIRECTIONS = {
-  north: [0, 0, 1],
-  south: [0, 0, -1],
-  east: [-1, 0, 0],
-  west: [1, 0, 0],
+// The camera sits above the home centre with a slight tilt so the panorama
+// keeps a dollhouse-like perspective. The compass buttons orbit around it.
+const VIEW_DIRECTIONS = {
+  north: [0, -1],
+  south: [0, 1],
+  east: [1, 0],
+  west: [-1, 0],
 };
 
 /**
@@ -92,21 +92,29 @@ function CameraRig({ bounds, view }) {
   const { camera, size, invalidate } = useThree();
 
   useEffect(() => {
+    const [dx, dz] = VIEW_DIRECTIONS[view] || VIEW_DIRECTIONS.south;
+    const fov = 40;
     const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
-    const viewWidth = Math.max(bounds.wm, bounds.dm * aspect) * 1.08;
-    const viewHeight = viewWidth / aspect;
-    const [ux, uy, uz] = UP_DIRECTIONS[view] || UP_DIRECTIONS.south;
+    const vFov = THREE.MathUtils.degToRad(fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    const fitHeight = bounds.dm / 2 / Math.tan(vFov / 2);
+    const fitWidth = bounds.wm / 2 / Math.tan(hFov / 2);
+    const distance = Math.max(fitHeight, fitWidth) * 1.12;
+    const elevation = THREE.MathUtils.degToRad(62);
+    const horizontal = distance * Math.cos(elevation);
+    const height = distance * Math.sin(elevation);
 
-    camera.left = -viewWidth / 2;
-    camera.right = viewWidth / 2;
-    camera.top = viewHeight / 2;
-    camera.bottom = -viewHeight / 2;
-    camera.position.set(bounds.cx, 40, bounds.cz);
-    camera.up.set(ux, uy, uz);
-    camera.lookAt(bounds.cx, 0, bounds.cz);
+    camera.position.set(
+      bounds.cx + dx * horizontal,
+      height,
+      bounds.cz + dz * horizontal,
+    );
+    camera.up.set(0, 1, 0);
+    camera.lookAt(bounds.cx, 0.55, bounds.cz);
+    camera.fov = fov;
+    camera.aspect = aspect;
     camera.near = 0.1;
-    camera.far = 200;
-    camera.zoom = 1;
+    camera.far = 300;
     camera.updateProjectionMatrix();
     invalidate();
   }, [bounds, camera, invalidate, size, view]);
@@ -620,69 +628,11 @@ function buildRoomCells(objects) {
   return result;
 }
 
-let mosaicTexture = null;
-function getMosaicTexture() {
-  if (mosaicTexture) return mosaicTexture;
-  if (typeof document === 'undefined') return null;
-  const size = 128;
-  const blocks = 6;
-  const block = size / blocks;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const hash = (x, y) => {
-    const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-    return value - Math.floor(value);
-  };
-  for (let y = 0; y < blocks; y += 1) {
-    for (let x = 0; x < blocks; x += 1) {
-      const value = 82 + Math.floor(hash(x, y) * 92);
-      ctx.fillStyle = `rgb(${value}, ${value}, ${value})`;
-      ctx.fillRect(x * block, y * block, block, block);
-    }
-  }
-  const blurred = document.createElement('canvas');
-  blurred.width = size;
-  blurred.height = size;
-  const blurCtx = blurred.getContext('2d');
-  blurCtx.filter = 'blur(3px)';
-  blurCtx.drawImage(canvas, 0, 0);
-  mosaicTexture = new THREE.CanvasTexture(blurred);
-  mosaicTexture.wrapS = THREE.RepeatWrapping;
-  mosaicTexture.wrapT = THREE.RepeatWrapping;
-  mosaicTexture.magFilter = THREE.LinearFilter;
-  mosaicTexture.minFilter = THREE.LinearFilter;
-  mosaicTexture.needsUpdate = true;
-  return mosaicTexture;
-}
-
-function MosaicRoom({ room, texture, active, selected, onHover, onLeave, onSelect }) {
-  const material = useRef(null);
-  const invalidate = useThree((state) => state.invalidate);
-
-  useEffect(() => {
-    invalidate();
-  }, [active, invalidate, selected]);
-
-  useFrame((_, delta) => {
-    const meshMaterial = material.current;
-    if (!meshMaterial) return;
-    const target = active ? 0.58 : selected ? 0.16 : 0;
-    if (Math.abs(meshMaterial.opacity - target) < 0.004) {
-      if (meshMaterial.opacity !== target) {
-        meshMaterial.opacity = target;
-        invalidate();
-      }
-      return;
-    }
-    meshMaterial.opacity = THREE.MathUtils.damp(meshMaterial.opacity, target, 12, delta);
-    invalidate();
-  });
-
+function RoomHitArea({ room, onHover, onLeave, onSelect }) {
   return (
     <mesh
       geometry={room.geometry}
+      visible={false}
       onPointerOver={(event) => {
         event.stopPropagation();
         document.body.style.cursor = 'pointer';
@@ -697,25 +647,14 @@ function MosaicRoom({ room, texture, active, selected, onHover, onLeave, onSelec
         event.stopPropagation();
         onSelect(room.roomId);
       }}
-    >
-      <meshBasicMaterial
-        ref={material}
-        map={texture}
-        color="#e8e8e8"
-        transparent
-        opacity={0}
-        depthWrite={false}
-        toneMapped={false}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
+    />
   );
 }
 
-function RoomBlocks({ cells, roomNames, selectedRoomId, onRoomSelect }) {
+function RoomBlocks({ cells, roomNames, onRoomSelect, onRoomOverlay, view }) {
   const [hoveredRoomId, setHoveredRoomId] = useState(null);
   const leaveTimer = useRef(null);
-  const texture = useMemo(() => getMosaicTexture(), []);
+  const { camera, size } = useThree();
 
   const rooms = useMemo(() => {
     const groups = new Map();
@@ -729,11 +668,6 @@ function RoomBlocks({ cells, roomNames, selectedRoomId, onRoomSelect }) {
         const geometry = new THREE.PlaneGeometry(cell.w / SCALE, cell.d / SCALE);
         geometry.rotateX(-Math.PI / 2);
         geometry.translate(cell.x / SCALE, 0.03, cell.y / SCALE);
-        const position = geometry.attributes.position;
-        const uv = geometry.attributes.uv;
-        for (let i = 0; i < position.count; i += 1) {
-          uv.setXY(i, position.getX(i) / 1.2, position.getZ(i) / 1.2);
-        }
         return geometry;
       });
       const geometry = mergeGeometries(geometries, false);
@@ -772,17 +706,50 @@ function RoomBlocks({ cells, roomNames, selectedRoomId, onRoomSelect }) {
     leaveTimer.current = window.setTimeout(() => setHoveredRoomId(null), 90);
   };
 
+  useEffect(() => {
+    if (hoveredRoomId === null) {
+      onRoomOverlay(null);
+      return undefined;
+    }
+    const roomCells = cells.filter((cell) => cell.roomId === hoveredRoomId);
+    if (!roomCells.length) {
+      onRoomOverlay(null);
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() => {
+      camera.updateMatrixWorld();
+      const polygons = roomCells.map((cell) => {
+        const corners = [
+          [cell.x - cell.w / 2, cell.y - cell.d / 2],
+          [cell.x + cell.w / 2, cell.y - cell.d / 2],
+          [cell.x + cell.w / 2, cell.y + cell.d / 2],
+          [cell.x - cell.w / 2, cell.y + cell.d / 2],
+        ];
+        return corners.map(([x, y]) => {
+          const point = new THREE.Vector3(x / SCALE, 0.03, y / SCALE).project(camera);
+          return [
+            (point.x * 0.5 + 0.5) * size.width,
+            (-point.y * 0.5 + 0.5) * size.height,
+          ];
+        });
+      });
+      onRoomOverlay({
+        roomId: hoveredRoomId,
+        name: roomNames[hoveredRoomId] || '房间',
+        polygons,
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [camera, cells, hoveredRoomId, onRoomOverlay, roomNames, size, view]);
+
   const hovered = rooms.find((room) => room.roomId === hoveredRoomId) || null;
 
   return (
     <>
       {rooms.map((room) => (
-        <MosaicRoom
+        <RoomHitArea
           key={room.roomId}
           room={room}
-          texture={texture}
-          active={hoveredRoomId === room.roomId}
-          selected={selectedRoomId === room.roomId}
           onHover={hover}
           onLeave={leave}
           onSelect={(roomId) =>
@@ -911,8 +878,8 @@ function SceneContent({
   selectedId,
   onSelect,
   roomNames,
-  selectedRoomId,
   onRoomSelect,
+  onRoomOverlay,
 }) {
   const bounds = useMemo(() => floorplanBounds(objects), [objects]);
   const floorMaps = useMemo(
@@ -981,8 +948,9 @@ function SceneContent({
       <RoomBlocks
         cells={roomCells}
         roomNames={roomNames}
-        selectedRoomId={selectedRoomId}
         onRoomSelect={onRoomSelect}
+        onRoomOverlay={onRoomOverlay}
+        view={view}
       />
 
       {items.map((obj) => (
@@ -1018,8 +986,8 @@ export default function Scene25D({
   selectedId,
   onSelect,
   roomNames = {},
-  selectedRoomId = null,
   onRoomSelect = () => {},
+  onRoomOverlay = () => {},
 }) {
   const perfMode = useMemo(
     () =>
@@ -1031,27 +999,26 @@ export default function Scene25D({
   return (
     <Canvas
       frameloop={perfMode ? 'always' : 'demand'}
-      orthographic
       shadows="percentage"
       dpr={[1, 1.5]}
       gl={{
+        alpha: true,
         antialias: true,
         powerPreference: 'high-performance',
         toneMapping: THREE.AgXToneMapping,
         toneMappingExposure: 1.05,
       }}
-      camera={{ position: [0, 40, 0], zoom: 1, near: 0.1, far: 200 }}
+      camera={{ fov: 40, near: 0.1, far: 300, position: [0, 20, 20] }}
       onPointerMissed={() => onSelect(null)}
     >
-      <color attach="background" args={['#0a0a0a']} />
       <SceneContent
         objects={objects}
         view={view}
         selectedId={selectedId}
         onSelect={onSelect}
         roomNames={roomNames}
-        selectedRoomId={selectedRoomId}
         onRoomSelect={onRoomSelect}
+        onRoomOverlay={onRoomOverlay}
       />
       {perfMode && <PerfProbe />}
     </Canvas>
