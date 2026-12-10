@@ -20,14 +20,8 @@ import DeviceEffect3D from '../devices/DeviceEffect3D';
 const SCALE = 100;
 const WALL_HEIGHT = 2.0;
 
-// The camera sits above the home centre with a slight tilt so the panorama
-// keeps a dollhouse-like perspective. The compass buttons orbit around it.
-const VIEW_DIRECTIONS = {
-  north: [0, -1],
-  south: [0, 1],
-  east: [1, 0],
-  west: [-1, 0],
-};
+// Single fixed view: a perspective camera directly above the home centre,
+// looking straight down with north at the top of the screen.
 
 /**
  * Bounding box of the whole home in metres. Walls and furniture both
@@ -88,36 +82,28 @@ function floorplanBounds(objects) {
 }
 
 /* eslint-disable react-hooks/immutability -- perspective camera state is imperative three.js state */
-function CameraRig({ bounds, view }) {
+function CameraRig({ bounds }) {
   const { camera, size, invalidate } = useThree();
 
   useEffect(() => {
-    const [dx, dz] = VIEW_DIRECTIONS[view] || VIEW_DIRECTIONS.south;
     const fov = 40;
     const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
     const vFov = THREE.MathUtils.degToRad(fov);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
     const fitHeight = bounds.dm / 2 / Math.tan(vFov / 2);
     const fitWidth = bounds.wm / 2 / Math.tan(hFov / 2);
-    const distance = Math.max(fitHeight, fitWidth) * 1.12;
-    const elevation = THREE.MathUtils.degToRad(62);
-    const horizontal = distance * Math.cos(elevation);
-    const height = distance * Math.sin(elevation);
+    const height = Math.max(fitHeight, fitWidth) * 1.12;
 
-    camera.position.set(
-      bounds.cx + dx * horizontal,
-      height,
-      bounds.cz + dz * horizontal,
-    );
-    camera.up.set(0, 1, 0);
-    camera.lookAt(bounds.cx, 0.55, bounds.cz);
+    camera.position.set(bounds.cx, height, bounds.cz);
+    camera.up.set(0, 0, -1);
+    camera.lookAt(bounds.cx, 0, bounds.cz);
     camera.fov = fov;
     camera.aspect = aspect;
     camera.near = 0.1;
     camera.far = 300;
     camera.updateProjectionMatrix();
     invalidate();
-  }, [bounds, camera, invalidate, size, view]);
+  }, [bounds, camera, invalidate, size]);
 
   return null;
 }
@@ -651,7 +637,7 @@ function RoomHitArea({ room, onHover, onLeave, onSelect }) {
   );
 }
 
-function RoomBlocks({ cells, roomNames, onRoomSelect, onRoomOverlay, view }) {
+function RoomBlocks({ cells, roomNames, onRoomSelect, onRoomOverlay }) {
   const [hoveredRoomId, setHoveredRoomId] = useState(null);
   const leaveTimer = useRef(null);
   const { camera, size } = useThree();
@@ -740,7 +726,7 @@ function RoomBlocks({ cells, roomNames, onRoomSelect, onRoomOverlay, view }) {
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [camera, cells, hoveredRoomId, onRoomOverlay, roomNames, size, view]);
+  }, [camera, cells, hoveredRoomId, onRoomOverlay, roomNames, size]);
 
   const hovered = rooms.find((room) => room.roomId === hoveredRoomId) || null;
 
@@ -874,7 +860,6 @@ function RoomLighting({ objects }) {
 
 function SceneContent({
   objects,
-  view,
   selectedId,
   onSelect,
   roomNames,
@@ -899,7 +884,7 @@ function SceneContent({
   return (
     <>
       <SceneEnvironment intensity={0.08} />
-      <CameraRig bounds={bounds} view={view} />
+      <CameraRig bounds={bounds} />
       <StaticShadows objects={objects} />
       <DeviceInvalidator />
 
@@ -950,7 +935,6 @@ function SceneContent({
         roomNames={roomNames}
         onRoomSelect={onRoomSelect}
         onRoomOverlay={onRoomOverlay}
-        view={view}
       />
 
       {items.map((obj) => (
@@ -982,7 +966,6 @@ function SceneContent({
 
 export default function Scene25D({
   objects,
-  view,
   selectedId,
   onSelect,
   roomNames = {},
@@ -1013,7 +996,6 @@ export default function Scene25D({
     >
       <SceneContent
         objects={objects}
-        view={view}
         selectedId={selectedId}
         onSelect={onSelect}
         roomNames={roomNames}

@@ -4382,40 +4382,6 @@ button.dash-entity-main {
   align-items: center;
 }
 
-.view3d-views {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px;
-  border-radius: 999px;
-  border: 1px solid var(--sh-border);
-  background: rgba(15, 18, 28, 0.72);
-}
-
-.view3d-view-btn {
-  min-width: 42px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--sh-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.view3d-view-btn:hover {
-  color: #fafafa;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.view3d-view-btn.active {
-  color: #0f0f0f;
-  background: linear-gradient(135deg, #e5e5e5, #e5e5e5);
-  border-color: rgba(196, 181, 253, 0.7);
-}
-
 .view3d-shell {
   flex: 1;
   min-height: 0;
@@ -4458,38 +4424,6 @@ button.dash-entity-main {
   padding: 6px 10px;
   border-radius: 999px;
   background: rgba(15, 18, 28, 0.8);
-}
-
-.view3d-compass {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  z-index: 3;
-  display: grid;
-  gap: 1px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(12, 10, 8, 0.68);
-  color: #f5e6d3;
-  pointer-events: none;
-  backdrop-filter: blur(8px);
-}
-
-.view3d-compass span {
-  font-size: 0.62rem;
-  letter-spacing: 0.16em;
-  color: rgba(245, 230, 211, 0.65);
-}
-
-.view3d-compass strong {
-  font-size: 1.15rem;
-  line-height: 1.1;
-}
-
-.view3d-compass small {
-  font-size: 0.62rem;
-  color: rgba(245, 230, 211, 0.62);
 }
 
 .view3d-sidebar {

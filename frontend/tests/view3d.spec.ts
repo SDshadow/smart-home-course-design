@@ -122,13 +122,6 @@ test('3D panorama is read-only, filters rooms and controls devices', async ({ pa
     })
     .toBeGreaterThan(300);
 
-  for (const view of ['north', 'east', 'west', 'south']) {
-    const button = page.getByTestId(`view3d-view-${view}`);
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await page.waitForTimeout(200);
-  }
-
   const box = await canvas.boundingBox();
   if (!box) throw new Error('Canvas 2D not rendered');
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };

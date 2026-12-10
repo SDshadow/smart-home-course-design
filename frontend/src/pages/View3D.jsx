@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Blinds,
-  Compass,
   Droplets,
   Lightbulb,
   Loader2,
@@ -17,13 +16,6 @@ import DeviceQuickMenu from '../components/view3d/DeviceQuickMenu';
 import Scene25D from '../components/view3d/Scene25D';
 import { catalogApi, deviceApi, floorplanApi } from '../api/endpoints';
 import { useDeviceStore } from '../store/useDeviceStore';
-
-const VIEWS = [
-  { id: 'north', label: '北', hint: '从北向南' },
-  { id: 'east', label: '东', hint: '从东向西' },
-  { id: 'south', label: '南', hint: '从南向北' },
-  { id: 'west', label: '西', hint: '从西向东' },
-];
 
 const DEVICE_ICONS = {
   light: Lightbulb,
@@ -102,7 +94,6 @@ function DeviceRow({ device, active, busy, onSelect, onToggle }) {
 }
 
 export default function View3D() {
-  const [view, setView] = useState('south');
   const [objects, setObjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -239,23 +230,7 @@ export default function View3D() {
         <div className="page-heading view3d-heading">
           <div>
             <h2>3D 全景</h2>
-            <p>固定东南西北视角，立体俯视整个家；灯光以房间明暗呈现，悬停查看房间、点击筛选设备，布局只读。</p>
-          </div>
-          <div className="view3d-views" role="group" aria-label="选择视角">
-            <Compass size={16} />
-            {VIEWS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`view3d-view-btn ${view === item.id ? 'active' : ''}`}
-                onClick={() => setView(item.id)}
-                aria-pressed={view === item.id}
-                title={item.hint}
-                data-testid={`view3d-view-${item.id}`}
-              >
-                {item.label}
-              </button>
-            ))}
+            <p>从正上方俯视整个家；灯光以房间明暗呈现，悬停查看房间、点击筛选设备，布局只读。</p>
           </div>
         </div>
 
@@ -266,7 +241,6 @@ export default function View3D() {
             {objects.length > 0 ? (
               <Scene25D
                 objects={objects}
-                view={view}
                 selectedId={selectedId}
                 onSelect={selectDevice}
                 roomNames={roomNames}
@@ -305,12 +279,6 @@ export default function View3D() {
                 <Loader2 size={16} className="spin" /> 加载中…
               </div>
             )}
-
-            <div className="view3d-compass">
-              <span>俯视</span>
-              <strong>{VIEWS.find((item) => item.id === view)?.label}</strong>
-              <small>{VIEWS.find((item) => item.id === view)?.hint}</small>
-            </div>
 
             {selected && (
               <DeviceQuickMenu

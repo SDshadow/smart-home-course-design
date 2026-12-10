@@ -596,7 +596,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 
 ### 4.31 2.5D 全景展示
 
-- 新增 `/view3d`「3D 全景」页面，使用透视相机（PerspectiveCamera）从户型中心上方俯视，保留立体透视感，固定北、东、南、西四个朝向，不支持自由旋转/缩放/拖拽
+- 新增 `/view3d`「3D 全景」页面，使用透视相机（PerspectiveCamera）从户型中心正上方垂直俯视，仅保留一个固定视角，不支持旋转/缩放/拖拽
 - 相机按户型包围盒与视口宽高自动计算取景距离，四个方向切换时围绕户型旋转，保证整个家始终完整可见
 - 墙体改为实心材质，俯视展示不会遮挡家具与设备；客厅/餐厅使用石木地板，卧室使用木地板，厨卫与阳台使用石材地面
 - 页面为只读布局：不调用 `PUT /api/floorplan`，不提供家具拖动、墙体编辑或选择框；只保留设备状态查看与控制
@@ -605,7 +605,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 按墙体网格把户型切分为房间区块：鼠标悬停时显示房间名称，并用 CSS `backdrop-filter` 呈现磨砂玻璃模糊效果；点击房间后右侧列表只显示该房间的设备、状态与控制项，可一键返回全部设备
 - 性能：房间地板按材质合并为 4 个 Mesh、房间命中区域按房间合并为 14 个几何体、墙体合并为 2 个 Mesh，全景关闭后处理；Benchmark 结果见 `docs/benchmark-view3d.md`
 - 设备状态由现有 WebSocket `device.state` 驱动；场景使用 `frameloop="demand"` 和静态阴影，只在户型/设备变化时重绘
-- 新增 `tests/view3d.spec.ts`：验证四视角切换、快捷菜单与电源命令、且不会触发户型保存
+- 新增 `tests/view3d.spec.ts`：验证正上方俯视、房间悬停筛选、快捷菜单与电源命令、且不会触发户型保存
 
 ### 4.32 灰白黑现代主题与性能
 
@@ -776,7 +776,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/role-access.spec.ts`：模拟 API，验证访客只读/成员可控制/管理员审计导航与角色徽标
 - `tests/settings-backup.spec.ts`：模拟 API，验证管理员导出下载、创建/恢复/删除快照与上传 JSON 恢复
 - `tests/render-3d.spec.ts`：打开 3D 视图，验证 WebGL2 上下文、画布尺寸、首帧非空与 2D 回切，控制台无错误
-- `tests/view3d.spec.ts`：模拟户型/设备接口，验证 2.5D 四视角切换、设备面板与电源命令，且不会发起户型保存
+- `tests/view3d.spec.ts`：模拟户型/设备接口，验证正上方俯视、房间悬停筛选、设备面板与电源命令，且不会发起户型保存
 - `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证实体页共享卡片/状态色/密度/列表切换与 Dashboard 磁贴状态切换
 - `tests/ha-more-info.spec.ts`：模拟实体详情/历史/命令接口，验证弹窗不跳页、快捷动作、遮罩与 ESC 关闭、传感器曲线和 Dashboard 磁贴入口
 - `tests/ha-registry-pages.spec.ts`：模拟注册表/状态接口，验证区域聚合、设备详情、实体 MoreInfo 入口与实体详情复用

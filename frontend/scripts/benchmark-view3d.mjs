@@ -81,19 +81,6 @@ results.push(
     3000,
   ),
 );
-results.push(
-  await measure(
-    'view-switch',
-    async () => {
-      for (const view of ['north', 'east', 'west', 'south']) {
-        await page.getByTestId(`view3d-view-${view}`).click();
-        await page.waitForTimeout(250);
-      }
-    },
-    800,
-  ),
-);
-
 await setAllLights(false);
 await page.waitForTimeout(1200);
 results.push(await measure('idle-no-lights', async () => {}, 3000));
