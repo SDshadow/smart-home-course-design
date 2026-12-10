@@ -17,6 +17,7 @@ const objects = [
     depth: 80,
     rotation: 0,
     color: '#8a8178',
+    roomId: 1,
   },
   {
     id: 'light-1',
@@ -30,6 +31,7 @@ const objects = [
     depth: 18,
     rotation: 0,
     color: '#fde68a',
+    roomId: 1,
   },
 ];
 
@@ -40,6 +42,7 @@ const devices = [
     name: '客厅主灯',
     typeKey: 'light',
     typeName: '智能灯',
+    roomId: 1,
     roomName: '客厅',
     online: true,
     state: { power: false, brightness: 80, color_temp: 4000, status: 'off' },
@@ -52,7 +55,7 @@ const devices = [
   },
 ];
 
-test('2.5D view is read-only and controls devices from fixed angles', async ({ page }) => {
+test('3D panorama is read-only, filters rooms and controls devices', async ({ page }) => {
   test.setTimeout(90_000);
   let commandBody = null;
   let floorplanPut = false;
@@ -76,6 +79,9 @@ test('2.5D view is read-only and controls devices from fixed angles', async ({ p
         return route.fulfill({
           json: { username: 'admin', role: 'admin', homeId: 1, permissions: ['admin', 'control'] },
         });
+      }
+      if (path === '/api/rooms') {
+        return route.fulfill({ json: [{ id: 1, name: '客厅', icon: 'room', sortOrder: 0 }] });
       }
       if (path === '/api/floorplan' && method === 'GET') {
         return route.fulfill({ json: { revision: 3, data: { version: 1, objects } } });
@@ -122,6 +128,17 @@ test('2.5D view is read-only and controls devices from fixed angles', async ({ p
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await page.waitForTimeout(200);
   }
+
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('Canvas 2D not rendered');
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(center.x, center.y);
+  await expect(page.getByTestId('room-tooltip')).toContainText('客厅');
+  await page.mouse.click(center.x, center.y);
+  await expect(page.getByTestId('view3d-room-title')).toHaveText('客厅');
+  await expect(page.getByTestId('view3d-device-1')).toBeVisible();
+  await page.getByTestId('view3d-room-clear').click();
+  await expect(page.getByTestId('view3d-room-title')).toHaveText('设备');
 
   await page.getByTestId('view3d-device-1').click();
   await expect(page.getByTestId('device-quick-menu')).toBeVisible();

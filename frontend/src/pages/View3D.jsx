@@ -15,7 +15,7 @@ import {
 import AppNav from '../components/layout/AppNav';
 import DeviceQuickMenu from '../components/view3d/DeviceQuickMenu';
 import Scene25D from '../components/view3d/Scene25D';
-import { deviceApi, floorplanApi } from '../api/endpoints';
+import { catalogApi, deviceApi, floorplanApi } from '../api/endpoints';
 import { useDeviceStore } from '../store/useDeviceStore';
 
 const VIEWS = [
@@ -107,6 +107,8 @@ export default function View3D() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedRoom, setSelectedRoom] = useState(null);
+  const [rooms, setRooms] = useState([]);
   const [anchor, setAnchor] = useState({ x: 24, y: 120 });
   const [busyId, setBusyId] = useState(null);
 
@@ -122,15 +124,29 @@ export default function View3D() {
     [devicesById],
   );
 
+  const roomNames = useMemo(
+    () => Object.fromEntries(rooms.map((room) => [room.id, room.name])),
+    [rooms],
+  );
+
+  const visibleDevices = useMemo(() => {
+    if (!selectedRoom) return devices;
+    return devices.filter(
+      (device) =>
+        String(device.roomId) === String(selectedRoom.id) ||
+        device.roomName === selectedRoom.name,
+    );
+  }, [devices, selectedRoom]);
+
   const grouped = useMemo(() => {
     const map = new Map();
-    for (const device of devices) {
+    for (const device of visibleDevices) {
       const key = device.roomName || '未分配';
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(device);
     }
     return [...map.entries()];
-  }, [devices]);
+  }, [visibleDevices]);
 
   const selected = devices.find((device) => device.objectId === selectedId) || null;
 
@@ -148,6 +164,12 @@ export default function View3D() {
         if (alive) setLoading(false);
       });
     useDeviceStore.getState().fetchAll();
+    catalogApi
+      .rooms()
+      .then((data) => {
+        if (alive) setRooms(Array.isArray(data) ? data : data?.items || []);
+      })
+      .catch(() => {});
     return () => {
       alive = false;
       document.body.style.cursor = '';
@@ -178,6 +200,16 @@ export default function View3D() {
     if (point) setAnchor(point);
   };
 
+  const selectRoom = (room) => {
+    if (!room) return;
+    setSelectedId(null);
+    setSelectedRoom((current) => (current?.id === room.id ? null : room));
+  };
+
+  const clearRoom = () => {
+    setSelectedRoom(null);
+  };
+
   return (
     <div className="app-page view3d-page" data-testid="view3d-page">
       <AppNav />
@@ -185,7 +217,7 @@ export default function View3D() {
         <div className="page-heading view3d-heading">
           <div>
             <h2>3D 全景</h2>
-            <p>固定东南西北视角，立体俯视整个家；灯光以房间明暗呈现，仅用于查看状态和控制设备，布局只读。</p>
+            <p>固定东南西北视角，立体俯视整个家；灯光以房间明暗呈现，悬停查看房间、点击筛选设备，布局只读。</p>
           </div>
           <div className="view3d-views" role="group" aria-label="选择视角">
             <Compass size={16} />
@@ -215,6 +247,9 @@ export default function View3D() {
                 view={view}
                 selectedId={selectedId}
                 onSelect={selectDevice}
+                roomNames={roomNames}
+                selectedRoomId={selectedRoom?.id ?? null}
+                onRoomSelect={selectRoom}
               />
             ) : (
               <div className="view3d-empty">
@@ -249,9 +284,25 @@ export default function View3D() {
           <aside className="view3d-sidebar panel">
             <header>
               <div>
-                <h3>设备</h3>
-                <p>{devices.length} 台设备 · 点击行查看状态</p>
+                <h3 data-testid="view3d-room-title">
+                  {selectedRoom ? selectedRoom.name : '设备'}
+                </h3>
+                <p>
+                  {selectedRoom
+                    ? `${visibleDevices.length} 台设备 · 点击“全部”返回`
+                    : `${devices.length} 台设备 · 点击房间查看`}
+                </p>
               </div>
+              {selectedRoom && (
+                <button
+                  type="button"
+                  className="view3d-room-clear"
+                  onClick={clearRoom}
+                  data-testid="view3d-room-clear"
+                >
+                  全部
+                </button>
+              )}
             </header>
             <div className="view3d-device-list">
               {grouped.map(([room, items]) => (
@@ -272,7 +323,11 @@ export default function View3D() {
                   ))}
                 </section>
               ))}
-              {devices.length === 0 && <p className="muted">暂无设备</p>}
+              {visibleDevices.length === 0 && (
+                <p className="muted">
+                  {selectedRoom ? '该房间暂无设备' : '暂无设备'}
+                </p>
+              )}
             </div>
           </aside>
         </div>

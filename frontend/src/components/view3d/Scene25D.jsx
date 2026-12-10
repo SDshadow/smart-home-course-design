@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { ContactShadows, Edges } from '@react-three/drei';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Edges, Html } from '@react-three/drei';
 import * as THREE from 'three';
 
 import { useDeviceStore } from '../../store/useDeviceStore';
@@ -263,6 +263,360 @@ function roomRegions(objects) {
   return regions;
 }
 
+/**
+ * Split the orthogonal wall grid into room cells. Cells connected without a
+ * wall form a room; open-plan components (living + dining) are split by the
+ * nearest furniture point so both areas still get their own block.
+ */
+function buildRoomCells(objects) {
+  const walls = (objects || []).filter((obj) => obj.type === 'wall');
+  const xsSet = new Set();
+  const ysSet = new Set();
+  const verticalWalls = [];
+  const horizontalWalls = [];
+
+  for (const wall of walls) {
+    const [x1, y1] = wall.start || [];
+    const [x2, y2] = wall.end || [];
+    if (![x1, y1, x2, y2].every(Number.isFinite)) continue;
+    xsSet.add(x1);
+    xsSet.add(x2);
+    ysSet.add(y1);
+    ysSet.add(y2);
+    if (Math.abs(x1 - x2) < 1) {
+      verticalWalls.push({ x: x1, y1: Math.min(y1, y2), y2: Math.max(y1, y2) });
+    } else if (Math.abs(y1 - y2) < 1) {
+      horizontalWalls.push({ y: y1, x1: Math.min(x1, x2), x2: Math.max(x1, x2) });
+    }
+  }
+
+  const xs = [...xsSet].sort((a, b) => a - b);
+  const ys = [...ysSet].sort((a, b) => a - b);
+  if (xs.length < 2 || ys.length < 2) return [];
+
+  const points = [];
+  for (const obj of objects || []) {
+    if (obj.type !== 'furniture' || !obj.roomId || obj.subType === 'curtain') continue;
+    points.push({ x: Number(obj.x) || 0, y: Number(obj.y) || 0, roomId: obj.roomId });
+  }
+  if (!points.length) return [];
+
+  const cells = [];
+  for (let i = 0; i < xs.length - 1; i += 1) {
+    for (let j = 0; j < ys.length - 1; j += 1) {
+      const x1 = xs[i];
+      const x2 = xs[i + 1];
+      const y1 = ys[j];
+      const y2 = ys[j + 1];
+      const w = x2 - x1;
+      const h = y2 - y1;
+      if (w < 20 || h < 20) continue;
+      cells.push({ key: `${i}-${j}`, i, j, x1, x2, y1, y2, w, h });
+    }
+  }
+  if (!cells.length) return [];
+
+  const cellAt = (x, y) => {
+    for (const cell of cells) {
+      if (x >= cell.x1 - 1 && x <= cell.x2 + 1 && y >= cell.y1 - 1 && y <= cell.y2 + 1) {
+        return cell;
+      }
+    }
+    let best = null;
+    let bestDist = Infinity;
+    for (const cell of cells) {
+      const cx = (cell.x1 + cell.x2) / 2;
+      const cy = (cell.y1 + cell.y2) / 2;
+      const dist = (x - cx) ** 2 + (y - cy) ** 2;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = cell;
+      }
+    }
+    return best;
+  };
+
+  const pointsByCell = new Map();
+  for (const point of points) {
+    const cell = cellAt(point.x, point.y);
+    if (!cell) continue;
+    if (!pointsByCell.has(cell.key)) pointsByCell.set(cell.key, new Map());
+    const counts = pointsByCell.get(cell.key);
+    counts.set(point.roomId, (counts.get(point.roomId) || 0) + 1);
+  }
+
+  const blocked = (a, b) => {
+    if (a.i === b.i && Math.abs(a.j - b.j) === 1) {
+      const sharedY = a.j < b.j ? a.y2 : a.y1;
+      return horizontalWalls.some(
+        (wall) =>
+          Math.abs(wall.y - sharedY) < 1 &&
+          wall.x1 <= a.x1 + 1 &&
+          wall.x2 >= a.x2 - 1,
+      );
+    }
+    if (a.j === b.j && Math.abs(a.i - b.i) === 1) {
+      const sharedX = a.i < b.i ? a.x2 : a.x1;
+      return verticalWalls.some(
+        (wall) =>
+          Math.abs(wall.x - sharedX) < 1 &&
+          wall.y1 <= a.y1 + 1 &&
+          wall.y2 >= a.y2 - 1,
+      );
+    }
+    return true;
+  };
+
+  const byKey = new Map(cells.map((cell) => [cell.key, cell]));
+  const visited = new Set();
+  const components = [];
+  for (const cell of cells) {
+    if (visited.has(cell.key)) continue;
+    const stack = [cell];
+    const component = [];
+    visited.add(cell.key);
+    while (stack.length) {
+      const current = stack.pop();
+      component.push(current);
+      const neighbors = [
+        byKey.get(`${current.i - 1}-${current.j}`),
+        byKey.get(`${current.i + 1}-${current.j}`),
+        byKey.get(`${current.i}-${current.j - 1}`),
+        byKey.get(`${current.i}-${current.j + 1}`),
+      ];
+      for (const neighbor of neighbors) {
+        if (!neighbor || visited.has(neighbor.key) || blocked(current, neighbor)) continue;
+        visited.add(neighbor.key);
+        stack.push(neighbor);
+      }
+    }
+    components.push(component);
+  }
+
+  const nearestRoom = (x, y) => {
+    let best = null;
+    let bestDist = Infinity;
+    for (const point of points) {
+      const dist = (point.x - x) ** 2 + (point.y - y) ** 2;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = point;
+      }
+    }
+    return best?.roomId ?? null;
+  };
+
+  const result = [];
+  for (const component of components) {
+    const roomCounts = new Map();
+    for (const cell of component) {
+      const counts = pointsByCell.get(cell.key);
+      if (!counts) continue;
+      for (const [roomId, count] of counts) {
+        roomCounts.set(roomId, (roomCounts.get(roomId) || 0) + count);
+      }
+    }
+    const roomIds = [...roomCounts.keys()];
+    for (const cell of component) {
+      const roomId =
+        roomIds.length === 1
+          ? roomIds[0]
+          : nearestRoom((cell.x1 + cell.x2) / 2, (cell.y1 + cell.y2) / 2);
+      if (roomId === null) continue;
+      result.push({
+        key: cell.key,
+        roomId,
+        x: (cell.x1 + cell.x2) / 2,
+        y: (cell.y1 + cell.y2) / 2,
+        w: cell.w,
+        d: cell.h,
+      });
+    }
+  }
+  return result;
+}
+
+let mosaicTexture = null;
+function getMosaicTexture() {
+  if (mosaicTexture) return mosaicTexture;
+  if (typeof document === 'undefined') return null;
+  const size = 128;
+  const blocks = 6;
+  const block = size / blocks;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const hash = (x, y) => {
+    const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  for (let y = 0; y < blocks; y += 1) {
+    for (let x = 0; x < blocks; x += 1) {
+      const value = 82 + Math.floor(hash(x, y) * 92);
+      ctx.fillStyle = `rgb(${value}, ${value}, ${value})`;
+      ctx.fillRect(x * block, y * block, block, block);
+    }
+  }
+  const blurred = document.createElement('canvas');
+  blurred.width = size;
+  blurred.height = size;
+  const blurCtx = blurred.getContext('2d');
+  blurCtx.filter = 'blur(3px)';
+  blurCtx.drawImage(canvas, 0, 0);
+  mosaicTexture = new THREE.CanvasTexture(blurred);
+  mosaicTexture.wrapS = THREE.RepeatWrapping;
+  mosaicTexture.wrapT = THREE.RepeatWrapping;
+  mosaicTexture.magFilter = THREE.LinearFilter;
+  mosaicTexture.minFilter = THREE.LinearFilter;
+  mosaicTexture.needsUpdate = true;
+  return mosaicTexture;
+}
+
+function MosaicCell({ cell, texture, active, selected, onHover, onLeave, onSelect }) {
+  const material = useRef(null);
+  const invalidate = useThree((state) => state.invalidate);
+  const map = useMemo(() => {
+    if (!texture) return null;
+    const clone = texture.clone();
+    clone.needsUpdate = true;
+    clone.wrapS = THREE.RepeatWrapping;
+    clone.wrapT = THREE.RepeatWrapping;
+    clone.repeat.set(
+      Math.max(1, cell.w / 120),
+      Math.max(1, cell.d / 120),
+    );
+    return clone;
+  }, [cell.d, cell.w, texture]);
+
+  useEffect(() => {
+    invalidate();
+  }, [active, invalidate, selected]);
+
+  useFrame((_, delta) => {
+    const meshMaterial = material.current;
+    if (!meshMaterial) return;
+    const target = active ? 0.58 : selected ? 0.16 : 0;
+    if (Math.abs(meshMaterial.opacity - target) < 0.004) {
+      if (meshMaterial.opacity !== target) {
+        meshMaterial.opacity = target;
+        invalidate();
+      }
+      return;
+    }
+    meshMaterial.opacity = THREE.MathUtils.damp(meshMaterial.opacity, target, 12, delta);
+    invalidate();
+  });
+
+  return (
+    <mesh
+      position={[cell.x / SCALE, 0.03, cell.y / SCALE]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        document.body.style.cursor = 'pointer';
+        onHover(cell.roomId);
+      }}
+      onPointerOut={(event) => {
+        event.stopPropagation();
+        document.body.style.cursor = '';
+        onLeave();
+      }}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect(cell.roomId);
+      }}
+    >
+      <planeGeometry args={[cell.w / SCALE, cell.d / SCALE]} />
+      <meshBasicMaterial
+        ref={material}
+        map={map}
+        color="#e8e8e8"
+        transparent
+        opacity={0}
+        depthWrite={false}
+        toneMapped={false}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+function RoomBlocks({ cells, roomNames, selectedRoomId, onRoomSelect }) {
+  const [hoveredRoomId, setHoveredRoomId] = useState(null);
+  const leaveTimer = useRef(null);
+  const texture = useMemo(() => getMosaicTexture(), []);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(leaveTimer.current);
+      document.body.style.cursor = '';
+    },
+    [],
+  );
+
+  const hover = (roomId) => {
+    window.clearTimeout(leaveTimer.current);
+    setHoveredRoomId(roomId);
+  };
+
+  const leave = () => {
+    window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => setHoveredRoomId(null), 90);
+  };
+
+  const hovered = useMemo(() => {
+    if (hoveredRoomId === null) return null;
+    const roomCells = cells.filter((cell) => cell.roomId === hoveredRoomId);
+    if (!roomCells.length) return null;
+    const total = roomCells.reduce(
+      (acc, cell) => ({
+        x: acc.x + cell.x,
+        y: acc.y + cell.y,
+      }),
+      { x: 0, y: 0 },
+    );
+    return {
+      id: hoveredRoomId,
+      name: roomNames[hoveredRoomId] || '房间',
+      x: total.x / roomCells.length / SCALE,
+      z: total.y / roomCells.length / SCALE,
+    };
+  }, [cells, hoveredRoomId, roomNames]);
+
+  return (
+    <>
+      {cells.map((cell) => (
+        <MosaicCell
+          key={cell.key}
+          cell={cell}
+          texture={texture}
+          active={hoveredRoomId === cell.roomId}
+          selected={selectedRoomId === cell.roomId}
+          onHover={hover}
+          onLeave={leave}
+          onSelect={(roomId) =>
+            onRoomSelect({ id: roomId, name: roomNames[roomId] || '房间' })
+          }
+        />
+      ))}
+      {hovered && (
+        <Html
+          position={[hovered.x, 0.35, hovered.z]}
+          center
+          zIndexRange={[60, 0]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <div className="view3d-room-label" data-testid="room-tooltip">
+            <strong>{hovered.name}</strong>
+            <span>点击查看设备</span>
+          </div>
+        </Html>
+      )}
+    </>
+  );
+}
+
 function lightColor(colorTemp) {
   const t = THREE.MathUtils.clamp(
     ((Number(colorTemp) || 4000) - 2700) / (6500 - 2700),
@@ -361,12 +715,22 @@ function RoomLighting({ objects }) {
   );
 }
 
-function SceneContent({ objects, view, selectedId, onSelect, quality }) {
+function SceneContent({
+  objects,
+  view,
+  selectedId,
+  onSelect,
+  quality,
+  roomNames,
+  selectedRoomId,
+  onRoomSelect,
+}) {
   const bounds = useMemo(() => floorplanBounds(objects), [objects]);
   const floorMaps = useMemo(
     () => woodFloorMaps(Math.max(4, Math.round(bounds.wm * 8)), Math.max(4, Math.round(bounds.dm * 8))),
     [bounds],
   );
+  const roomCells = useMemo(() => buildRoomCells(objects), [objects]);
   const maxDim = Math.max(bounds.wm, bounds.dm);
   const walls = objects.filter((obj) => obj.type === 'wall');
   // Ceiling lamps are intentionally hidden in the panorama: the room
@@ -422,6 +786,13 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
         <Wall25D key={obj.id} obj={obj} />
       ))}
 
+      <RoomBlocks
+        cells={roomCells}
+        roomNames={roomNames}
+        selectedRoomId={selectedRoomId}
+        onRoomSelect={onRoomSelect}
+      />
+
       {items.map((obj) => (
         <SceneItem
           key={obj.id}
@@ -449,7 +820,15 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
   );
 }
 
-export default function Scene25D({ objects, view, selectedId, onSelect }) {
+export default function Scene25D({
+  objects,
+  view,
+  selectedId,
+  onSelect,
+  roomNames = {},
+  selectedRoomId = null,
+  onRoomSelect = () => {},
+}) {
   const quality = useUIStore((state) => state.renderQuality);
 
   return (
@@ -473,6 +852,9 @@ export default function Scene25D({ objects, view, selectedId, onSelect }) {
         selectedId={selectedId}
         onSelect={onSelect}
         quality={quality}
+        roomNames={roomNames}
+        selectedRoomId={selectedRoomId}
+        onRoomSelect={onRoomSelect}
       />
     </Canvas>
   );
