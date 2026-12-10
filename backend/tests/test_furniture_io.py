@@ -102,7 +102,58 @@ def test_seed_has_bathroom_furniture():
         rows = client.get("/api/furniture?category=bathroom", headers=headers).json()
         assert rows["total"] >= 4
         names = {item["name"] for item in rows["items"]}
-        assert {"主卫浴缸", "主卫马桶", "主卫洗手台", "主卫淋浴"}.issubset(names)
-        assert all(item["roomName"] == "主卧" for item in rows["items"])
+        assert {
+            "主卫浴缸",
+            "主卫马桶",
+            "主卫洗手台",
+            "主卫淋浴",
+            "公卫马桶",
+            "公卫洗手台",
+            "公卫淋浴",
+        }.issubset(names)
+        assert all(item["roomName"] in {"主卫", "公卫"} for item in rows["items"])
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_seed_floorplan_is_four_bedroom_layout():
+    client, headers = _client_and_headers()
+    try:
+        rooms = client.get("/api/rooms", headers=headers).json()
+        names = {room["name"] for room in rooms}
+        assert {
+            "玄关",
+            "客厅",
+            "餐厅",
+            "厨房",
+            "书房",
+            "储物间",
+            "阳台",
+            "主卧",
+            "衣帽间",
+            "主卫",
+            "次卧1",
+            "次卧2",
+            "公卫",
+            "走廊",
+        } == names
+
+        floorplan = client.get("/api/floorplan", headers=headers).json()
+        objects = floorplan["data"]["objects"]
+        assert len(objects) == 126
+        counts = {
+            kind: sum(1 for item in objects if item["type"] == kind)
+            for kind in ("wall", "door", "window", "furniture")
+        }
+        assert counts == {"wall": 17, "door": 12, "window": 9, "furniture": 88}
+
+        for item in objects:
+            if item["type"] in {"wall"}:
+                continue
+            assert 0 <= item["x"] <= 1600
+            assert 0 <= item["y"] <= 1100
+
+        devices = client.get("/api/devices", headers=headers).json()
+        assert devices["total"] >= 34
     finally:
         client.__exit__(None, None, None)
