@@ -4,7 +4,7 @@
 
 ## 路线图完成度
 
-`docs/ROADMAP.md` 中 H1–H6 全部任务、H7.1–H7.8 与 H8.1–H8.3 已完成：
+`docs/ROADMAP.md` 中 H1–H6 全部任务、H7.1–H7.8 与 H8.1–H8.4 已完成：
 
 - **H1 集成与设备模型**：实体模型、21 个实体、HA Discovery、MQTT 认证 + ACL + TLS 8883、外部 Discovery 导入、设备可用性、集成管理页
 - **H2 自动化引擎**：state / numeric_state / time / mqtt / webhook / sun 触发器；state / numeric / time / template / and / or / not 条件；service / delay / choose / repeat / notification / scene / parallel / variables 动作；模板与 trace；可视化编辑器；运行历史与失败重试
@@ -23,6 +23,7 @@
 - **H8.1 3D 全景展示**：`/view3d` 正交相机从户型中心正上方垂直俯视、东南西北四固定朝向、实心墙体、客餐厅石木地板/卧室木地板/厨卫石材地面、房间区块悬停名称与马赛克遮罩、点击房间筛选设备并控制；隐藏灯具模型，用房间明暗表达开灯状态，布局只读且不触发户型保存
 - **H8.2 现代主题与性能**：灰白黑设计变量、家具建模细节、点击处快捷菜单、路由懒加载与页面过渡动画
 - **H8.3 完整演示户型**：16m×11m（176㎡）四室两厅两卫，LDK 客餐厅、主卧套房（衣帽间 + 主卫）、两次卧、书房、公卫、玄关、储物间、阳台和走廊；14 个区域、126 个图元、88 件家具、34 台设备
+- **H8.4 全景性能**：房间地板按材质合并、房间遮罩按房间合并、墙体合并、全景关闭后处理；Benchmark 从约 44 FPS 提升到 60 FPS，Draw Call 1039 → 698，结果见 `docs/benchmark-view3d.md`
 
 ## 自动化测试
 

@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Edges, Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { useDeviceStore } from '../../store/useDeviceStore';
-import { useUIStore } from '../../store/useUIStore';
 import {
   bedroomWoodFloorMaps,
   stoneFloorMaps,
@@ -140,31 +140,138 @@ function DeviceInvalidator() {
   return null;
 }
 
-function Wall25D({ obj }) {
-  const [x1, y1] = obj.start;
-  const [x2, y2] = obj.end;
-  const length = Math.hypot(x2 - x1, y2 - y1) / SCALE;
-  const angle = -Math.atan2(y2 - y1, x2 - x1);
-  const midX = (x1 + x2) / 2 / SCALE;
-  const midZ = (y1 + y2) / 2 / SCALE;
-  const thickness = Math.max(0.1, (obj.depth || 15) / SCALE);
+/**
+ * Opt-in profiling hook for the benchmark script. It is only mounted when the
+ * page is opened with ?perf=1, so normal usage pays no cost.
+ */
+/* eslint-disable react-hooks/immutability -- benchmark probe writes renderer metrics and timing refs */
+function PerfProbe() {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const samples = useRef([]);
+  const last = useRef(0);
+  const lastRender = useRef({ calls: 0, triangles: 0 });
+
+  useEffect(() => {
+    gl.info.autoReset = false;
+    window.__view3dPerf = {
+      reset: () => {
+        samples.current = [];
+        last.current = performance.now();
+      },
+      snapshot: () => {
+        const list = [...samples.current].sort((a, b) => a - b);
+        const total = list.reduce((sum, value) => sum + value, 0);
+        const avg = list.length ? total / list.length : 0;
+        const p95 = list.length
+          ? list[Math.min(list.length - 1, Math.floor(list.length * 0.95))]
+          : 0;
+        let pointLights = 0;
+        let meshes = 0;
+        scene.traverse((obj) => {
+          if (obj.isPointLight) pointLights += 1;
+          if (obj.isMesh) meshes += 1;
+        });
+        return {
+          frames: list.length,
+          avgFrameMs: Number(avg.toFixed(2)),
+          fps: avg ? Number((1000 / avg).toFixed(1)) : 0,
+          p95FrameMs: Number(p95.toFixed(2)),
+          calls: lastRender.current.calls,
+          triangles: lastRender.current.triangles,
+          geometries: gl.info.memory.geometries,
+          textures: gl.info.memory.textures,
+          programs: gl.info.programs?.length ?? 0,
+          pointLights,
+          meshes,
+          dpr: gl.getPixelRatio(),
+          size: [gl.domElement.width, gl.domElement.height],
+        };
+      },
+    };
+    return () => {
+      gl.info.autoReset = true;
+      delete window.__view3dPerf;
+    };
+  }, [gl, scene]);
+
+  useFrame(() => {
+    lastRender.current = {
+      calls: gl.info.render.calls,
+      triangles: gl.info.render.triangles,
+    };
+    gl.info.reset();
+    const now = performance.now();
+    const delta = now - last.current;
+    last.current = now;
+    if (delta > 0 && delta < 1000) {
+      samples.current.push(delta);
+      if (samples.current.length > 900) samples.current.shift();
+    }
+  });
+
+  return null;
+}
+/* eslint-enable react-hooks/immutability */
+
+function Walls25D({ walls }) {
+  const merged = useMemo(() => {
+    const bodies = [];
+    const plinths = [];
+    for (const obj of walls) {
+      const [x1, y1] = obj.start;
+      const [x2, y2] = obj.end;
+      const length = Math.hypot(x2 - x1, y2 - y1) / SCALE;
+      const angle = -Math.atan2(y2 - y1, x2 - x1);
+      const midX = (x1 + x2) / 2 / SCALE;
+      const midZ = (y1 + y2) / 2 / SCALE;
+      const thickness = Math.max(0.1, (obj.depth || 15) / SCALE);
+
+      const body = new THREE.BoxGeometry(length, WALL_HEIGHT, thickness);
+      body.rotateY(angle);
+      body.translate(midX, WALL_HEIGHT / 2, midZ);
+      bodies.push(body);
+
+      const plinth = new THREE.BoxGeometry(length + 0.03, 0.08, thickness + 0.04);
+      plinth.rotateY(angle);
+      plinth.translate(midX, 0.04, midZ);
+      plinths.push(plinth);
+    }
+    const output = {
+      bodies: bodies.length ? mergeGeometries(bodies, false) : null,
+      plinths: plinths.length ? mergeGeometries(plinths, false) : null,
+    };
+    bodies.forEach((geometry) => geometry.dispose());
+    plinths.forEach((geometry) => geometry.dispose());
+    return output;
+  }, [walls]);
+
+  useEffect(
+    () => () => {
+      merged.bodies?.dispose();
+      merged.plinths?.dispose();
+    },
+    [merged],
+  );
 
   return (
-    <group>
-      <mesh position={[midX, WALL_HEIGHT / 2, midZ]} rotation={[0, angle, 0]} castShadow receiveShadow>
-        <boxGeometry args={[length, WALL_HEIGHT, thickness]} />
-        <meshStandardMaterial
-          color="#c9c9c9"
-          roughness={0.92}
-          metalness={0.02}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      <mesh position={[midX, 0.04, midZ]} rotation={[0, angle, 0]} receiveShadow>
-        <boxGeometry args={[length + 0.03, 0.08, thickness + 0.04]} />
-        <meshStandardMaterial color="#8a8a8a" roughness={0.55} metalness={0.02} />
-      </mesh>
-    </group>
+    <>
+      {merged.bodies && (
+        <mesh geometry={merged.bodies} castShadow receiveShadow>
+          <meshStandardMaterial
+            color="#c9c9c9"
+            roughness={0.92}
+            metalness={0.02}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
+      {merged.plinths && (
+        <mesh geometry={merged.plinths} receiveShadow>
+          <meshStandardMaterial color="#8a8a8a" roughness={0.55} metalness={0.02} />
+        </mesh>
+      )}
+    </>
   );
 }
 
@@ -273,54 +380,6 @@ function floorKind(name) {
   return 'wood';
 }
 
-function FloorCell({ cell, maps, tile, kind }) {
-  const textures = useMemo(() => {
-    if (!maps) return null;
-    const rx = cell.w / 100 / tile;
-    const ry = cell.d / 100 / tile;
-    const ox = (cell.x - cell.w / 2) / 100 / tile;
-    const oy = -(cell.y + cell.d / 2) / 100 / tile;
-    const clone = (texture) => {
-      if (!texture) return null;
-      const copy = texture.clone();
-      copy.wrapS = THREE.RepeatWrapping;
-      copy.wrapT = THREE.RepeatWrapping;
-      copy.repeat.set(rx, ry);
-      copy.offset.set(ox, oy);
-      copy.needsUpdate = true;
-      return copy;
-    };
-    return {
-      map: clone(maps.map),
-      roughnessMap: clone(maps.roughnessMap),
-      bumpMap: clone(maps.bumpMap),
-    };
-  }, [cell, maps, tile]);
-
-  if (!textures?.map) return null;
-  const stone = kind === 'stone' || kind === 'stoneWood';
-
-  return (
-    <mesh
-      position={[cell.x / SCALE, 0.003, cell.y / SCALE]}
-      rotation={[-Math.PI / 2, 0, 0]}
-      receiveShadow
-    >
-      <planeGeometry args={[cell.w / SCALE, cell.d / SCALE]} />
-      <meshStandardMaterial
-        map={textures.map}
-        roughnessMap={textures.roughnessMap}
-        bumpMap={textures.bumpMap}
-        bumpScale={stone ? 0.012 : 0.02}
-        color="#ffffff"
-        roughness={stone ? 0.5 : 0.62}
-        metalness={stone ? 0.04 : 0.02}
-        envMapIntensity={0.18}
-      />
-    </mesh>
-  );
-}
-
 function RoomFloors({ cells, roomNames }) {
   const bases = useMemo(
     () => ({
@@ -332,19 +391,56 @@ function RoomFloors({ cells, roomNames }) {
     [],
   );
 
+  const merged = useMemo(() => {
+    const groups = { stoneWood: [], bedroomWood: [], wood: [], stone: [] };
+    for (const cell of cells) {
+      const name = roomNames[cell.roomId] || '';
+      const kind = floorKind(name);
+      const tile = FLOOR_TILE[kind];
+      const geometry = new THREE.PlaneGeometry(cell.w / SCALE, cell.d / SCALE);
+      geometry.rotateX(-Math.PI / 2);
+      geometry.translate(cell.x / SCALE, 0.003, cell.y / SCALE);
+      const position = geometry.attributes.position;
+      const uv = geometry.attributes.uv;
+      for (let i = 0; i < position.count; i += 1) {
+        uv.setXY(i, position.getX(i) / tile, position.getZ(i) / tile);
+      }
+      groups[kind].push(geometry);
+    }
+    const output = {};
+    for (const [kind, list] of Object.entries(groups)) {
+      output[kind] = list.length ? mergeGeometries(list, false) : null;
+      list.forEach((geometry) => geometry.dispose());
+    }
+    return output;
+  }, [cells, roomNames]);
+
+  useEffect(
+    () => () => {
+      Object.values(merged).forEach((geometry) => geometry?.dispose());
+    },
+    [merged],
+  );
+
   return (
     <>
-      {cells.map((cell) => {
-        const name = roomNames[cell.roomId] || '';
-        const kind = floorKind(name);
+      {Object.entries(merged).map(([kind, geometry]) => {
+        const maps = bases[kind];
+        if (!geometry || !maps) return null;
+        const stone = kind === 'stone' || kind === 'stoneWood';
         return (
-          <FloorCell
-            key={cell.key}
-            cell={cell}
-            maps={bases[kind]}
-            tile={FLOOR_TILE[kind]}
-            kind={kind}
-          />
+          <mesh key={kind} geometry={geometry} receiveShadow>
+            <meshStandardMaterial
+              map={maps.map}
+              roughnessMap={maps.roughnessMap}
+              bumpMap={maps.bumpMap}
+              bumpScale={stone ? 0.012 : 0.02}
+              color="#ffffff"
+              roughness={stone ? 0.5 : 0.62}
+              metalness={stone ? 0.04 : 0.02}
+              envMapIntensity={0.18}
+            />
+          </mesh>
         );
       })}
     </>
@@ -561,21 +657,9 @@ function getMosaicTexture() {
   return mosaicTexture;
 }
 
-function MosaicCell({ cell, texture, active, selected, onHover, onLeave, onSelect }) {
+function MosaicRoom({ room, texture, active, selected, onHover, onLeave, onSelect }) {
   const material = useRef(null);
   const invalidate = useThree((state) => state.invalidate);
-  const map = useMemo(() => {
-    if (!texture) return null;
-    const clone = texture.clone();
-    clone.needsUpdate = true;
-    clone.wrapS = THREE.RepeatWrapping;
-    clone.wrapT = THREE.RepeatWrapping;
-    clone.repeat.set(
-      Math.max(1, cell.w / 120),
-      Math.max(1, cell.d / 120),
-    );
-    return clone;
-  }, [cell.d, cell.w, texture]);
 
   useEffect(() => {
     invalidate();
@@ -598,12 +682,11 @@ function MosaicCell({ cell, texture, active, selected, onHover, onLeave, onSelec
 
   return (
     <mesh
-      position={[cell.x / SCALE, 0.03, cell.y / SCALE]}
-      rotation={[-Math.PI / 2, 0, 0]}
+      geometry={room.geometry}
       onPointerOver={(event) => {
         event.stopPropagation();
         document.body.style.cursor = 'pointer';
-        onHover(cell.roomId);
+        onHover(room.roomId);
       }}
       onPointerOut={(event) => {
         event.stopPropagation();
@@ -612,13 +695,12 @@ function MosaicCell({ cell, texture, active, selected, onHover, onLeave, onSelec
       }}
       onClick={(event) => {
         event.stopPropagation();
-        onSelect(cell.roomId);
+        onSelect(room.roomId);
       }}
     >
-      <planeGeometry args={[cell.w / SCALE, cell.d / SCALE]} />
       <meshBasicMaterial
         ref={material}
-        map={map}
+        map={texture}
         color="#e8e8e8"
         transparent
         opacity={0}
@@ -635,12 +717,49 @@ function RoomBlocks({ cells, roomNames, selectedRoomId, onRoomSelect }) {
   const leaveTimer = useRef(null);
   const texture = useMemo(() => getMosaicTexture(), []);
 
+  const rooms = useMemo(() => {
+    const groups = new Map();
+    for (const cell of cells) {
+      if (!groups.has(cell.roomId)) groups.set(cell.roomId, []);
+      groups.get(cell.roomId).push(cell);
+    }
+    const output = [];
+    for (const [roomId, roomCells] of groups) {
+      const geometries = roomCells.map((cell) => {
+        const geometry = new THREE.PlaneGeometry(cell.w / SCALE, cell.d / SCALE);
+        geometry.rotateX(-Math.PI / 2);
+        geometry.translate(cell.x / SCALE, 0.03, cell.y / SCALE);
+        const position = geometry.attributes.position;
+        const uv = geometry.attributes.uv;
+        for (let i = 0; i < position.count; i += 1) {
+          uv.setXY(i, position.getX(i) / 1.2, position.getZ(i) / 1.2);
+        }
+        return geometry;
+      });
+      const geometry = mergeGeometries(geometries, false);
+      geometries.forEach((item) => item.dispose());
+      const total = roomCells.reduce(
+        (acc, cell) => ({ x: acc.x + cell.x, y: acc.y + cell.y }),
+        { x: 0, y: 0 },
+      );
+      output.push({
+        roomId,
+        geometry,
+        name: roomNames[roomId] || '房间',
+        x: total.x / roomCells.length / SCALE,
+        z: total.y / roomCells.length / SCALE,
+      });
+    }
+    return output;
+  }, [cells, roomNames]);
+
   useEffect(
     () => () => {
       window.clearTimeout(leaveTimer.current);
       document.body.style.cursor = '';
+      rooms.forEach((room) => room.geometry?.dispose());
     },
-    [],
+    [rooms],
   );
 
   const hover = (roomId) => {
@@ -653,34 +772,17 @@ function RoomBlocks({ cells, roomNames, selectedRoomId, onRoomSelect }) {
     leaveTimer.current = window.setTimeout(() => setHoveredRoomId(null), 90);
   };
 
-  const hovered = useMemo(() => {
-    if (hoveredRoomId === null) return null;
-    const roomCells = cells.filter((cell) => cell.roomId === hoveredRoomId);
-    if (!roomCells.length) return null;
-    const total = roomCells.reduce(
-      (acc, cell) => ({
-        x: acc.x + cell.x,
-        y: acc.y + cell.y,
-      }),
-      { x: 0, y: 0 },
-    );
-    return {
-      id: hoveredRoomId,
-      name: roomNames[hoveredRoomId] || '房间',
-      x: total.x / roomCells.length / SCALE,
-      z: total.y / roomCells.length / SCALE,
-    };
-  }, [cells, hoveredRoomId, roomNames]);
+  const hovered = rooms.find((room) => room.roomId === hoveredRoomId) || null;
 
   return (
     <>
-      {cells.map((cell) => (
-        <MosaicCell
-          key={cell.key}
-          cell={cell}
+      {rooms.map((room) => (
+        <MosaicRoom
+          key={room.roomId}
+          room={room}
           texture={texture}
-          active={hoveredRoomId === cell.roomId}
-          selected={selectedRoomId === cell.roomId}
+          active={hoveredRoomId === room.roomId}
+          selected={selectedRoomId === room.roomId}
           onHover={hover}
           onLeave={leave}
           onSelect={(roomId) =>
@@ -808,7 +910,6 @@ function SceneContent({
   view,
   selectedId,
   onSelect,
-  quality,
   roomNames,
   selectedRoomId,
   onRoomSelect,
@@ -820,10 +921,13 @@ function SceneContent({
   );
   const roomCells = useMemo(() => buildRoomCells(objects), [objects]);
   const maxDim = Math.max(bounds.wm, bounds.dm);
-  const walls = objects.filter((obj) => obj.type === 'wall');
+  const walls = useMemo(() => objects.filter((obj) => obj.type === 'wall'), [objects]);
   // Ceiling lamps are intentionally hidden in the panorama: the room
   // brightness itself communicates whether the light is on.
-  const items = objects.filter((obj) => obj.type !== 'wall' && obj.subType !== 'light');
+  const items = useMemo(
+    () => objects.filter((obj) => obj.type !== 'wall' && obj.subType !== 'light'),
+    [objects],
+  );
 
   return (
     <>
@@ -872,9 +976,7 @@ function SceneContent({
 
       <RoomFloors cells={roomCells} roomNames={roomNames} />
 
-      {walls.map((obj) => (
-        <Wall25D key={obj.id} obj={obj} />
-      ))}
+      <Walls25D walls={walls} />
 
       <RoomBlocks
         cells={roomCells}
@@ -905,7 +1007,7 @@ function SceneContent({
         frames={1}
       />
 
-      <SceneEffects quality={quality} bloom={false} />
+      <SceneEffects simple />
     </>
   );
 }
@@ -919,11 +1021,16 @@ export default function Scene25D({
   selectedRoomId = null,
   onRoomSelect = () => {},
 }) {
-  const quality = useUIStore((state) => state.renderQuality);
+  const perfMode = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('perf'),
+    [],
+  );
 
   return (
     <Canvas
-      frameloop="demand"
+      frameloop={perfMode ? 'always' : 'demand'}
       orthographic
       shadows="percentage"
       dpr={[1, 1.5]}
@@ -942,11 +1049,11 @@ export default function Scene25D({
         view={view}
         selectedId={selectedId}
         onSelect={onSelect}
-        quality={quality}
         roomNames={roomNames}
         selectedRoomId={selectedRoomId}
         onRoomSelect={onRoomSelect}
       />
+      {perfMode && <PerfProbe />}
     </Canvas>
   );
 }
