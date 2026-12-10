@@ -243,7 +243,7 @@ DEMO_ROOMS: list[str] = [
     "走廊",
 ]
 
-DEMO_LAYOUT_VERSION = 3
+DEMO_LAYOUT_VERSION = 4
 
 def _demo_floorplan(rooms: dict[str, int]) -> dict[str, Any]:
     r = rooms
@@ -429,7 +429,7 @@ def _demo_floorplan(rooms: dict[str, int]) -> dict[str, Any]:
         {"id": "fridge-1", "type": "furniture", "subType": "fridge", "name": "冰箱", "x": 330, "y": 260,
          "width": 70, "height": 70, "depth": 150, "rotation": 0, "color": "#d4d4d4",
          "roomId": r["厨房"], "zIndex": 66},
-        {"id": "light-4", "type": "furniture", "subType": "light", "name": "厨房主灯", "x": 190, "y": 210,
+        {"id": "light-4", "type": "furniture", "subType": "light", "name": "厨房主灯", "x": 190, "y": 240,
          "width": 50, "height": 50, "depth": 18, "rotation": 0, "color": "#f5f5f5",
          "roomId": r["厨房"], "zIndex": 67},
         {"id": "socket-kitchen", "type": "furniture", "subType": "socket", "name": "厨房插座", "x": 350, "y": 110,

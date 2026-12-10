@@ -5,7 +5,7 @@ import { BlendFunction } from 'postprocessing';
  * Cinematic pass: N8AO for contact shading, subtle bloom for warm lamps and
  * a soft vignette. Medium is the default; low disables postprocessing entirely.
  */
-export default function SceneEffects({ quality = 'medium' }) {
+export default function SceneEffects({ quality = 'medium', bloom = true }) {
   if (quality === 'low') return null;
 
   const high = quality === 'high';
@@ -23,13 +23,15 @@ export default function SceneEffects({ quality = 'medium' }) {
         intensity={high ? 2.6 : 2.2}
         color="#111111"
       />
-      <Bloom
-        mipmapBlur
-        luminanceThreshold={1.05}
-        luminanceSmoothing={0.4}
-        intensity={high ? 0.18 : 0.14}
-        levels={high ? 6 : 4}
-      />
+      {bloom && (
+        <Bloom
+          mipmapBlur
+          luminanceThreshold={1.05}
+          luminanceSmoothing={0.4}
+          intensity={high ? 0.18 : 0.14}
+          levels={high ? 6 : 4}
+        />
+      )}
       <Vignette
         eskil={false}
         offset={0.26}

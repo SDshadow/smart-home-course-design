@@ -24,7 +24,7 @@ const VIEW_DIRECTIONS = {
 
 /**
  * Bounding box of the whole home in metres. Walls and furniture both
- * contribute so the orthographic frustum never clips the model.
+ * contribute so the perspective camera never clips the model.
  */
 function floorplanBounds(objects) {
   let minX = Infinity;
@@ -80,34 +80,34 @@ function floorplanBounds(objects) {
   };
 }
 
-/* eslint-disable react-hooks/immutability -- orthographic camera frustum is imperative three.js state */
+/* eslint-disable react-hooks/immutability -- perspective camera state is imperative three.js state */
 function CameraRig({ bounds, view }) {
   const { camera, size, invalidate } = useThree();
 
   useEffect(() => {
     const [dx, dz] = VIEW_DIRECTIONS[view] || VIEW_DIRECTIONS.south;
-    const maxDim = Math.max(bounds.wm, bounds.dm);
-    const distance = maxDim * 1.15;
-    const height = maxDim * 1.45;
+    const fov = 40;
+    const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
+    const vFov = THREE.MathUtils.degToRad(fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    const fitHeight = bounds.dm / 2 / Math.tan(vFov / 2);
+    const fitWidth = bounds.wm / 2 / Math.tan(hFov / 2);
+    const distance = Math.max(fitHeight, fitWidth) * 1.12;
+    const elevation = THREE.MathUtils.degToRad(56);
+    const horizontal = distance * Math.cos(elevation);
+    const height = distance * Math.sin(elevation);
 
-    camera.position.set(bounds.cx + dx * distance, height, bounds.cz + dz * distance);
+    camera.position.set(
+      bounds.cx + dx * horizontal,
+      height,
+      bounds.cz + dz * horizontal,
+    );
     camera.up.set(0, 1, 0);
-    camera.lookAt(bounds.cx, 0.8, bounds.cz);
-
-    const aspect = Math.max(0.35, size.width / Math.max(1, size.height));
-    const horizontal =
-      view === 'east' || view === 'west' ? bounds.dm * 1.16 : bounds.wm * 1.16;
-    const vertical =
-      view === 'east' || view === 'west' ? bounds.wm * 1.16 : bounds.dm * 1.16;
-    const viewWidth = Math.max(horizontal, vertical * aspect);
-
-    camera.left = -viewWidth / 2;
-    camera.right = viewWidth / 2;
-    camera.top = viewWidth / (2 * aspect);
-    camera.bottom = -viewWidth / (2 * aspect);
-    camera.near = -1000;
-    camera.far = 5000;
-    camera.zoom = 1;
+    camera.lookAt(bounds.cx, 0.55, bounds.cz);
+    camera.fov = fov;
+    camera.aspect = aspect;
+    camera.near = 0.1;
+    camera.far = 300;
     camera.updateProjectionMatrix();
     invalidate();
   }, [bounds, camera, invalidate, size, view]);
@@ -154,13 +154,11 @@ function Wall25D({ obj }) {
     <group>
       <mesh position={[midX, WALL_HEIGHT / 2, midZ]} rotation={[0, angle, 0]} receiveShadow>
         <boxGeometry args={[length, WALL_HEIGHT, thickness]} />
-        <meshStandardMaterial
+        <meshLambertMaterial
           color="#e8e8e8"
           transparent
-          opacity={0.24}
+          opacity={0.18}
           depthWrite={false}
-          roughness={0.82}
-          metalness={0.02}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -222,6 +220,147 @@ function SceneItem({ obj, selected, onSelect }) {
   );
 }
 
+/**
+ * Approximate each room's footprint from the furniture assigned to it.
+ * Curtains sit on walls and would stretch the box across neighbouring rooms,
+ * so they are skipped. The result drives the size of the light pool.
+ */
+function roomRegions(objects) {
+  const boxes = new Map();
+
+  for (const obj of objects || []) {
+    if (obj.type !== 'furniture' || !obj.roomId || obj.subType === 'curtain') continue;
+    const x = Number(obj.x) || 0;
+    const y = Number(obj.y) || 0;
+    const w = Number(obj.width) || 0;
+    const h = Number(obj.height) || 0;
+    const rot = ((Number(obj.rotation) || 0) * Math.PI) / 180;
+    const ex = Math.abs(w * Math.cos(rot)) + Math.abs(h * Math.sin(rot));
+    const ey = Math.abs(w * Math.sin(rot)) + Math.abs(h * Math.cos(rot));
+    const box = boxes.get(obj.roomId) || {
+      minX: Infinity,
+      minY: Infinity,
+      maxX: -Infinity,
+      maxY: -Infinity,
+    };
+    box.minX = Math.min(box.minX, x - ex / 2);
+    box.minY = Math.min(box.minY, y - ey / 2);
+    box.maxX = Math.max(box.maxX, x + ex / 2);
+    box.maxY = Math.max(box.maxY, y + ey / 2);
+    boxes.set(obj.roomId, box);
+  }
+
+  const regions = new Map();
+  for (const [roomId, box] of boxes) {
+    const w = (box.maxX - box.minX) / SCALE;
+    const d = (box.maxY - box.minY) / SCALE;
+    regions.set(roomId, {
+      cx: (box.minX + box.maxX) / 2 / SCALE,
+      cz: (box.minY + box.maxY) / 2 / SCALE,
+      radius: Math.max(1.7, Math.min(5.6, Math.max(w, d) * 0.64)),
+    });
+  }
+  return regions;
+}
+
+function lightColor(colorTemp) {
+  const t = THREE.MathUtils.clamp(
+    ((Number(colorTemp) || 4000) - 2700) / (6500 - 2700),
+    0,
+    1,
+  );
+  return new THREE.Color('#ffb46b').lerp(new THREE.Color('#e8f0ff'), t);
+}
+
+let poolTexture = null;
+function getPoolTexture() {
+  if (poolTexture) return poolTexture;
+  if (typeof document === 'undefined') return null;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    0,
+    size / 2,
+    size / 2,
+    size / 2,
+  );
+  gradient.addColorStop(0, 'rgba(255,255,255,1)');
+  gradient.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  poolTexture = new THREE.CanvasTexture(canvas);
+  poolTexture.needsUpdate = true;
+  return poolTexture;
+}
+
+function RoomLighting({ objects }) {
+  const devices = useDeviceStore((state) => state.byId);
+  const texture = useMemo(() => getPoolTexture(), []);
+  const regions = useMemo(() => roomRegions(objects), [objects]);
+
+  const lights = useMemo(() => {
+    const byId = new Map((objects || []).map((obj) => [obj.id, obj]));
+    const result = [];
+    for (const device of Object.values(devices || {})) {
+      if (device.typeKey !== 'light' || !device.state?.power) continue;
+      const obj = byId.get(device.objectId);
+      const roomId = device.roomId ?? obj?.roomId;
+      const region = regions.get(roomId);
+      if (!region) continue;
+      const brightness = THREE.MathUtils.clamp(
+        (Number(device.state.brightness) || 100) / 100,
+        0.12,
+        1,
+      );
+      result.push({
+        id: device.id,
+        x: obj ? (Number(obj.x) || 0) / SCALE : region.cx,
+        z: obj ? (Number(obj.y) || 0) / SCALE : region.cz,
+        color: lightColor(device.state.color_temp),
+        brightness,
+        radius: region.radius,
+      });
+    }
+    return result;
+  }, [devices, objects, regions]);
+
+  return (
+    <>
+      {lights.map((light) => (
+        <group key={light.id}>
+          <pointLight
+            position={[light.x, 2.3, light.z]}
+            color={light.color}
+            intensity={light.brightness * 22}
+            distance={light.radius * 2.8}
+            decay={2}
+          />
+          {texture && (
+            <mesh position={[light.x, 0.018, light.z]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[light.radius, 48]} />
+              <meshBasicMaterial
+                map={texture}
+                color={light.color}
+                transparent
+                opacity={0.14 + light.brightness * 0.22}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+                toneMapped={false}
+              />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </>
+  );
+}
+
 function SceneContent({ objects, view, selectedId, onSelect, quality }) {
   const bounds = useMemo(() => floorplanBounds(objects), [objects]);
   const floorMaps = useMemo(
@@ -230,21 +369,23 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
   );
   const maxDim = Math.max(bounds.wm, bounds.dm);
   const walls = objects.filter((obj) => obj.type === 'wall');
-  const items = objects.filter((obj) => obj.type !== 'wall');
+  // Ceiling lamps are intentionally hidden in the panorama: the room
+  // brightness itself communicates whether the light is on.
+  const items = objects.filter((obj) => obj.type !== 'wall' && obj.subType !== 'light');
 
   return (
     <>
-      <SceneEnvironment intensity={0.55} />
+      <SceneEnvironment intensity={0.08} />
       <CameraRig bounds={bounds} view={view} />
       <StaticShadows objects={objects} />
       <DeviceInvalidator />
 
-      <ambientLight intensity={0.18} color="#ffffff" />
-      <hemisphereLight args={['#ffffff', '#1a1a1a', 0.32]} />
+      <ambientLight intensity={0.035} color="#c9d2e0" />
+      <hemisphereLight args={['#c9d2e0', '#080808', 0.07]} />
       <directionalLight
         position={[bounds.cx + maxDim, maxDim * 1.2, bounds.cz + maxDim * 0.7]}
-        color="#ffffff"
-        intensity={2.1}
+        color="#b8c4d6"
+        intensity={0.26}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -256,8 +397,11 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
         shadow-bias={-0.0002}
         shadow-normalBias={0.03}
       />
-      <directionalLight position={[bounds.cx - maxDim, maxDim * 0.6, bounds.cz - maxDim]} color="#a3a3a3" intensity={0.35} />
-      <pointLight position={[bounds.cx, 4, bounds.cz]} color="#ffffff" intensity={8} distance={maxDim * 2.2} decay={2} />
+      <directionalLight
+        position={[bounds.cx - maxDim, maxDim * 0.6, bounds.cz - maxDim]}
+        color="#8a93a3"
+        intensity={0.04}
+      />
 
       <mesh position={[bounds.cx, -0.09, bounds.cz]} receiveShadow>
         <boxGeometry args={[bounds.wm + 0.7, 0.18, bounds.dm + 0.7]} />
@@ -267,9 +411,9 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
           bumpMap={floorMaps?.bumpMap}
           bumpScale={0.02}
           color="#ffffff"
-          roughness={0.58}
-          metalness={0.03}
-          envMapIntensity={0.6}
+          roughness={0.74}
+          metalness={0.02}
+          envMapIntensity={0.08}
         />
         <Edges color="#2a2a2a" threshold={20} />
       </mesh>
@@ -287,9 +431,11 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
         />
       ))}
 
+      <RoomLighting objects={objects} />
+
       <ContactShadows
         position={[bounds.cx, 0.004, bounds.cz]}
-        opacity={0.35}
+        opacity={0.32}
         scale={maxDim * 1.4}
         blur={2.6}
         far={maxDim * 0.8}
@@ -298,7 +444,7 @@ function SceneContent({ objects, view, selectedId, onSelect, quality }) {
         frames={1}
       />
 
-      <SceneEffects quality={quality} />
+      <SceneEffects quality={quality} bloom={false} />
     </>
   );
 }
@@ -309,7 +455,6 @@ export default function Scene25D({ objects, view, selectedId, onSelect }) {
   return (
     <Canvas
       frameloop="demand"
-      orthographic
       shadows="percentage"
       dpr={[1, 1.5]}
       gl={{
@@ -318,7 +463,7 @@ export default function Scene25D({ objects, view, selectedId, onSelect }) {
         toneMapping: THREE.AgXToneMapping,
         toneMappingExposure: 1.05,
       }}
-      camera={{ position: [0, 20, 20], zoom: 1, near: -1000, far: 5000 }}
+      camera={{ fov: 40, near: 0.1, far: 300, position: [0, 20, 20] }}
       onPointerMissed={() => onSelect(null)}
     >
       <color attach="background" args={['#0a0a0a']} />
@@ -332,7 +477,3 @@ export default function Scene25D({ objects, view, selectedId, onSelect }) {
     </Canvas>
   );
 }
-
-
-
-

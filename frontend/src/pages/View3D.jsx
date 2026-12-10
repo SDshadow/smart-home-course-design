@@ -185,7 +185,7 @@ export default function View3D() {
         <div className="page-heading view3d-heading">
           <div>
             <h2>3D 全景</h2>
-            <p>固定东南西北视角，俯视整个家；仅用于查看状态和控制设备，布局只读。</p>
+            <p>固定东南西北视角，立体俯视整个家；灯光以房间明暗呈现，仅用于查看状态和控制设备，布局只读。</p>
           </div>
           <div className="view3d-views" role="group" aria-label="选择视角">
             <Compass size={16} />
