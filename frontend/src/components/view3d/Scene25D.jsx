@@ -15,11 +15,13 @@ import DeviceEffect3D from '../devices/DeviceEffect3D';
 const SCALE = 100;
 const WALL_HEIGHT = 2.7;
 
-const VIEW_DIRECTIONS = {
-  north: [0, -1],
-  south: [0, 1],
-  east: [1, 0],
-  west: [-1, 0],
+// The camera sits directly above the home centre. The compass buttons only
+// rotate the map around the vertical axis by changing the camera's up vector.
+const UP_DIRECTIONS = {
+  north: [0, 0, 1],
+  south: [0, 0, -1],
+  east: [-1, 0, 0],
+  west: [1, 0, 0],
 };
 
 /**
@@ -85,25 +87,18 @@ function CameraRig({ bounds, view }) {
   const { camera, size, invalidate } = useThree();
 
   useEffect(() => {
-    const [dx, dz] = VIEW_DIRECTIONS[view] || VIEW_DIRECTIONS.south;
     const fov = 40;
     const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
     const vFov = THREE.MathUtils.degToRad(fov);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
     const fitHeight = bounds.dm / 2 / Math.tan(vFov / 2);
     const fitWidth = bounds.wm / 2 / Math.tan(hFov / 2);
-    const distance = Math.max(fitHeight, fitWidth) * 1.12;
-    const elevation = THREE.MathUtils.degToRad(56);
-    const horizontal = distance * Math.cos(elevation);
-    const height = distance * Math.sin(elevation);
+    const height = Math.max(fitHeight, fitWidth) * 1.1;
+    const [ux, uy, uz] = UP_DIRECTIONS[view] || UP_DIRECTIONS.south;
 
-    camera.position.set(
-      bounds.cx + dx * horizontal,
-      height,
-      bounds.cz + dz * horizontal,
-    );
-    camera.up.set(0, 1, 0);
-    camera.lookAt(bounds.cx, 0.55, bounds.cz);
+    camera.position.set(bounds.cx, height, bounds.cz);
+    camera.up.set(ux, uy, uz);
+    camera.lookAt(bounds.cx, 0, bounds.cz);
     camera.fov = fov;
     camera.aspect = aspect;
     camera.near = 0.1;
