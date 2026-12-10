@@ -5,7 +5,12 @@ import * as THREE from 'three';
 
 import { useDeviceStore } from '../../store/useDeviceStore';
 import { useUIStore } from '../../store/useUIStore';
-import { woodFloorMaps } from '../../utils/proceduralTextures';
+import {
+  bedroomWoodFloorMaps,
+  stoneFloorMaps,
+  stoneWoodFloorMaps,
+  woodFloorMaps,
+} from '../../utils/proceduralTextures';
 import FurnitureModel3D from '../canvas/FurnitureModels3D';
 import SceneEffects from '../canvas/SceneEffects';
 import SceneEnvironment from '../canvas/SceneEnvironment';
@@ -87,22 +92,21 @@ function CameraRig({ bounds, view }) {
   const { camera, size, invalidate } = useThree();
 
   useEffect(() => {
-    const fov = 40;
     const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
-    const vFov = THREE.MathUtils.degToRad(fov);
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
-    const fitHeight = bounds.dm / 2 / Math.tan(vFov / 2);
-    const fitWidth = bounds.wm / 2 / Math.tan(hFov / 2);
-    const height = Math.max(fitHeight, fitWidth) * 1.1;
+    const viewWidth = Math.max(bounds.wm, bounds.dm * aspect) * 1.08;
+    const viewHeight = viewWidth / aspect;
     const [ux, uy, uz] = UP_DIRECTIONS[view] || UP_DIRECTIONS.south;
 
-    camera.position.set(bounds.cx, height, bounds.cz);
+    camera.left = -viewWidth / 2;
+    camera.right = viewWidth / 2;
+    camera.top = viewHeight / 2;
+    camera.bottom = -viewHeight / 2;
+    camera.position.set(bounds.cx, 40, bounds.cz);
     camera.up.set(ux, uy, uz);
     camera.lookAt(bounds.cx, 0, bounds.cz);
-    camera.fov = fov;
-    camera.aspect = aspect;
     camera.near = 0.1;
-    camera.far = 300;
+    camera.far = 200;
+    camera.zoom = 1;
     camera.updateProjectionMatrix();
     invalidate();
   }, [bounds, camera, invalidate, size, view]);
@@ -147,13 +151,12 @@ function Wall25D({ obj }) {
 
   return (
     <group>
-      <mesh position={[midX, WALL_HEIGHT / 2, midZ]} rotation={[0, angle, 0]} receiveShadow>
+      <mesh position={[midX, WALL_HEIGHT / 2, midZ]} rotation={[0, angle, 0]} castShadow receiveShadow>
         <boxGeometry args={[length, WALL_HEIGHT, thickness]} />
-        <meshLambertMaterial
-          color="#e8e8e8"
-          transparent
-          opacity={0.18}
-          depthWrite={false}
+        <meshStandardMaterial
+          color="#c9c9c9"
+          roughness={0.92}
+          metalness={0.02}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -256,6 +259,96 @@ function roomRegions(objects) {
     });
   }
   return regions;
+}
+
+const FLOOR_TILE = { stoneWood: 1.6, bedroomWood: 1.4, wood: 1.4, stone: 1.2 };
+
+function floorKind(name) {
+  if (!name) return 'wood';
+  if (name.includes('客厅') || name.includes('餐厅') || name.includes('大厅')) {
+    return 'stoneWood';
+  }
+  if (name.includes('卧')) return 'bedroomWood';
+  if (['厨房', '主卫', '公卫', '阳台'].includes(name)) return 'stone';
+  return 'wood';
+}
+
+function FloorCell({ cell, maps, tile, kind }) {
+  const textures = useMemo(() => {
+    if (!maps) return null;
+    const rx = cell.w / 100 / tile;
+    const ry = cell.d / 100 / tile;
+    const ox = (cell.x - cell.w / 2) / 100 / tile;
+    const oy = -(cell.y + cell.d / 2) / 100 / tile;
+    const clone = (texture) => {
+      if (!texture) return null;
+      const copy = texture.clone();
+      copy.wrapS = THREE.RepeatWrapping;
+      copy.wrapT = THREE.RepeatWrapping;
+      copy.repeat.set(rx, ry);
+      copy.offset.set(ox, oy);
+      copy.needsUpdate = true;
+      return copy;
+    };
+    return {
+      map: clone(maps.map),
+      roughnessMap: clone(maps.roughnessMap),
+      bumpMap: clone(maps.bumpMap),
+    };
+  }, [cell, maps, tile]);
+
+  if (!textures?.map) return null;
+  const stone = kind === 'stone' || kind === 'stoneWood';
+
+  return (
+    <mesh
+      position={[cell.x / SCALE, 0.003, cell.y / SCALE]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      receiveShadow
+    >
+      <planeGeometry args={[cell.w / SCALE, cell.d / SCALE]} />
+      <meshStandardMaterial
+        map={textures.map}
+        roughnessMap={textures.roughnessMap}
+        bumpMap={textures.bumpMap}
+        bumpScale={stone ? 0.012 : 0.02}
+        color="#ffffff"
+        roughness={stone ? 0.5 : 0.62}
+        metalness={stone ? 0.04 : 0.02}
+        envMapIntensity={0.18}
+      />
+    </mesh>
+  );
+}
+
+function RoomFloors({ cells, roomNames }) {
+  const bases = useMemo(
+    () => ({
+      stoneWood: stoneWoodFloorMaps(1, 1),
+      bedroomWood: bedroomWoodFloorMaps(1, 1),
+      wood: woodFloorMaps(1, 1),
+      stone: stoneFloorMaps(1, 1),
+    }),
+    [],
+  );
+
+  return (
+    <>
+      {cells.map((cell) => {
+        const name = roomNames[cell.roomId] || '';
+        const kind = floorKind(name);
+        return (
+          <FloorCell
+            key={cell.key}
+            cell={cell}
+            maps={bases[kind]}
+            tile={FLOOR_TILE[kind]}
+            kind={kind}
+          />
+        );
+      })}
+    </>
+  );
 }
 
 /**
@@ -777,6 +870,8 @@ function SceneContent({
         <Edges color="#2a2a2a" threshold={20} />
       </mesh>
 
+      <RoomFloors cells={roomCells} roomNames={roomNames} />
+
       {walls.map((obj) => (
         <Wall25D key={obj.id} obj={obj} />
       ))}
@@ -800,7 +895,7 @@ function SceneContent({
       <RoomLighting objects={objects} />
 
       <ContactShadows
-        position={[bounds.cx, 0.004, bounds.cz]}
+        position={[bounds.cx, 0.01, bounds.cz]}
         opacity={0.32}
         scale={maxDim * 1.4}
         blur={2.6}
@@ -829,6 +924,7 @@ export default function Scene25D({
   return (
     <Canvas
       frameloop="demand"
+      orthographic
       shadows="percentage"
       dpr={[1, 1.5]}
       gl={{
@@ -837,7 +933,7 @@ export default function Scene25D({
         toneMapping: THREE.AgXToneMapping,
         toneMappingExposure: 1.05,
       }}
-      camera={{ fov: 40, near: 0.1, far: 300, position: [0, 20, 20] }}
+      camera={{ position: [0, 40, 0], zoom: 1, near: 0.1, far: 200 }}
       onPointerMissed={() => onSelect(null)}
     >
       <color attach="background" args={['#0a0a0a']} />

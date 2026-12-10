@@ -53,11 +53,18 @@ function getCached(key, factory) {
   return cache.get(key);
 }
 
-function paintWoodFloor() {
+function paintWoodFloor({
+  hue = 30,
+  hueRange = 4,
+  saturation = 5,
+  light = 30,
+  lightRange = 9,
+  seed = 20261207,
+} = {}) {
   const size = 1024;
   const planks = 8;
   const plankHeight = size / planks;
-  const rand = rng(20261207);
+  const rand = rng(seed);
 
   const color = makeCanvas(size);
   const rough = makeCanvas(size);
@@ -67,9 +74,9 @@ function paintWoodFloor() {
   const bc = bump.getContext('2d');
 
   for (let i = 0; i < planks; i += 1) {
-    const hue = 30 + rand() * 4;
-    const light = 30 + rand() * 9;
-    cc.fillStyle = `hsl(${hue}, 5%, ${light}%)`;
+    const plankHue = hue + rand() * hueRange;
+    const plankLight = light + rand() * lightRange;
+    cc.fillStyle = `hsl(${plankHue}, ${saturation}%, ${plankLight}%)`;
     cc.fillRect(0, i * plankHeight, size, plankHeight);
 
     rc.fillStyle = `hsl(0, 0%, ${58 + rand() * 10}%)`;
@@ -134,6 +141,99 @@ function paintWoodFloor() {
     rc.fillRect(0, y - 1.5, size, 3);
     bc.fillStyle = 'rgba(18, 18, 18, 0.85)';
     bc.fillRect(0, y - 1.5, size, 3);
+  }
+
+  return { color, rough, bump };
+}
+
+function paintBedroomWoodFloor() {
+  return paintWoodFloor({
+    hue: 27,
+    hueRange: 4,
+    saturation: 18,
+    light: 36,
+    lightRange: 8,
+    seed: 20261209,
+  });
+}
+
+/**
+ * Warm stone with a subtle horizontal grain: used for the living/dining
+ * floor so it reads as stone-wood rather than plain timber.
+ */
+function paintStoneWoodFloor() {
+  const size = 1024;
+  const rand = rng(20261210);
+  const color = makeCanvas(size);
+  const rough = makeCanvas(size);
+  const bump = makeCanvas(size);
+  const cc = color.getContext('2d');
+  const rc = rough.getContext('2d');
+  const bc = bump.getContext('2d');
+
+  cc.fillStyle = '#cbc7bf';
+  cc.fillRect(0, 0, size, size);
+  rc.fillStyle = 'hsl(0, 0%, 52%)';
+  rc.fillRect(0, 0, size, size);
+  bc.fillStyle = 'hsl(0, 0%, 50%)';
+  bc.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 14000; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const shade = 150 + rand() * 80;
+    cc.fillStyle = `rgba(${shade}, ${shade - 4}, ${shade - 10}, ${0.02 + rand() * 0.035})`;
+    cc.fillRect(x, y, 1 + rand() * 2, 1 + rand() * 2);
+    bc.fillStyle = `rgba(80, 80, 80, ${0.01 + rand() * 0.02})`;
+    bc.fillRect(x, y, 1, 1);
+  }
+
+  for (let i = 0; i < 36; i += 1) {
+    const startX = rand() * size;
+    const startY = rand() * size;
+    cc.strokeStyle = `rgba(112, 108, 100, ${0.05 + rand() * 0.08})`;
+    cc.lineWidth = 0.6 + rand() * 1.6;
+    cc.beginPath();
+    cc.moveTo(startX, startY);
+    cc.bezierCurveTo(
+      startX + (rand() - 0.5) * 220,
+      startY + (rand() - 0.5) * 90,
+      startX + (rand() - 0.5) * 340,
+      startY + (rand() - 0.5) * 140,
+      startX + (rand() - 0.5) * 460,
+      startY + (rand() - 0.5) * 180,
+    );
+    cc.stroke();
+  }
+
+  // Soft horizontal grain lines, like brushed travertine.
+  for (let i = 0; i < 260; i += 1) {
+    const y = rand() * size;
+    const x = rand() * size;
+    const len = 40 + rand() * 260;
+    cc.strokeStyle = `rgba(96, 90, 80, ${0.02 + rand() * 0.05})`;
+    cc.lineWidth = 0.4 + rand() * 1.1;
+    cc.beginPath();
+    cc.moveTo(x, y);
+    cc.lineTo(x + len, y + (rand() - 0.5) * 1.5);
+    cc.stroke();
+    bc.strokeStyle = `rgba(70, 70, 70, ${0.02 + rand() * 0.03})`;
+    bc.lineWidth = 0.8;
+    bc.beginPath();
+    bc.moveTo(x, y);
+    bc.lineTo(x + len, y);
+    bc.stroke();
+  }
+
+  // Large slab joints.
+  for (let i = 1; i < 4; i += 1) {
+    const y = (i * size) / 4;
+    cc.fillStyle = 'rgba(92, 88, 82, 0.14)';
+    cc.fillRect(0, y - 1, size, 2);
+    rc.fillStyle = 'rgba(236, 236, 236, 0.5)';
+    rc.fillRect(0, y - 1, size, 2);
+    bc.fillStyle = 'rgba(40, 40, 40, 0.45)';
+    bc.fillRect(0, y - 1, size, 2);
   }
 
   return { color, rough, bump };
@@ -350,14 +450,45 @@ function buildMaps(painter, { srgb = true } = {}) {
   };
 }
 
-export function woodFloorMaps(repeatX = 40, repeatY = 40) {
-  const base = getCached('woodFloor', () => buildMaps(paintWoodFloor));
+function cloneMaps(base, repeatX, repeatY) {
   if (!base) return null;
   return {
     map: cloneRepeat(base.map, repeatX, repeatY),
     roughnessMap: cloneRepeat(base.roughnessMap, repeatX, repeatY),
     bumpMap: cloneRepeat(base.bumpMap, repeatX, repeatY),
   };
+}
+
+export function woodFloorMaps(repeatX = 40, repeatY = 40) {
+  return cloneMaps(
+    getCached('woodFloor', () => buildMaps(() => paintWoodFloor())),
+    repeatX,
+    repeatY,
+  );
+}
+
+export function bedroomWoodFloorMaps(repeatX = 1, repeatY = 1) {
+  return cloneMaps(
+    getCached('bedroomWoodFloor', () => buildMaps(paintBedroomWoodFloor)),
+    repeatX,
+    repeatY,
+  );
+}
+
+export function stoneWoodFloorMaps(repeatX = 1, repeatY = 1) {
+  return cloneMaps(
+    getCached('stoneWoodFloor', () => buildMaps(paintStoneWoodFloor)),
+    repeatX,
+    repeatY,
+  );
+}
+
+export function stoneFloorMaps(repeatX = 1, repeatY = 1) {
+  return cloneMaps(
+    getCached('stoneFloor', () => buildMaps(paintStone)),
+    repeatX,
+    repeatY,
+  );
 }
 
 export function woodFurnitureMaps() {
