@@ -39,7 +39,7 @@ def test_nl_execute_asks_for_disambiguation_but_accepts_full_alias():
         assert body["requiresDisambiguation"] is True
         assert body["results"] == []
         assert len(body["candidates"]) >= 3
-        assert {"客厅", "主卧", "书房"}.issubset(set(body["rooms"]))
+        assert {"客厅", "主卧", "次卧1", "次卧2"}.issubset(set(body["rooms"]))
         assert body["resolution"]["reason"] == "ambiguous"
 
         exact_alias = client.post(
@@ -92,12 +92,12 @@ def test_room_only_command_is_disambiguated_and_conversation_reports_choices():
         resolved = client.post(
             f"/api/assist/conversations/{conversation_id}/messages",
             headers=headers,
-            json={"text": "打开书房主灯"},
+            json={"text": "打开次卧1主灯"},
         )
         assert resolved.status_code == 200, resolved.text
         result = resolved.json()
         assert result["resolution"]["requiresDisambiguation"] is False
         assert result["resolution"]["source"] == "alias"
         assert [item["deviceName"] for item in result["resolution"]["candidates"]] == [
-            "书房主灯"
+            "次卧1主灯"
         ]

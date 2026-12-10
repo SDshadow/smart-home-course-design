@@ -48,22 +48,19 @@ def test_config_areas_returns_ha_area_fields():
     with TestClient(app) as client:
         headers = _login(client)
         areas = client.get("/api/config/areas", headers=headers).json()
-        assert len(areas) == 14
+        assert len(areas) == 11
         assert {area["name"] for area in areas} == {
-            "玄关",
-            "客厅",
+            "设备平台",
+            "次卧1",
             "餐厅",
             "厨房",
-            "书房",
-            "储物间",
-            "阳台",
+            "卫生间1",
+            "卫生间2",
             "主卧",
-            "衣帽间",
-            "主卫",
-            "次卧1",
+            "客厅",
+            "玄关",
             "次卧2",
-            "公卫",
-            "走廊",
+            "阳台",
         }
         for area in areas:
             assert AREA_KEYS <= set(area)
