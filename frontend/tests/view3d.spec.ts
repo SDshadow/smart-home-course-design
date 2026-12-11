@@ -127,6 +127,7 @@ test('3D panorama is read-only, filters rooms and controls devices', async ({ pa
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(center.x, center.y);
   await expect(page.getByTestId('room-tooltip')).toContainText('客厅');
+  await expect(page.getByTestId('room-floor-label')).toContainText('石木地板');
   await page.mouse.click(center.x, center.y);
   await expect(page.getByTestId('view3d-room-title')).toHaveText('客厅');
   await expect(page.getByTestId('view3d-device-1')).toBeVisible();

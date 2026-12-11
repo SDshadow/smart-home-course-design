@@ -4495,6 +4495,11 @@ button.dash-entity-main {
   color: var(--sh-muted);
 }
 
+.view3d-room-label .view3d-room-floor {
+  color: #d4d4d4;
+  letter-spacing: 0.02em;
+}
+
 @keyframes view3d-room-label-in {
   from {
     opacity: 0;

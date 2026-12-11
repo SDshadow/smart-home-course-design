@@ -11,6 +11,7 @@ import {
   stoneWoodFloorMaps,
   woodFloorMaps,
 } from '../../utils/proceduralTextures';
+import { buildRoomFaces } from '../../utils/roomFaces';
 import FurnitureModel3D from '../canvas/FurnitureModels3D';
 import SceneEffects from '../canvas/SceneEffects';
 import SceneEnvironment from '../canvas/SceneEnvironment';
@@ -364,17 +365,7 @@ function roomRegions(objects) {
 
 const FLOOR_TILE = { stoneWood: 1.6, bedroomWood: 1.4, wood: 1.4, stone: 1.2 };
 
-function floorKind(name) {
-  if (!name) return 'wood';
-  if (name.includes('客厅') || name.includes('餐厅') || name.includes('大厅')) {
-    return 'stoneWood';
-  }
-  if (name.includes('卧')) return 'bedroomWood';
-  if (['厨房', '主卫', '公卫', '阳台'].includes(name)) return 'stone';
-  return 'wood';
-}
-
-function RoomFloors({ cells, roomNames }) {
+function RoomFloors({ faces }) {
   const bases = useMemo(
     () => ({
       stoneWood: stoneWoodFloorMaps(1, 1),
@@ -387,19 +378,22 @@ function RoomFloors({ cells, roomNames }) {
 
   const merged = useMemo(() => {
     const groups = { stoneWood: [], bedroomWood: [], wood: [], stone: [] };
-    for (const cell of cells) {
-      const name = roomNames[cell.roomId] || '';
-      const kind = floorKind(name);
+    for (const face of faces) {
+      const kind = face.floorKind;
       const tile = FLOOR_TILE[kind];
-      const geometry = new THREE.PlaneGeometry(cell.w / SCALE, cell.d / SCALE);
-      geometry.rotateX(-Math.PI / 2);
-      geometry.translate(cell.x / SCALE, 0.003, cell.y / SCALE);
-      const position = geometry.attributes.position;
-      const uv = geometry.attributes.uv;
-      for (let i = 0; i < position.count; i += 1) {
-        uv.setXY(i, position.getX(i) / tile, position.getZ(i) / tile);
+      for (const cell of face.cells) {
+        const cx = (cell.x1 + cell.x2) / 2;
+        const cy = (cell.y1 + cell.y2) / 2;
+        const geometry = new THREE.PlaneGeometry(cell.w / SCALE, cell.h / SCALE);
+        geometry.rotateX(-Math.PI / 2);
+        geometry.translate(cx / SCALE, 0.003, cy / SCALE);
+        const position = geometry.attributes.position;
+        const uv = geometry.attributes.uv;
+        for (let i = 0; i < position.count; i += 1) {
+          uv.setXY(i, position.getX(i) / tile, position.getZ(i) / tile);
+        }
+        groups[kind].push(geometry);
       }
-      groups[kind].push(geometry);
     }
     const output = {};
     for (const [kind, list] of Object.entries(groups)) {
@@ -407,7 +401,7 @@ function RoomFloors({ cells, roomNames }) {
       list.forEach((geometry) => geometry.dispose());
     }
     return output;
-  }, [cells, roomNames]);
+  }, [faces]);
 
   useEffect(
     () => () => {
@@ -637,7 +631,7 @@ function RoomHitArea({ room, onHover, onLeave, onSelect }) {
   );
 }
 
-function RoomBlocks({ cells, roomNames, onRoomSelect }) {
+function RoomBlocks({ cells, roomNames, floorLabelByRoom, onRoomSelect }) {
   const [hoveredRoomId, setHoveredRoomId] = useState(null);
   const leaveTimer = useRef(null);
 
@@ -715,6 +709,9 @@ function RoomBlocks({ cells, roomNames, onRoomSelect }) {
         >
           <div className="view3d-room-label" data-testid="room-tooltip">
             <strong>{hovered.name}</strong>
+            <span className="view3d-room-floor" data-testid="room-floor-label">
+              {floorLabelByRoom[hovered.roomId] || ''}
+            </span>
             <span>点击查看设备</span>
           </div>
         </Html>
@@ -834,6 +831,44 @@ function SceneContent({
     [bounds],
   );
   const roomCells = useMemo(() => buildRoomCells(objects), [objects]);
+  const roomFaces = useMemo(
+    () => buildRoomFaces(objects, roomNames),
+    [objects, roomNames],
+  );
+  const floorFaces = useMemo(() => {
+    if (roomFaces.length) return roomFaces;
+    // Fallback for non-orthogonal plans: keep the base room cells.
+    return roomCells.map((cell) => ({
+      floorKind: 'wood',
+      floorLabel: '木地板',
+      roomIds: [cell.roomId],
+      cells: [
+        {
+          x1: cell.x - cell.w / 2,
+          x2: cell.x + cell.w / 2,
+          y1: cell.y - cell.d / 2,
+          y2: cell.y + cell.d / 2,
+          w: cell.w,
+          h: cell.d,
+        },
+      ],
+    }));
+  }, [roomCells, roomFaces]);
+  const floorLabelByRoom = useMemo(() => {
+    const map = {};
+    for (const face of floorFaces) {
+      for (const roomId of face.roomIds) map[roomId] = face.floorLabel;
+    }
+    return map;
+  }, [floorFaces]);
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    if (!new URLSearchParams(window.location.search).has('faces')) return undefined;
+    window.__roomFaces = roomFaces;
+    return () => {
+      delete window.__roomFaces;
+    };
+  }, [roomFaces]);
   const maxDim = Math.max(bounds.wm, bounds.dm);
   const walls = useMemo(() => objects.filter((obj) => obj.type === 'wall'), [objects]);
   // Ceiling lamps are intentionally hidden in the panorama: the room
@@ -888,13 +923,14 @@ function SceneContent({
         <Edges color="#2a2a2a" threshold={20} />
       </mesh>
 
-      <RoomFloors cells={roomCells} roomNames={roomNames} />
+      <RoomFloors faces={floorFaces} />
 
       <Walls25D walls={walls} />
 
       <RoomBlocks
         cells={roomCells}
         roomNames={roomNames}
+        floorLabelByRoom={floorLabelByRoom}
         onRoomSelect={onRoomSelect}
       />
 
