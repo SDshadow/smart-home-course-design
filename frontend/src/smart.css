@@ -4469,41 +4469,6 @@ button.dash-entity-main {
   border-color: rgba(255, 255, 255, 0.28);
 }
 
-.view3d-frost-wrap {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-
-.view3d-frost-wrap.visible {
-  opacity: 1;
-}
-
-.view3d-frost {
-  position: absolute;
-  inset: 0;
-  backdrop-filter: blur(10px) saturate(0.9) brightness(1.04);
-  background: linear-gradient(
-    135deg,
-    rgba(236, 242, 248, 0.18) 0%,
-    rgba(196, 205, 214, 0.07) 45%,
-    rgba(160, 172, 184, 0.03) 100%
-  );
-}
-
-.view3d-frost::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  opacity: 0.16;
-  mix-blend-mode: soft-light;
-  pointer-events: none;
-}
-
 .view3d-room-label {
   display: flex;
   flex-direction: column;

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Blinds,
   Droplets,
@@ -100,11 +100,8 @@ export default function View3D() {
   const [selectedId, setSelectedId] = useState(null);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [rooms, setRooms] = useState([]);
-  const [roomOverlay, setRoomOverlay] = useState(null);
-  const [roomOverlayVisible, setRoomOverlayVisible] = useState(false);
   const [anchor, setAnchor] = useState({ x: 24, y: 120 });
   const [busyId, setBusyId] = useState(null);
-  const overlayTimer = useRef(null);
 
   const devicesById = useDeviceStore((state) => state.byId);
   const applyState = useDeviceStore((state) => state.applyState);
@@ -204,25 +201,6 @@ export default function View3D() {
     setSelectedRoom(null);
   };
 
-  const handleRoomOverlay = useCallback((overlay) => {
-    if (overlay) {
-      window.clearTimeout(overlayTimer.current);
-      setRoomOverlay(overlay);
-      setRoomOverlayVisible(true);
-      return;
-    }
-    setRoomOverlayVisible(false);
-    window.clearTimeout(overlayTimer.current);
-    overlayTimer.current = window.setTimeout(() => setRoomOverlay(null), 180);
-  }, []);
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(overlayTimer.current);
-    },
-    [],
-  );
-
   return (
     <div className="app-page view3d-page" data-testid="view3d-page">
       <AppNav />
@@ -245,32 +223,10 @@ export default function View3D() {
                 onSelect={selectDevice}
                 roomNames={roomNames}
                 onRoomSelect={selectRoom}
-                onRoomOverlay={handleRoomOverlay}
               />
             ) : (
               <div className="view3d-empty">
                 {loading ? <Loader2 size={22} className="spin" /> : '暂无户型数据'}
-              </div>
-            )}
-
-            {roomOverlay && (
-              <div
-                className={`view3d-frost-wrap ${roomOverlayVisible ? 'visible' : ''}`}
-                aria-hidden="true"
-              >
-                <div
-                  className="view3d-frost"
-                  style={{
-                    clipPath: `path('${roomOverlay.polygons
-                      .map((polygon) => {
-                        const points = polygon
-                          .map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`)
-                          .join(' L ');
-                        return `M ${points} Z`;
-                      })
-                      .join(' ')}')`,
-                  }}
-                />
               </div>
             )}
 

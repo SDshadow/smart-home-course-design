@@ -82,7 +82,7 @@ results.push(
   ),
 );
 await setAllLights(false);
-await page.waitForTimeout(1200);
+await page.waitForTimeout(2500);
 results.push(await measure('idle-no-lights', async () => {}, 3000));
 results.push(
   await measure(

@@ -241,7 +241,7 @@ DEMO_ROOMS: list[str] = [
     "阳台",
 ]
 
-DEMO_LAYOUT_VERSION = 6
+DEMO_LAYOUT_VERSION = 7
 
 def _demo_floorplan(rooms: dict[str, int]) -> dict[str, Any]:
     r = rooms

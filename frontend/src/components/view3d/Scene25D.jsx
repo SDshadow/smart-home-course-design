@@ -637,10 +637,9 @@ function RoomHitArea({ room, onHover, onLeave, onSelect }) {
   );
 }
 
-function RoomBlocks({ cells, roomNames, onRoomSelect, onRoomOverlay }) {
+function RoomBlocks({ cells, roomNames, onRoomSelect }) {
   const [hoveredRoomId, setHoveredRoomId] = useState(null);
   const leaveTimer = useRef(null);
-  const { camera, size } = useThree();
 
   const rooms = useMemo(() => {
     const groups = new Map();
@@ -691,42 +690,6 @@ function RoomBlocks({ cells, roomNames, onRoomSelect, onRoomOverlay }) {
     window.clearTimeout(leaveTimer.current);
     leaveTimer.current = window.setTimeout(() => setHoveredRoomId(null), 90);
   };
-
-  useEffect(() => {
-    if (hoveredRoomId === null) {
-      onRoomOverlay(null);
-      return undefined;
-    }
-    const roomCells = cells.filter((cell) => cell.roomId === hoveredRoomId);
-    if (!roomCells.length) {
-      onRoomOverlay(null);
-      return undefined;
-    }
-    const frame = requestAnimationFrame(() => {
-      camera.updateMatrixWorld();
-      const polygons = roomCells.map((cell) => {
-        const corners = [
-          [cell.x - cell.w / 2, cell.y - cell.d / 2],
-          [cell.x + cell.w / 2, cell.y - cell.d / 2],
-          [cell.x + cell.w / 2, cell.y + cell.d / 2],
-          [cell.x - cell.w / 2, cell.y + cell.d / 2],
-        ];
-        return corners.map(([x, y]) => {
-          const point = new THREE.Vector3(x / SCALE, 0.03, y / SCALE).project(camera);
-          return [
-            (point.x * 0.5 + 0.5) * size.width,
-            (-point.y * 0.5 + 0.5) * size.height,
-          ];
-        });
-      });
-      onRoomOverlay({
-        roomId: hoveredRoomId,
-        name: roomNames[hoveredRoomId] || '房间',
-        polygons,
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [camera, cells, hoveredRoomId, onRoomOverlay, roomNames, size]);
 
   const hovered = rooms.find((room) => room.roomId === hoveredRoomId) || null;
 
@@ -864,7 +827,6 @@ function SceneContent({
   onSelect,
   roomNames,
   onRoomSelect,
-  onRoomOverlay,
 }) {
   const bounds = useMemo(() => floorplanBounds(objects), [objects]);
   const floorMaps = useMemo(
@@ -934,7 +896,6 @@ function SceneContent({
         cells={roomCells}
         roomNames={roomNames}
         onRoomSelect={onRoomSelect}
-        onRoomOverlay={onRoomOverlay}
       />
 
       {items.map((obj) => (
@@ -970,7 +931,6 @@ export default function Scene25D({
   onSelect,
   roomNames = {},
   onRoomSelect = () => {},
-  onRoomOverlay = () => {},
 }) {
   const perfMode = useMemo(
     () =>
@@ -1000,7 +960,6 @@ export default function Scene25D({
         onSelect={onSelect}
         roomNames={roomNames}
         onRoomSelect={onRoomSelect}
-        onRoomOverlay={onRoomOverlay}
       />
       {perfMode && <PerfProbe />}
     </Canvas>
