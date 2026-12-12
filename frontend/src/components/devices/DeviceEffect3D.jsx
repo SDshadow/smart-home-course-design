@@ -14,6 +14,7 @@ export default function DeviceEffect3D({ obj }) {
   const ledColor = !device.online ? '#f87171' : active ? '#f5f5f5' : '#737373';
   const bounds = getObjectBounds3D(obj);
   const ledY = obj.subType === 'curtain' ? 2.56 : bounds.y + bounds.height / 2 + 0.04;
+  const floorAc = obj.subType === 'ac' && (obj.depth || 0) >= 120;
 
   return (
     <group>
@@ -38,7 +39,13 @@ export default function DeviceEffect3D({ obj }) {
       )}
 
       {device.typeKey === 'ac' && state.power && (
-        <mesh position={[0, 2.2, (obj.height || 30) / 200 + 0.035]}>
+        <mesh
+          position={[
+            0,
+            floorAc ? bounds.y + bounds.height / 2 - 0.14 : 2.2,
+            (obj.height || (floorAc ? 55 : 30)) / 200 + 0.035,
+          ]}
+        >
           <boxGeometry args={[(obj.width || 90) / 100 - 0.12, 0.035, 0.012]} />
           <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={1.4} />
         </mesh>

@@ -242,7 +242,7 @@ DEMO_ROOMS: list[str] = [
     "阳台",
 ]
 
-DEMO_LAYOUT_VERSION = 9
+DEMO_LAYOUT_VERSION = 10
 
 def _demo_floorplan(rooms: dict[str, int]) -> dict[str, Any]:
     """Load the user-adjusted demo layout and map room names to seed ids."""
@@ -316,9 +316,9 @@ DEMO_DEVICES: dict[str, dict[str, Any]] = {
     },
     "ac-1": {
         "type_key": "ac",
-        "name": "客厅空调",
+        "name": "客厅立式空调",
         "state": {"power": False, "mode": "cool", "target_temp": 26, "fan_speed": "auto",
-                  "current_temp": 29.5, "indoor_humidity": 58.0, "status": "off"},
+                  "current_temp": 28.5, "indoor_humidity": 56.0, "status": "off"},
     },
     "ac-2": {
         "type_key": "ac",

@@ -906,9 +906,73 @@ function Planter({ w, h, color }) {
   );
 }
 
-function AC({ w, d, color }) {
+function AC({ w, d, h, color }) {
   const width = m(w);
   const depth = m(d);
+  const height = m(h);
+
+  if (height >= 1.2) {
+    const baseH = 0.06;
+    const bodyH = Math.max(height - baseH, 1.2);
+    const front = depth / 2;
+    return (
+      <group>
+        <RBox
+          args={[width * 0.98, baseH, depth * 0.98]}
+          position={[0, baseH / 2, 0]}
+          color="#9aa4b2"
+          radius={0.02}
+          roughness={0.5}
+        />
+        <RBox
+          args={[width, bodyH, depth]}
+          position={[0, baseH + bodyH / 2, 0]}
+          color={color || '#e2e8f0'}
+          radius={0.05}
+          roughness={0.28}
+          metalness={0.08}
+        />
+        <mesh position={[0, baseH + bodyH + 0.004, 0]}>
+          <boxGeometry args={[width * 0.74, 0.008, depth * 0.64]} />
+          <meshStandardMaterial color="#bcc6d1" roughness={0.4} metalness={0.2} />
+        </mesh>
+        <RBox
+          args={[width * 0.9, bodyH * 0.74, 0.02]}
+          position={[0, baseH + bodyH * 0.44, front + 0.006]}
+          color="#f8fafc"
+          radius={0.02}
+          roughness={0.22}
+        />
+        <mesh position={[0, baseH + bodyH * 0.9, front + 0.02]}>
+          <boxGeometry args={[width * 0.84, bodyH * 0.13, 0.014]} />
+          <meshStandardMaterial color="#b8c2cc" roughness={0.42} metalness={0.3} />
+        </mesh>
+        {[-0.28, 0, 0.28].map((ratio) => (
+          <mesh
+            key={ratio}
+            position={[width * ratio, baseH + bodyH * 0.9, front + 0.03]}
+          >
+            <boxGeometry args={[0.012, bodyH * 0.11, 0.008]} />
+            <meshStandardMaterial color="#8e99a6" roughness={0.45} />
+          </mesh>
+        ))}
+        <mesh position={[0, baseH + bodyH * 0.69, front + 0.02]}>
+          <boxGeometry args={[width * 0.34, 0.05, 0.012]} />
+          <meshStandardMaterial color="#0f172a" emissive="#38bdf8" emissiveIntensity={0.9} />
+        </mesh>
+        {[0, 1, 2].map((index) => (
+          <mesh
+            key={index}
+            position={[0, baseH + bodyH * (0.3 - index * 0.07), front + 0.02]}
+            rotation={[0.4, 0, 0]}
+          >
+            <boxGeometry args={[width * 0.72, 0.012, 0.05]} />
+            <meshStandardMaterial color="#dbe3ea" roughness={0.35} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
 
   return (
     <group>

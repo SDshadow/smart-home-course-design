@@ -4,6 +4,7 @@ export function getObjectBounds3D(obj) {
   const depth = m(obj.depth || 80);
   switch (obj.subType) {
     case 'ac':
+      if ((obj.depth || 0) >= 120) return { y: depth / 2, height: depth };
       return { y: 2.2, height: 0.32 };
     case 'light':
       return { y: 2.45, height: 0.55 };
