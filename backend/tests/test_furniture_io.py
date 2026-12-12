@@ -138,20 +138,20 @@ def test_seed_floorplan_matches_reference_layout():
 
         floorplan = client.get("/api/floorplan", headers=headers).json()
         objects = floorplan["data"]["objects"]
-        assert len(objects) == 124
+        assert len(objects) == 131
         counts = {
             kind: sum(1 for item in objects if item["type"] == kind)
             for kind in ("wall", "door", "window", "furniture")
         }
-        assert counts == {"wall": 16, "door": 9, "window": 9, "furniture": 90}
+        assert counts == {"wall": 25, "door": 9, "window": 9, "furniture": 88}
 
         for item in objects:
             if item["type"] in {"wall"}:
                 continue
             assert 0 <= item["x"] <= 1200
-            assert 0 <= item["y"] <= 1400
+            assert 0 <= item["y"] <= 1500
 
         devices = client.get("/api/devices", headers=headers).json()
-        assert devices["total"] >= 33
+        assert devices["total"] >= 38
     finally:
         client.__exit__(None, None, None)

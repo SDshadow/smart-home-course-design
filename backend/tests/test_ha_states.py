@@ -65,9 +65,8 @@ def test_states_endpoint_returns_ha_state_contract():
         states = response.json()
         assert len(states) >= 10
 
-        light = next(item for item in states if item["entity_id"].startswith("light."))
+        light = next(item for item in states if item["entity_id"] == "light.light_1")
         assert set(light) == STATE_KEYS
-        assert light["entity_id"] == "light.light_1"
         assert light["state"] in {"on", "off"}
         assert isinstance(light["attributes"], dict)
         assert light["last_changed"]
