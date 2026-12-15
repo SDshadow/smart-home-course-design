@@ -65,7 +65,7 @@
 
 已完成：
 
-- 实体模型（Area → Device → Entity）与 21 个实体
+- 实体模型（Area → Device → Entity）与 67 个实体
 - 实体详情页、设备实体标签、实体历史
 - Mosquitto + 自定义 MQTT 主题 + HA Discovery（22 个 discovery 主题）
 - 自动化引擎 v1：trigger/condition/action + trace + 手动运行
@@ -107,7 +107,7 @@
 - Service Call 对话框：服务/目标选择、按 selector 生成参数、pending/success/error 状态与逐实体结果；实体卡片扳手入口与实体详情页接入
 - 仪表盘卡片编辑：布局面板显示/隐藏实体卡片、上下箭头排序，`cards.hidden/order` 随布局保存并即时生效
 - 命令面板：`Ctrl/Cmd+K` 搜索中文页面与实体，↑↓/Enter/Esc 键盘导航，回车跳转页面或实体详情
-- 101 个后端测试、31 个前端单元测试、35 个门禁 Playwright 用例、前端 lint/build 通过
+- 102 个后端测试、34 个前端单元测试、36 个门禁 Playwright 用例、前端 lint/build 通过
 
 ## H7 HA 体感对齐
 

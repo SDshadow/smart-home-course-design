@@ -1,12 +1,12 @@
 # 最终验收记录
 
-日期：2026-12-07
+日期：2026-12-07（最终验收）；2026-12-15（第 13 周检查二复验）
 
 ## 路线图完成度
 
 `docs/ROADMAP.md` 中 H1–H6 全部任务、H7.1–H7.8 与 H8.1–H8.4 已完成：
 
-- **H1 集成与设备模型**：实体模型、21 个实体、HA Discovery、MQTT 认证 + ACL + TLS 8883、外部 Discovery 导入、设备可用性、集成管理页
+- **H1 集成与设备模型**：实体模型、67 个实体、HA Discovery、MQTT 认证 + ACL + TLS 8883、外部 Discovery 导入、设备可用性、集成管理页
 - **H2 自动化引擎**：state / numeric_state / time / mqtt / webhook / sun 触发器；state / numeric / time / template / and / or / not 条件；service / delay / choose / repeat / notification / scene / parallel / variables 动作；模板与 trace；可视化编辑器；运行历史与失败重试
 - **H3 可观测性**：实体统计、Logbook、历史保留、通知中心持久化、审计日志查询
 - **H4 仪表盘**：区域实体卡片、快捷场景、自动化摘要、布局持久化、拖拽排序、移动端布局
@@ -29,8 +29,8 @@
 
 | 范围 | 结果 |
 |---|---|
-| 后端 pytest | **101 passed** |
-| 前端单元测试 | **31 passed** |
+| 后端 pytest | **102 passed** |
+| 前端单元测试 | **34 passed** |
 | 新功能 Playwright E2E | **36 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
@@ -50,6 +50,13 @@
 - 2.5D 全景只读视图（1）
 
 `scripts/auto_advance.ps1` 在每轮 CLI 推进前后都会执行上述后端、前端与 E2E 门禁。
+
+## 第 13 周检查二复验（2026-12-15）
+
+- 后端 102 passed；前端单元 34 passed；门禁 E2E 36 passed；前端 lint 0 error；build 通过。
+- 演示主线“建图 → 布家具 → 控制 → 看状态”已跑通；3D 全景 60 FPS、Draw Call 671。
+- 汇报文档：`docs/week13/智能家居系统第13周检查二汇报.docx`（PDF 与 Markdown 同目录）。
+- 交付标签：`week13-iteration2`。
 
 ## 运行状态
 

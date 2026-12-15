@@ -641,6 +641,8 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 
 第 12 周迭代一汇报（数据层、设备层、家具库与平面图基础）：`docs/week12/智能家居系统第12周迭代一汇报.docx`。
 
+第 13 周检查二汇报（设备控制、状态同步与控制面板，可运行版本1）：`docs/week13/智能家居系统第13周检查二汇报.docx`。
+
 无人值守推进脚本与 CLI 实测命令见 `docs/CLI-AUTOMATION.md`。
 
 ---
@@ -811,8 +813,9 @@ npx playwright test tests/automation-editor.spec.ts
 
 ## 9. 最终验收
 
-- 路线图 H1–H6 与 H7.1–H7.8 完成
-- 后端 101 passed；前端单元 31 passed；新功能 E2E 36 passed
+- 路线图 H1–H6、H7.1–H7.8 与 H8.1–H8.4 完成
+- 后端 102 passed；前端单元 34 passed；新功能 E2E 36 passed
+- 第 13 周检查二（可运行版本1）已通过：设备控制、状态同步、控制面板与 3D 全景；报告见 `docs/week13/`
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 
