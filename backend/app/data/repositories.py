@@ -496,6 +496,12 @@ class SettingRepository:
             row.value = value
         await self.session.flush()
 
+    async def delete(self, key: str) -> None:
+        row = await self.session.get(AppSetting, key)
+        if row is not None:
+            await self.session.delete(row)
+            await self.session.flush()
+
 
 class AutomationRepository:
     def __init__(self, session: AsyncSession) -> None:

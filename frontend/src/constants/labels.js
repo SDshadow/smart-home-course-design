@@ -41,6 +41,12 @@ export const ENUM_LABELS = {
   open: '已打开',
   closed: '已关闭',
   opening: '开启中',
+  idle: '待机',
+  cleaning: '清扫中',
+  paused: '已暂停',
+  returning: '回充中',
+  docked: '已回到起始位',
+  error: '故障',
 };
 
 export const TYPE_LABELS = {
@@ -52,6 +58,7 @@ export const TYPE_LABELS = {
   tv: '电视',
   socket: '插座',
   sensor: '传感器',
+  vacuum: '扫地机器人',
 };
 
 export function formatCapabilityValue(capability, value) {
@@ -87,6 +94,7 @@ export const DOMAIN_LABELS = {
   humidifier: '湿度设备',
   media_player: '媒体播放器',
   switch: '开关',
+  vacuum: '扫地机器人',
 };
 
 export const ATTRIBUTE_LABELS = {
@@ -107,6 +115,17 @@ export const ATTRIBUTE_LABELS = {
   source: '信号源',
   source_list: '信号源列表',
   power_w: '功率',
+  status_label: '运行状态',
+  battery: '电量（%）',
+  coverage: '清扫覆盖率',
+  cleaned_area_m2: '已清扫面积（m²）',
+  total_area_m2: '可清扫面积（m²）',
+  distance_m: '已行驶距离（m）',
+  duration_s: '已运行时长（s）',
+  progress: '任务进度',
+  position: '当前位置',
+  dock: '充电座',
+  living_room: '所在房间',
 };
 
 export function formatEntityState(domain, state, unit = '') {
@@ -119,6 +138,18 @@ export function formatEntityState(domain, state, unit = '') {
   if (domain === 'binary_sensor') {
     if (value === 'on') return '有人';
     return '无人';
+  }
+  if (domain === 'vacuum') {
+    return (
+      {
+        idle: '待机',
+        cleaning: '清扫中',
+        paused: '已暂停',
+        returning: '回充中',
+        docked: '已回到起始位',
+        error: '故障',
+      }[value] || value
+    );
   }
   if (value === 'on') return '开';
   if (value === 'off') return '关';

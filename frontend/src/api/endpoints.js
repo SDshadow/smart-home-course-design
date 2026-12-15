@@ -236,3 +236,14 @@ export const speechApi = {
   status: () => api('/speech/status'),
   transcribe: (blob) => api('/speech/transcribe', { method: 'POST', body: blob }),
 };
+
+export const vacuumApi = {
+  state: () => api('/vacuum/state'),
+  start: (speed) => api('/vacuum/start', { method: 'POST', body: speed ? { speed } : {} }),
+  pause: () => api('/vacuum/pause', { method: 'POST' }),
+  resume: () => api('/vacuum/resume', { method: 'POST' }),
+  dock: () => api('/vacuum/dock', { method: 'POST' }),
+  route: () => api('/vacuum/route'),
+  importRoute: (payload) => api('/vacuum/route', { method: 'PUT', body: payload }),
+  clearRoute: () => api('/vacuum/route', { method: 'DELETE' }),
+};

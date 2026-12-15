@@ -120,6 +120,16 @@ def resolve_service_command(
         if service in {"turn_off", "off"}:
             return "power", False
 
+    elif domain == "vacuum":
+        if service in {"start", "vacuum_start"}:
+            return "action", "start"
+        if service in {"pause", "vacuum_pause"}:
+            return "action", "pause"
+        if service in {"resume", "vacuum_resume"}:
+            return "action", "resume"
+        if service in {"dock", "return_to_base", "return_home", "vacuum_dock"}:
+            return "action", "dock"
+
     raise ValidationError(f"实体 {entity.entity_id} 不支持服务 {service}")
 
 

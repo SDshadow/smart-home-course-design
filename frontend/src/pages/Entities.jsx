@@ -13,7 +13,7 @@ import { DOMAIN_LABELS } from '../constants/labels';
 import { DENSITIES, DENSITY_OPTIONS } from '../constants/haTokens';
 import { useCatalogStore } from '../store/useCatalogStore';
 
-const DOMAIN_OPTIONS = ['light', 'climate', 'cover', 'sensor', 'binary_sensor', 'humidifier', 'media_player', 'switch'];
+const DOMAIN_OPTIONS = ['light', 'climate', 'cover', 'vacuum', 'sensor', 'binary_sensor', 'humidifier', 'media_player', 'switch'];
 
 export default function Entities() {
   const [entities, setEntities] = useState([]);

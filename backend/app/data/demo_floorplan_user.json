@@ -2003,6 +2003,21 @@
       "color": "#d4d4d4",
       "roomName": "卫生间2",
       "zIndex": 208
+    },
+    {
+      "x": 557.5,
+      "y": 752.5,
+      "id": "vacuum-1",
+      "name": "扫地机器人",
+      "type": "furniture",
+      "color": "#1F2937",
+      "width": 35,
+      "height": 35,
+      "depth": 10,
+      "zIndex": 80,
+      "subType": "vacuum",
+      "rotation": 0,
+      "roomName": "客厅"
     }
   ],
   "version": 1

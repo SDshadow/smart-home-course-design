@@ -29,6 +29,7 @@ export function isEntityActive(entity) {
   if (entity?.domain === 'cover') return state === 'open' || state === 'opening';
   if (entity?.domain === 'binary_sensor') return state === 'on';
   if (entity?.domain === 'media_player') return state === 'on' || state === 'playing';
+  if (entity?.domain === 'vacuum') return state === 'cleaning' || state === 'returning';
   return state === 'on' || state === 'open';
 }
 

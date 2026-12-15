@@ -9,6 +9,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test_smart_home.db"
 os.environ.setdefault("SIMULATOR_ENABLED", "false")
 os.environ.setdefault("SIMULATOR_FAILURE_RATE", "0")
 os.environ.setdefault("AUTOMATION_ENABLED", "false")
+os.environ.setdefault("VACUUM_ENABLED", "false")
 os.environ.setdefault("JWT_SECRET", "test-secret-0123456789abcdef0123456789abcdef")
 
 

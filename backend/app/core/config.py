@@ -84,6 +84,10 @@ class Settings(BaseSettings):
     # Offline speech recognition model directory; empty = backend/models/vosk-model-small-cn-0.22
     speech_model_dir: str | None = None
 
+    vacuum_enabled: bool = True
+    vacuum_tick_s: float = 0.25
+    vacuum_speed_cm_s: float = 300.0
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 

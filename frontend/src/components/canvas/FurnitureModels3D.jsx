@@ -55,6 +55,7 @@ const SURFACE_BY_SUBTYPE = {
   basin: 'ceramic',
   shower: 'ceramic',
   light: 'metal',
+  vacuum: 'metal',
 };
 
 function surfaceMaterial(kind, color, overrides = {}) {
@@ -1147,6 +1148,69 @@ function Sensor() {
   );
 }
 
+function Vacuum({ w, d, h, color, obj }) {
+  const device = useDeviceStore((state) => (obj?.id ? state.byObjectId[obj.id] : undefined));
+  const status = device?.state?.status || 'idle';
+  const active = status === 'cleaning' || status === 'returning';
+  const width = Math.max(0.2, m(w) || 0.35);
+  const depth = Math.max(0.2, m(d) || 0.35);
+  const radius = Math.min(width, depth) / 2;
+  const height = clamp(m(h) || 0.1, 0.06, 0.16);
+  // 深色机身在暗色俯视场景里几乎看不见：亮度过低时提亮到中性灰
+  const rgb = color && color.startsWith('#') ? parseInt(color.slice(1, 7), 16) : null;
+  const luminance =
+    rgb === null
+      ? 0
+      : 0.2126 * ((rgb >> 16) & 255) + 0.7152 * ((rgb >> 8) & 255) + 0.0722 * (rgb & 255);
+  const baseColor = rgb !== null && luminance < 70 ? '#64748b' : color || '#475569';
+
+  return (
+    <group>
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[radius, radius, height, 32]} />
+        <meshStandardMaterial color={baseColor} roughness={0.42} metalness={0.35} />
+      </mesh>
+      <mesh position={[0, height + 0.006, 0]} castShadow>
+        <cylinderGeometry args={[radius * 0.78, radius * 0.82, 0.014, 28]} />
+        <meshStandardMaterial color="#334155" roughness={0.35} metalness={0.5} />
+      </mesh>
+      <mesh position={[0, height + 0.035, 0]}>
+        <cylinderGeometry args={[radius * 0.22, radius * 0.26, 0.04, 20]} />
+        <meshStandardMaterial color="#0f172a" roughness={0.3} metalness={0.6} />
+      </mesh>
+      <mesh position={[0, height + 0.058, 0]}>
+        <cylinderGeometry args={[radius * 0.1, radius * 0.1, 0.012, 16]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.25} metalness={0.7} />
+      </mesh>
+      <mesh position={[0, height * 0.62, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius * 0.9, 0.008, 8, 32]} />
+        <meshStandardMaterial
+          color={active ? '#34d399' : status === 'paused' ? '#facc15' : '#64748b'}
+          emissive={active ? '#10b981' : status === 'paused' ? '#eab308' : '#0f172a'}
+          emissiveIntensity={active || status === 'paused' ? 1.3 : 0.15}
+        />
+      </mesh>
+      {[0, Math.PI].map((angle, index) => (
+        <mesh
+          key={index}
+          position={[
+            Math.cos(angle) * radius * 0.62,
+            height + 0.02,
+            Math.sin(angle) * radius * 0.62,
+          ]}
+        >
+          <cylinderGeometry args={[radius * 0.16, radius * 0.16, 0.02, 16]} />
+          <meshStandardMaterial color="#475569" roughness={0.55} metalness={0.3} />
+        </mesh>
+      ))}
+      <mesh position={[0, height * 0.4, radius + 0.008]}>
+        <boxGeometry args={[radius * 0.9, height * 0.36, 0.02]} />
+        <meshStandardMaterial color="#111827" roughness={0.7} />
+      </mesh>
+    </group>
+  );
+}
+
 function Generic({ w, d, h, color }) {
   const width = m(w);
   const depth = m(d);
@@ -1191,6 +1255,7 @@ const MODELS = {
   humidifier: Humidifier,
   socket: Socket,
   sensor: Sensor,
+  vacuum: Vacuum,
 };
 
 export default function FurnitureModel3D({ obj }) {
@@ -1208,5 +1273,3 @@ export default function FurnitureModel3D({ obj }) {
     </SurfaceKindContext.Provider>
   );
 }
-
-

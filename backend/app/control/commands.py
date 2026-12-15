@@ -49,6 +49,32 @@ class CommandService:
         type_row = await self.types.get_by_key(type_key)
         return type_row.capabilities if type_row else None
 
+    async def _execute_vacuum(self, device: Device, value: Any) -> dict[str, Any]:
+        """扫地机器人：把 action 枚举转成清扫状态机操作。"""
+        from app.data.models import Home
+        from app.device import vacuum_service
+
+        home = await self.session.get(Home, device.home_id)
+        if home is None:
+            raise NotFoundError("家庭不存在")
+        try:
+            await vacuum_service.get_session(self.session, home)
+        except ValueError as exc:
+            raise CommandFailure(str(exc)) from exc
+        if value == "start":
+            sess = vacuum_service.start(device.home_id)
+        elif value == "pause":
+            sess = vacuum_service.pause(device.home_id)
+        elif value == "resume":
+            sess = vacuum_service.resume(device.home_id)
+        elif value == "dock":
+            sess = vacuum_service.dock(device.home_id)
+        else:
+            raise CommandFailure("不支持的扫地机器人指令")
+        device.state = vacuum_service.device_state(sess)
+        await vacuum_service.broadcast(device.home_id)
+        return device.state
+
     async def execute(
         self,
         device: Device,
@@ -84,10 +110,13 @@ class CommandService:
         for attempt in range(attempts):
             command.retries = attempt
             try:
-                state = await asyncio.wait_for(
-                    self.adapter.execute(device, capability, normalized),
-                    timeout=settings.command_timeout_s,
-                )
+                if device.type_key == "vacuum" and capability == "action":
+                    await self._execute_vacuum(device, normalized)
+                else:
+                    await asyncio.wait_for(
+                        self.adapter.execute(device, capability, normalized),
+                        timeout=settings.command_timeout_s,
+                    )
                 command.status = "ok"
                 command.error = None
                 command.finished_at = utcnow()

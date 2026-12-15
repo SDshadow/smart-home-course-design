@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { ENUM_LABELS } from '../../constants/labels';
+import { ENUM_LABELS, formatEntityState } from '../../constants/labels';
 
 function ToggleRow({ label, checked, disabled, onChange }) {
   return (
@@ -209,6 +209,51 @@ export default function EntityControls({ entity, busy, onCommand }) {
           disabled={disabled}
           onChange={(value) => onCommand(value ? 'turn_on' : 'turn_off')}
         />
+      </div>
+    );
+  }
+
+  if (entity.domain === 'vacuum') {
+    const status = entity.state || 'idle';
+    const attrs = entity.attributes || {};
+    return (
+      <div className="cap-list">
+        <div className="cap-row">
+          <span className="cap-label">运行状态</span>
+          <span className="cap-value">
+            {attrs.status_label || formatEntityState('vacuum', status)}
+          </span>
+        </div>
+        <div className="entity-button-row">
+          <button
+            className="btn-ghost"
+            disabled={disabled || status === 'cleaning' || status === 'returning'}
+            onClick={() => onCommand('start')}
+          >
+            开始清扫
+          </button>
+          <button
+            className="btn-ghost"
+            disabled={disabled || !(status === 'cleaning' || status === 'returning')}
+            onClick={() => onCommand('pause')}
+          >
+            暂停
+          </button>
+          <button
+            className="btn-ghost"
+            disabled={disabled || status !== 'paused'}
+            onClick={() => onCommand('resume')}
+          >
+            继续
+          </button>
+          <button
+            className="btn-ghost"
+            disabled={disabled || status === 'idle' || status === 'docked' || status === 'returning'}
+            onClick={() => onCommand('dock')}
+          >
+            回充
+          </button>
+        </div>
       </div>
     );
   }

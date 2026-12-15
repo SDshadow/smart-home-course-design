@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Activity,
+  Bot,
   Droplets,
   Gauge,
   Layers,
@@ -20,6 +21,7 @@ const ICONS = {
   humidifier: Droplets,
   media_player: Tv,
   switch: Power,
+  vacuum: Bot,
 };
 
 export default function EntityIcon({ domain, size = 18, ...rest }) {

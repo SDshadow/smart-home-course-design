@@ -6,13 +6,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import assist, auth, audit, automation, automation_v2, backup, catalog, config, dashboard, devices, entities, env, floorplan, furniture, health, integrations, logbook, nl, notifications, scenes, services, speech, states, webhook, ws
+from app.api.routes import assist, auth, audit, automation, automation_v2, backup, catalog, config, dashboard, devices, entities, env, floorplan, furniture, health, integrations, logbook, nl, notifications, scenes, services, speech, states, vacuum, webhook, ws
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.data.availability import device_availability_loop
 from app.data.backup import snapshot_loop
 from app.data.db import dispose_db, init_db
 from app.device.simulator import simulator_loop
+from app.device.vacuum_service import vacuum_loop
 from app.device.mqtt_bridge import mqtt_bridge
 from app.strategy.automation_service import automation_loop
 from app.strategy.automation_engine import automation_engine_loop
@@ -26,6 +27,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     tasks: list[asyncio.Task[None]] = []
     if settings.simulator_enabled:
         tasks.append(asyncio.create_task(simulator_loop()))
+    if settings.vacuum_enabled:
+        tasks.append(asyncio.create_task(vacuum_loop()))
     if settings.automation_enabled:
         tasks.append(asyncio.create_task(automation_loop()))
     if settings.automation_engine_enabled:
@@ -91,6 +94,7 @@ app.include_router(states.router, prefix=settings.api_prefix)
 app.include_router(integrations.router, prefix=settings.api_prefix)
 app.include_router(logbook.router, prefix=settings.api_prefix)
 app.include_router(scenes.router, prefix=settings.api_prefix)
+app.include_router(vacuum.router, prefix=settings.api_prefix)
 app.include_router(env.router, prefix=settings.api_prefix)
 app.include_router(automation.router, prefix=settings.api_prefix)
 app.include_router(automation_v2.router, prefix=settings.api_prefix)

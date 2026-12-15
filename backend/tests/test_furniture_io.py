@@ -138,12 +138,12 @@ def test_seed_floorplan_matches_reference_layout():
 
         floorplan = client.get("/api/floorplan", headers=headers).json()
         objects = floorplan["data"]["objects"]
-        assert len(objects) == 131
+        assert len(objects) == 132  # 131 布局对象 + 客厅扫地机器人
         counts = {
             kind: sum(1 for item in objects if item["type"] == kind)
             for kind in ("wall", "door", "window", "furniture")
         }
-        assert counts == {"wall": 25, "door": 9, "window": 9, "furniture": 88}
+        assert counts == {"wall": 25, "door": 9, "window": 9, "furniture": 89}
 
         for item in objects:
             if item["type"] in {"wall"}:

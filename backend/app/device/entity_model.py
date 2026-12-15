@@ -11,6 +11,15 @@ def _on_off(value: Any) -> str:
     return "on" if value else "off"
 
 
+def _point_text(value: Any) -> str | None:
+    if isinstance(value, dict):
+        x, y = value.get("x"), value.get("y")
+        if x is None or y is None:
+            return None
+        return f"({x}, {y})"
+    return None
+
+
 def _slug(device: Any) -> str:
     raw = device.object_id or f"device_{device.id}"
     slug = re.sub(r"[^a-z0-9_]+", "_", str(raw).lower()).strip("_")
@@ -19,7 +28,7 @@ def _slug(device: Any) -> str:
 
 def entity_id_for(device: Any, spec: dict[str, Any]) -> str:
     base = _slug(device)
-    if spec["key"] in {"climate", "light", "cover", "humidifier", "media_player", "switch"}:
+    if spec["key"] in {"climate", "light", "cover", "humidifier", "media_player", "switch", "vacuum"}:
         return f"{spec['domain']}.{base}"
     return f"{spec['domain']}.{base}_{spec['key']}"
 
@@ -228,6 +237,33 @@ def build_entity_specs(device: Any) -> list[dict[str, Any]]:
                     "state_class": None,
                 },
             ]
+        )
+
+    elif type_key == "vacuum":
+        specs.append(
+            {
+                "key": "vacuum",
+                "domain": "vacuum",
+                "name": device.name,
+                "state": state.get("status", "idle"),
+                "attributes": {
+                    "friendly_name": device.name,
+                    "status_label": state.get("statusLabel"),
+                    "battery": state.get("battery"),
+                    "coverage": state.get("coverage"),
+                    "cleaned_area_m2": state.get("cleanedAreaM2"),
+                    "total_area_m2": state.get("totalAreaM2"),
+                    "distance_m": state.get("distanceM"),
+                    "duration_s": state.get("durationS"),
+                    "progress": state.get("progress"),
+                    "position": _point_text(state.get("position")),
+                    "dock": _point_text(state.get("dock")),
+                    "living_room": state.get("livingRoom"),
+                },
+                "unit": None,
+                "device_class": None,
+                "state_class": None,
+            }
         )
 
     return specs

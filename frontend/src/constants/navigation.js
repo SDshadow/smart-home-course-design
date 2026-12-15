@@ -1,6 +1,7 @@
 import {
   Bell,
   Bolt,
+  Bot,
   Box,
   Boxes,
   Clapperboard,
@@ -22,6 +23,7 @@ export const APP_LINKS = [
   { to: '/devices', label: '设备中心', icon: SlidersHorizontal },
   { to: '/areas', label: '区域', icon: MapIcon },
   { to: '/view3d', label: '3D 全景', icon: Box },
+  { to: '/vacuum', label: '扫地机器人', icon: Bot },
   { to: '/assist', label: '语音', icon: Mic },
   { to: '/entities', label: '实体', icon: Boxes },
   { to: '/scenes', label: '场景', icon: Clapperboard },

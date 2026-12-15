@@ -133,3 +133,16 @@ class ConversationCreateRequest(BaseModel):
 class ConversationMessageRequest(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     room: str | None = Field(default=None, max_length=32)
+
+
+class VacuumStartRequest(BaseModel):
+    speed: float | None = Field(default=None, ge=50, le=800)
+
+
+class VacuumRouteRequest(BaseModel):
+    """导入路线图：支持 {name, points:[[x,y],...]} 或 GeoJSON LineString。"""
+
+    name: str | None = Field(default=None, max_length=64)
+    points: list[list[float]] | None = None
+    type: str | None = None
+    coordinates: list[list[float]] | None = None

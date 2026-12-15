@@ -110,6 +110,19 @@ SENSOR_CAPS = {
     "occupancy": _bool("人体存在", writable=False),
 }
 
+VACUUM_CAPS = {
+    "action": _enum("操作", ["start", "pause", "resume", "dock"], "start"),
+    "status": _str("运行状态"),
+    "statusLabel": _str("状态说明"),
+    "battery": _float("电量", "%"),
+    "coverage": _float("清扫覆盖率", "%"),
+    "cleanedAreaM2": _float("已清扫面积", "m²"),
+    "totalAreaM2": _float("可清扫面积", "m²"),
+    "distanceM": _float("已行驶距离", "m"),
+    "durationS": _float("已运行时长", "s"),
+    "progress": _float("任务进度", "%"),
+}
+
 DEVICE_TYPES: list[dict[str, Any]] = [
     {
         "key": "ac",
@@ -202,6 +215,19 @@ DEVICE_TYPES: list[dict[str, Any]] = [
         "capabilities": SENSOR_CAPS,
         "model": {"shape": "cylinder", "height": 5, "emissive": None},
     },
+    {
+        "key": "vacuum",
+        "name": "扫地机器人",
+        "category": "devices",
+        "sub_type": "vacuum",
+        "icon": "VAC",
+        "width": 35,
+        "height": 35,
+        "depth": 10,
+        "color": "#1F2937",
+        "capabilities": VACUUM_CAPS,
+        "model": {"shape": "cylinder", "height": 10, "emissive": None},
+    },
 ]
 
 PLAIN_TYPES: list[dict[str, Any]] = [
@@ -242,7 +268,7 @@ DEMO_ROOMS: list[str] = [
     "阳台",
 ]
 
-DEMO_LAYOUT_VERSION = 10
+DEMO_LAYOUT_VERSION = 11
 
 def _demo_floorplan(rooms: dict[str, int]) -> dict[str, Any]:
     """Load the user-adjusted demo layout and map room names to seed ids."""
@@ -454,6 +480,22 @@ DEMO_DEVICES: dict[str, dict[str, Any]] = {
         "type_key": "sensor",
         "name": "玄关传感器",
         "state": {"temperature": 29.0, "humidity": 57.0, "illuminance": 280.0, "occupancy": True},
+    },
+    "vacuum-1": {
+        "type_key": "vacuum",
+        "name": "扫地机器人",
+        "state": {
+            "status": "idle",
+            "statusLabel": "待机",
+            "battery": 100.0,
+            "coverage": 0.0,
+            "cleanedAreaM2": 0.0,
+            "totalAreaM2": 0.0,
+            "distanceM": 0.0,
+            "durationS": 0.0,
+            "progress": 0.0,
+            "livingRoom": "客厅",
+        },
     },
 }
 
@@ -692,6 +734,16 @@ async def _ensure_guest(session: AsyncSession) -> None:
         await session.flush()
 
 
+async def _ensure_vacuum_type(session: AsyncSession) -> None:
+    """旧演示库补充扫地机器人设备类型（能力校验依赖 FurnitureType）。"""
+    exists = await session.scalar(select(FurnitureType).where(FurnitureType.key == "vacuum"))
+    if exists is not None:
+        return
+    spec = next(item for item in DEVICE_TYPES if item["key"] == "vacuum")
+    session.add(FurnitureType(sort_order=len(DEVICE_TYPES), price=0, **spec))
+    await session.flush()
+
+
 async def _ensure_demo_rooms(session: AsyncSession, home: Home) -> dict[str, int]:
     """Make sure every room used by the current demo layout exists."""
     existing = {
@@ -889,6 +941,7 @@ async def ensure_seed(session: AsyncSession) -> None:
     if await _exists(session, User):
         await _ensure_guest(session)
         await _ensure_automations(session)
+        await _ensure_vacuum_type(session)
         await _upgrade_demo_floorplan(session)
         return
 

@@ -4564,6 +4564,13 @@ button.dash-entity-main {
   opacity: 0.55;
 }
 
+.view3d-vacuum-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
 .view3d-device-icon {
   display: grid;
   place-items: center;
@@ -5018,4 +5025,91 @@ button.dash-entity-main {
   color: #a3a3a3;
   font-size: 0.82rem;
   letter-spacing: 0.08em;
+}
+
+/* 扫地机器人 */
+.vacuum-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.vacuum-map-panel {
+  padding: 12px;
+}
+
+.vacuum-map {
+  width: 100%;
+  height: clamp(360px, 62vh, 680px);
+  display: block;
+  background: radial-gradient(circle at 50% 40%, #1b2740, #0b1220);
+  border-radius: 12px;
+  border: 1px solid #25324a;
+}
+
+.vacuum-map-empty {
+  display: grid;
+  place-items: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.vacuum-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.vacuum-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vacuum-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.vacuum-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.vacuum-progress > div {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22d3ee, #8b5cf6);
+  transition: width 0.4s ease;
+}
+
+.vacuum-pulse {
+  animation: vacuumPulse 1.6s ease-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+@keyframes vacuumPulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@media (max-width: 1100px) {
+  .vacuum-layout {
+    grid-template-columns: 1fr;
+  }
 }

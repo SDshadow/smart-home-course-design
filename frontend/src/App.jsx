@@ -19,6 +19,7 @@ const Integrations = lazy(() => import('./pages/Integrations'));
 const Login = lazy(() => import('./pages/Login'));
 const Scenes = lazy(() => import('./pages/Scenes'));
 const Settings = lazy(() => import('./pages/Settings'));
+const Vacuum = lazy(() => import('./pages/Vacuum'));
 
 import NotificationToasts from './components/layout/NotificationToasts';
 import CommandPalette from './components/layout/CommandPalette';
@@ -214,11 +215,18 @@ export default function App() {
             </RequireAuth>
           }
         />
+        <Route
+          path="/vacuum"
+          element={
+            <RequireAuth>
+              <Vacuum />
+            </RequireAuth>
+          }
+        />
         <Route path="*" element={<Navigate to="/editor" replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>
   );
 }
-
 

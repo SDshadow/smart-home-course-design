@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Blinds,
+  Bot,
   Droplets,
+  Home,
   Lightbulb,
   Loader2,
+  Pause,
+  Play,
   Plug,
   Power,
   Radio,
@@ -26,6 +30,7 @@ const DEVICE_ICONS = {
   dehumidifier: Droplets,
   humidifier: Droplets,
   sensor: Radio,
+  vacuum: Bot,
 };
 
 function deviceSummary(device) {
@@ -48,13 +53,29 @@ function deviceSummary(device) {
   if (device.typeKey === 'light') {
     return state.power ? `开 · ${state.brightness ?? '--'}%` : '关';
   }
+  if (device.typeKey === 'vacuum') {
+    const status = state.status || 'idle';
+    const labels = {
+      idle: '待机',
+      cleaning: '清扫中',
+      paused: '已暂停',
+      returning: '回充中',
+      docked: '已回到起始位',
+      error: '故障',
+    };
+    const label = state.statusLabel || labels[status] || status;
+    return `电量 ${state.battery ?? '--'}% · ${label}`;
+  }
   return state.power ? '开' : '关';
 }
 
-function DeviceRow({ device, active, busy, onSelect, onToggle }) {
+function DeviceRow({ device, active, busy, onSelect, onToggle, onVacuum }) {
   const Icon = DEVICE_ICONS[device.typeKey] || Power;
   const canPower = device.capabilities?.power?.writable;
   const online = device.online !== false;
+  const isVacuum = device.typeKey === 'vacuum';
+  const vacuumStatus = device.state?.status || 'idle';
+  const vacuumActive = vacuumStatus === 'cleaning' || vacuumStatus === 'returning';
 
   return (
     <button
@@ -86,6 +107,40 @@ function DeviceRow({ device, active, busy, onSelect, onToggle }) {
           }}
         >
           <span className="switch-knob" />
+        </span>
+      )}
+      {isVacuum && (
+        <span className="view3d-vacuum-actions">
+          <span
+            role="button"
+            tabIndex={0}
+            className="icon-btn"
+            aria-label={vacuumActive ? '暂停清扫' : vacuumStatus === 'paused' ? '继续清扫' : '开始清扫'}
+            data-testid={`view3d-vacuum-toggle-${device.id}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (busy) return;
+              onVacuum(device, vacuumActive ? 'pause' : vacuumStatus === 'paused' ? 'resume' : 'start');
+            }}
+          >
+            {vacuumActive ? <Pause size={14} /> : <Play size={14} />}
+          </span>
+          {vacuumStatus !== 'idle' && vacuumStatus !== 'docked' && vacuumStatus !== 'returning' && (
+            <span
+              role="button"
+              tabIndex={0}
+              className="icon-btn"
+              aria-label="回充"
+              data-testid={`view3d-vacuum-dock-${device.id}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (busy) return;
+                onVacuum(device, 'dock');
+              }}
+            >
+              <Home size={14} />
+            </span>
+          )}
         </span>
       )}
       {busy && <Loader2 size={14} className="spin" />}
@@ -177,6 +232,20 @@ export default function View3D() {
       if (result.state) applyState(device.id, result.state);
     } catch (err) {
       setError(err.detail || '设备控制失败');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const vacuumAction = async (device, action) => {
+    if (device.typeKey !== 'vacuum') return;
+    setBusyId(device.id);
+    setError('');
+    try {
+      const result = await deviceApi.command(device.id, 'action', action);
+      if (result.state) applyState(device.id, result.state);
+    } catch (err) {
+      setError(err.detail || '扫地机器人控制失败');
     } finally {
       setBusyId(null);
     }
@@ -286,6 +355,7 @@ export default function View3D() {
                       busy={busyId === device.id}
                       onSelect={selectDevice}
                       onToggle={togglePower}
+                      onVacuum={vacuumAction}
                     />
                   ))}
                 </section>
@@ -302,6 +372,5 @@ export default function View3D() {
     </div>
   );
 }
-
 
 

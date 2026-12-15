@@ -15,6 +15,10 @@ const ENUM_LABELS = {
   hdmi1: 'HDMI 1',
   hdmi2: 'HDMI 2',
   cast: '投屏',
+  start: '开始清扫',
+  pause: '暂停',
+  resume: '继续',
+  dock: '回充',
 };
 
 export default function CapabilityControl({ device, capability, schema }) {
