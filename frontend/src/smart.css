@@ -5260,3 +5260,115 @@ button.dash-entity-main {
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+/* ---------- panorama landing hero: date / time / weather / humidity ---------- */
+.view3d-hero {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+
+.view3d-hero-copy {
+  min-width: 210px;
+}
+
+.view3d-eyebrow {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sh-muted);
+}
+
+.view3d-hero-copy h2 {
+  margin: 0;
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+}
+
+.view3d-hero-copy p {
+  margin: 4px 0 0;
+  font-size: 0.74rem;
+  color: var(--sh-muted);
+}
+
+.view3d-widgets {
+  flex: 1;
+  max-width: 940px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.view3d-widget {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-panel);
+}
+
+.view3d-widget-icon {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--sh-text);
+}
+
+.view3d-widget > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.view3d-widget span:not(.view3d-widget-icon) {
+  font-size: 0.62rem;
+  color: var(--sh-muted);
+}
+
+.view3d-widget strong {
+  font-size: 0.84rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.view3d-widget small {
+  font-size: 0.64rem;
+  color: var(--sh-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1100px) {
+  .view3d-hero {
+    flex-wrap: wrap;
+  }
+
+  .view3d-widgets {
+    max-width: none;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .view3d-widgets {
+    grid-template-columns: 1fr;
+  }
+}

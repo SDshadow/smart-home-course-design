@@ -133,7 +133,7 @@ test('ArrowDown changes the active result and Escape closes the palette', async 
   await page.goto('/entities');
   await page.keyboard.press('Control+K');
 
-  const first = page.getByTestId('command-item-page-/dashboard');
+  const first = page.getByTestId('command-item-page-/view3d');
   await expect(first).toHaveClass(/active/);
   await page.keyboard.press('ArrowDown');
   await expect(first).not.toHaveClass(/active/);

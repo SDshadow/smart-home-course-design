@@ -16,10 +16,10 @@ import {
 
 // Primary navigation: only the pages a household member uses day to day.
 export const APP_LINKS = [
+  { to: '/view3d', label: '全景首页', icon: Box },
   { to: '/dashboard', label: '概览', icon: Gauge },
   { to: '/editor', label: '户型编辑', icon: LayoutDashboard },
   { to: '/devices', label: '设备中心', icon: SlidersHorizontal },
-  { to: '/view3d', label: '3D 全景', icon: Box },
   { to: '/assist', label: '语音', icon: Mic },
   { to: '/entities', label: '实体', icon: Boxes },
   { to: '/linkage', label: '智能联动', icon: Bolt },

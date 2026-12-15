@@ -103,7 +103,21 @@ test('3D panorama is read-only, filters rooms and controls devices', async ({ pa
         });
       }
       if (path === '/api/env/latest') {
-        return route.fulfill({ json: { rooms: [], outdoorTemp: 26 } });
+        return route.fulfill({
+          json: {
+            rooms: [
+              {
+                roomId: 1,
+                roomName: '客厅',
+                temperature: 26.5,
+                humidity: 61.2,
+                illuminance: 650,
+                occupancy: true,
+              },
+            ],
+            outdoorTemp: 33,
+          },
+        });
       }
       if (path === '/api/notifications') {
         return route.fulfill({ json: { items: [], unread: 0 } });
@@ -114,6 +128,11 @@ test('3D panorama is read-only, filters rooms and controls devices', async ({ pa
 
   await page.goto('/view3d');
   await expect(page.getByTestId('view3d-page')).toBeVisible();
+  await expect(page.getByTestId('hero-date')).toContainText('年');
+  await expect(page.getByTestId('hero-time')).toContainText(':');
+  await expect(page.getByTestId('hero-weather')).toContainText('晴热');
+  await expect(page.getByTestId('hero-weather')).toContainText('室外 33°C');
+  await expect(page.getByTestId('hero-humidity')).toContainText('61%');
   const canvas = page.getByTestId('view3d-canvas').locator('canvas');
   await expect(canvas).toBeVisible();
   await expect

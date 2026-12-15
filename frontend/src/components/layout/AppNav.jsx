@@ -45,7 +45,7 @@ export default function AppNav() {
 
   return (
     <header className="app-nav">
-      <NavLink to="/editor" className="app-nav-brand">
+      <NavLink to="/view3d" className="app-nav-brand">
         <span className="app-nav-logo">智</span>
         <span>
           智居管家

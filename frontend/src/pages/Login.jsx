@@ -11,13 +11,13 @@ export default function Login() {
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('admin123');
 
-  if (token) return <Navigate to={location.state?.from || '/editor'} replace />;
+  if (token) return <Navigate to={location.state?.from || '/view3d'} replace />;
 
   const submit = async (event) => {
     event.preventDefault();
     try {
       await login(username, password);
-      navigate(location.state?.from || '/editor', { replace: true });
+      navigate(location.state?.from || '/view3d', { replace: true });
     } catch {
       /* error is shown from the store */
     }

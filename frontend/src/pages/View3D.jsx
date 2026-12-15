@@ -2,6 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Blinds,
   Bot,
+  Calendar,
+  Clock,
+  Cloud,
+  CloudRain,
+  CloudSun,
   Droplets,
   Home,
   Lightbulb,
@@ -11,6 +16,7 @@ import {
   Plug,
   Power,
   Radio,
+  Sun,
   Thermometer,
   Tv,
 } from 'lucide-react';
@@ -20,6 +26,7 @@ import DeviceQuickMenu from '../components/view3d/DeviceQuickMenu';
 import Scene25D from '../components/view3d/Scene25D';
 import { catalogApi, deviceApi, floorplanApi } from '../api/endpoints';
 import { useDeviceStore } from '../store/useDeviceStore';
+import { weatherCondition } from '../utils/weather';
 
 const DEVICE_ICONS = {
   light: Lightbulb,
@@ -160,6 +167,53 @@ export default function View3D() {
 
   const devicesById = useDeviceStore((state) => state.byId);
   const applyState = useDeviceStore((state) => state.applyState);
+  const envByRoom = useDeviceStore((state) => state.envByRoom);
+  const outdoorTemp = useDeviceStore((state) => state.outdoorTemp);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const envRooms = useMemo(() => Object.values(envByRoom || {}), [envByRoom]);
+  const livingEnv =
+    envRooms.find((room) => room.roomName === '客厅' || room.roomId === 1) ||
+    envRooms[0] ||
+    null;
+  const humidityValue = Number(livingEnv?.humidity);
+  const humidity = Number.isFinite(humidityValue) ? `${Math.round(humidityValue)}%` : '--';
+  const indoorTempValue = Number(livingEnv?.temperature);
+  const weather = weatherCondition({
+    outdoorTemp,
+    humidity: livingEnv?.humidity,
+    illuminance: livingEnv?.illuminance,
+  });
+  const WeatherIcon = weather.includes('雨')
+    ? CloudRain
+    : weather === '多云'
+      ? CloudSun
+      : weather === '阴'
+        ? Cloud
+        : Sun;
+  const hour = now.getHours();
+  const greeting =
+    hour < 6 ? '夜深了' : hour < 11 ? '早上好' : hour < 13 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
+  const dateText = now.toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+  const weekday = now.toLocaleDateString('zh-CN', { weekday: 'long' });
+  const timeText = now.toLocaleTimeString('zh-CN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const outdoorText = Number.isFinite(Number(outdoorTemp))
+    ? `室外 ${Math.round(Number(outdoorTemp))}°C`
+    : '室外 --°C';
 
   const devices = useMemo(
     () =>
@@ -274,10 +328,57 @@ export default function View3D() {
     <div className="app-page view3d-page" data-testid="view3d-page">
       <AppNav />
       <main className="page-body view3d-body">
-        <div className="page-heading view3d-heading">
-          <div>
-            <h2>3D 全景</h2>
-            <p>从正上方俯视整个家；灯光以房间明暗呈现，悬停查看房间、点击筛选设备，布局只读。</p>
+        <div className="view3d-hero">
+          <div className="view3d-hero-copy">
+            <span className="view3d-eyebrow">全景首页 · 3D 全景</span>
+            <h2>我的家</h2>
+            <p>{greeting}，点击房间或设备即可查看与控制。</p>
+          </div>
+          <div className="view3d-widgets" data-testid="view3d-widgets">
+            <div className="view3d-widget" data-testid="hero-date">
+              <span className="view3d-widget-icon">
+                <Calendar size={16} />
+              </span>
+              <div>
+                <span>当前日期</span>
+                <strong>{dateText}</strong>
+                <small>{weekday}</small>
+              </div>
+            </div>
+            <div className="view3d-widget" data-testid="hero-time">
+              <span className="view3d-widget-icon">
+                <Clock size={16} />
+              </span>
+              <div>
+                <span>当前时间</span>
+                <strong>{timeText}</strong>
+                <small>{greeting}</small>
+              </div>
+            </div>
+            <div className="view3d-widget" data-testid="hero-weather">
+              <span className="view3d-widget-icon">
+                <WeatherIcon size={16} />
+              </span>
+              <div>
+                <span>天气状态</span>
+                <strong>{weather}</strong>
+                <small>{outdoorText}</small>
+              </div>
+            </div>
+            <div className="view3d-widget" data-testid="hero-humidity">
+              <span className="view3d-widget-icon">
+                <Droplets size={16} />
+              </span>
+              <div>
+                <span>湿度</span>
+                <strong>{humidity}</strong>
+                <small>
+                  {Number.isFinite(indoorTempValue)
+                    ? `室温 ${Math.round(indoorTempValue)}°C`
+                    : livingEnv?.roomName || '室内湿度'}
+                </small>
+              </div>
+            </div>
           </div>
         </div>
 

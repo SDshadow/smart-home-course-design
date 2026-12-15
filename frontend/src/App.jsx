@@ -229,7 +229,7 @@ export default function App() {
             </RequireAuth>
           }
         />
-        <Route path="*" element={<Navigate to="/editor" replace />} />
+        <Route path="*" element={<Navigate to="/view3d" replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>
