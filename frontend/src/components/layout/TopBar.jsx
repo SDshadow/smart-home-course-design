@@ -47,7 +47,7 @@ export default function TopBar() {
     localStorage.setItem('home3d_design', JSON.stringify(payload));
     const button = document.getElementById('save-btn');
     if (button) {
-      button.style.color = '#10B981';
+      button.style.color = '#236442';
       setTimeout(() => {
         button.style.color = '';
       }, 800);
@@ -258,7 +258,7 @@ export default function TopBar() {
             left: '50%',
             bottom: '-42px',
             transform: 'translateX(-50%)',
-            background: 'rgba(11, 15, 26, 0.88)',
+            background: 'rgba(34, 37, 43, 0.88)',
             border: '1px solid rgba(148, 163, 184, 0.12)',
             borderRadius: '999px',
             padding: '8px 12px',

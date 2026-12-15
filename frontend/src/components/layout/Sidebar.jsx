@@ -159,7 +159,7 @@ export default function Sidebar() {
             }}
             onFocus={(event) => {
               event.target.style.borderColor = 'var(--primary)';
-              event.target.style.boxShadow = '0 0 0 3px rgba(255,255,255,0.1)';
+              event.target.style.boxShadow = '0 0 0 3px rgba(34, 37, 43, 0.1)';
             }}
             onBlur={(event) => {
               event.target.style.borderColor = 'var(--border-color)';
@@ -241,7 +241,7 @@ export default function Sidebar() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: isActive ? 'rgba(124, 58, 237, 0.12)' : 'transparent',
+                  background: isActive ? 'rgba(40, 117, 237, 0.12)' : 'transparent',
                   color: isActive ? 'var(--primary-light)' : 'var(--text-muted)',
                   transition: 'all 0.2s ease',
                   position: 'relative',
@@ -288,10 +288,10 @@ export default function Sidebar() {
               }}
               style={{
                 cursor: 'pointer',
-                borderColor: isDrawingWall ? 'rgba(124, 58, 237, 0.3)' : undefined,
-                background: isDrawingWall ? 'rgba(255,255,255,0.08)' : undefined,
+                borderColor: isDrawingWall ? 'rgba(40, 117, 237, 0.3)' : undefined,
+                background: isDrawingWall ? 'rgba(34, 37, 43, 0.08)' : undefined,
                 boxShadow: isDrawingWall
-                  ? '0 0 0 1px rgba(255,255,255,0.2), 0 4px 12px rgba(255,255,255,0.1)'
+                  ? '0 0 0 1px rgba(34, 37, 43, 0.2), 0 4px 12px rgba(34, 37, 43, 0.1)'
                   : undefined,
               }}
             >
@@ -299,7 +299,7 @@ export default function Sidebar() {
                 style={{
                   width: '100%',
                   height: '56px',
-                  background: isDrawingWall ? 'rgba(255,255,255,0.06)' : 'var(--bg-color)',
+                  background: isDrawingWall ? 'rgba(34, 37, 43, 0.06)' : 'var(--bg-color)',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--border-subtle)',
                   display: 'flex',

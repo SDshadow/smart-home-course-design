@@ -372,8 +372,8 @@ export default function Canvas3D() {
         }}
         camera={{ position: [18, 19, 24], fov: 50 }}
       >
-        <color attach="background" args={['#0a0a0a']} />
-        <fog attach="fog" args={['#0a0a0a', 48, 120]} />
+        <color attach="background" args={['#e9f0f8']} />
+        <fog attach="fog" args={['#e9f0f8', 48, 120]} />
         <SceneContent
           objects={objects}
           selectedIds={selectedIds}

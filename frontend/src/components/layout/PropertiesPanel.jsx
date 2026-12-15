@@ -185,7 +185,7 @@ export default function PropertiesPanel() {
         {!isWall && selectedObj.attachedTo && (
           <div className="prop-section">
             <div className="prop-section-header">
-              <div className="prop-section-icon" style={{ background: 'rgba(16, 185, 129, 0.08)', color: '#10B981' }}>
+              <div className="prop-section-icon" style={{ background: 'rgba(16, 185, 129, 0.08)', color: '#236442' }}>
                 <Box size={13} />
               </div>
               <div className="prop-label" style={{ marginBottom: 0 }}>
@@ -205,7 +205,7 @@ export default function PropertiesPanel() {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ fontSize: '10px' }} aria-hidden="true">贴墙</span>
-                <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#10B981' }}>已贴墙</span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#236442' }}>已贴墙</span>
               </div>
               <button
                 className="btn-icon"
@@ -305,7 +305,7 @@ export default function PropertiesPanel() {
                   fontSize: '0.8rem',
                   fontWeight: 700,
                   color: 'var(--primary-light)',
-                  background: 'rgba(255,255,255,0.08)',
+                  background: 'rgba(34, 37, 43, 0.08)',
                   padding: '4px 8px',
                   borderRadius: 'var(--radius-xs)',
                 }}

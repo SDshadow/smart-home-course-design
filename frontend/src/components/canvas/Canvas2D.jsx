@@ -918,8 +918,8 @@ export default function Canvas2D() {
           zIndex: 30,
           padding: '8px 10px',
           borderRadius: '10px',
-          background: isDrawingWall ? 'rgba(124, 58, 237, 0.16)' : 'rgba(11, 15, 26, 0.66)',
-          border: isDrawingWall ? '1px solid rgba(124, 58, 237, 0.35)' : '1px solid rgba(148, 163, 184, 0.12)',
+          background: isDrawingWall ? 'rgba(40, 117, 237, 0.16)' : 'rgba(34, 37, 43, 0.78)',
+          border: isDrawingWall ? '1px solid rgba(40, 117, 237, 0.35)' : '1px solid rgba(148, 163, 184, 0.12)',
           color: 'var(--text-primary)',
           backdropFilter: 'blur(10px)',
           boxShadow: 'var(--shadow-sm)',
@@ -1005,8 +1005,8 @@ export default function Canvas2D() {
               width: '64px',
               height: '64px',
               borderRadius: '20px',
-              background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.12), rgba(99, 102, 241, 0.06))',
-              border: '1px solid rgba(124, 58, 237, 0.2)',
+              background: 'linear-gradient(135deg, rgba(40, 117, 237, 0.12), rgba(91, 156, 245, 0.06))',
+              border: '1px solid rgba(40, 117, 237, 0.2)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1047,15 +1047,15 @@ export default function Canvas2D() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(124, 58, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>1</span>
+              <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(40, 117, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>1</span>
               绘制墙体
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(124, 58, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>2</span>
+              <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(40, 117, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>2</span>
               摆放家具
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(124, 58, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>3</span>
+              <span style={{ width: '20px', height: '20px', borderRadius: '6px', background: 'rgba(40, 117, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>3</span>
               查看 3D 效果
             </div>
           </div>
@@ -1106,8 +1106,8 @@ export default function Canvas2D() {
             className="absolute pointer-events-none"
             style={
               guide.type === 'v'
-                ? { left: `${guide.pos}px`, top: '-5000px', width: '1px', height: '10000px', background: 'rgba(255,255,255,0.35)' }
-                : { top: `${guide.pos}px`, left: '-5000px', height: '1px', width: '10000px', background: 'rgba(255,255,255,0.35)' }
+                ? { left: `${guide.pos}px`, top: '-5000px', width: '1px', height: '10000px', background: 'rgba(40, 117, 237, 0.45)' }
+                : { top: `${guide.pos}px`, left: '-5000px', height: '1px', width: '10000px', background: 'rgba(40, 117, 237, 0.45)' }
             }
           />
         ))}
@@ -1153,11 +1153,11 @@ export default function Canvas2D() {
                     height: `${obj.thickness || 10}px`,
                     pointerEvents: isDrawingWall ? 'none' : 'auto',
                     transform: `rotate(${angle}deg)`,
-                    background: isSelected ? '#f5f5f5' : isHovered ? '#d4d4d4' : '#94A3B8',
+                    background: isSelected ? '#2875ed' : isHovered ? '#5b9cf5' : '#94A3B8',
                     boxShadow: isSelected
-                      ? '0 0 16px rgba(255,255,255,0.45)'
+                      ? '0 0 16px rgba(40, 117, 237, 0.45)'
                       : isHovered
-                        ? '0 0 12px rgba(255,255,255,0.3), 0 2px 6px rgba(0,0,0,0.3)'
+                        ? '0 0 12px rgba(34, 37, 43, 0.3), 0 2px 6px rgba(0,0,0,0.3)'
                         : '0 1px 4px rgba(0,0,0,0.3)',
                     borderRadius: '2px',
                     transition: 'box-shadow 0.2s ease, background 0.2s ease',
@@ -1220,7 +1220,7 @@ export default function Canvas2D() {
                       : `1.5px solid ${itemColor}88`,
                   borderRadius: '6px',
                   boxShadow: isSelected
-                    ? '0 0 0 1px rgba(255,255,255,0.3), 0 0 20px rgba(255,255,255,0.25), 0 4px 12px rgba(0,0,0,0.3)'
+                    ? '0 0 0 1px rgba(34, 37, 43, 0.3), 0 0 20px rgba(34, 37, 43, 0.25), 0 4px 12px rgba(0,0,0,0.3)'
                     : isHovered
                       ? `0 0 0 1px ${itemColor}44, 0 0 16px ${itemColor}22, 0 4px 12px rgba(0,0,0,0.3)`
                       : '0 2px 8px rgba(0,0,0,0.25)',
@@ -1285,7 +1285,7 @@ export default function Canvas2D() {
                     fontSize: '8px',
                     color: 'white',
                     fontWeight: 700,
-                    boxShadow: '0 1px 4px rgba(0,0,0,0.3)',
+                    boxShadow: '0 1px 4px rgba(33, 53, 82, 0.2)',
                     zIndex: 900,
                   }}
                   title="Attached to wall">
@@ -1314,11 +1314,11 @@ export default function Canvas2D() {
                         height: `${HANDLE_SIZE}px`,
                         pointerEvents: isDrawingWall ? 'none' : 'auto',
                         borderRadius: '50%',
-                        background: 'white',
-                        border: '2px solid #f5f5f5',
+                        background: '#ffffff',
+                        border: '2px solid #2875ed',
                         cursor: corner === 'tl' || corner === 'br' ? 'nwse-resize' : 'nesw-resize',
                         zIndex: 999,
-                        boxShadow: '0 1px 6px rgba(0,0,0,0.3)',
+                        boxShadow: '0 1px 6px rgba(33, 53, 82, 0.2)',
                       }}
                     />
                   ))}
@@ -1332,11 +1332,11 @@ export default function Canvas2D() {
                       height: '10px',
                       pointerEvents: isDrawingWall ? 'none' : 'auto',
                       borderRadius: '50%',
-                      background: '#f5f5f5',
+                      background: '#2875ed',
                       border: '2px solid white',
                       cursor: 'grab',
                       zIndex: 999,
-                      boxShadow: '0 1px 6px rgba(0,0,0,0.3)',
+                      boxShadow: '0 1px 6px rgba(33, 53, 82, 0.2)',
                     }}
                   />
                   <div
@@ -1346,7 +1346,7 @@ export default function Canvas2D() {
                       top: `${y - height / 2 - ROTATION_HANDLE_OFFSET}px`,
                       width: '1px',
                       height: `${ROTATION_HANDLE_OFFSET}px`,
-                      background: '#f5f5f5',
+                      background: '#2875ed',
                       opacity: 0.4,
                       zIndex: 998,
                     }}
@@ -1372,7 +1372,7 @@ export default function Canvas2D() {
                 width: `${length}px`,
                 height: '10px',
                 transform: `rotate(${angle}deg)`,
-                background: 'rgba(255,255,255,0.4)',
+                background: 'rgba(40, 117, 237, 0.35)',
                 borderRadius: '2px',
               }}
             >
@@ -1403,7 +1403,7 @@ export default function Canvas2D() {
               width: `${Math.abs(selectionBox.x2 - selectionBox.x1)}px`,
               height: `${Math.abs(selectionBox.y2 - selectionBox.y1)}px`,
               border: '1px dashed var(--primary)',
-              background: 'rgba(255,255,255,0.06)',
+              background: 'rgba(34, 37, 43, 0.06)',
               borderRadius: '4px',
             }}
           />
@@ -1425,11 +1425,11 @@ export default function Canvas2D() {
                   width: `${length}px`,
                   height: '2px',
                   transform: `rotate(${angle}deg)`,
-                  background: '#10B981',
+                  background: '#236442',
                 }}
               />
-              <div className="absolute rounded-full pointer-events-none" style={{ left: `${measureStart.x - 4}px`, top: `${measureStart.y - 4}px`, width: '8px', height: '8px', background: '#10B981' }} />
-              <div className="absolute rounded-full pointer-events-none" style={{ left: `${measureEnd.x - 4}px`, top: `${measureEnd.y - 4}px`, width: '8px', height: '8px', background: '#10B981' }} />
+              <div className="absolute rounded-full pointer-events-none" style={{ left: `${measureStart.x - 4}px`, top: `${measureStart.y - 4}px`, width: '8px', height: '8px', background: '#236442' }} />
+              <div className="absolute rounded-full pointer-events-none" style={{ left: `${measureEnd.x - 4}px`, top: `${measureEnd.y - 4}px`, width: '8px', height: '8px', background: '#236442' }} />
               <div
                 className="absolute pointer-events-none"
                 style={{
