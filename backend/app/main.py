@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import assist, auth, audit, automation, automation_v2, backup, catalog, config, dashboard, devices, entities, env, floorplan, furniture, health, integrations, logbook, nl, notifications, scenes, services, states, webhook, ws
+from app.api.routes import assist, auth, audit, automation, automation_v2, backup, catalog, config, dashboard, devices, entities, env, floorplan, furniture, health, integrations, logbook, nl, notifications, scenes, services, speech, states, webhook, ws
 from app.core.config import settings
 from app.core.errors import DomainError
 from app.data.availability import device_availability_loop
@@ -77,6 +77,7 @@ async def root() -> dict[str, str]:
 
 app.include_router(health.router, prefix=settings.api_prefix)
 app.include_router(assist.router, prefix=settings.api_prefix)
+app.include_router(speech.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(catalog.router, prefix=settings.api_prefix)
 app.include_router(config.router, prefix=settings.api_prefix)

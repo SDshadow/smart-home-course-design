@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
-import { assistApi } from '../api/endpoints';
+import { assistApi, speechApi } from '../api/endpoints';
 import useSpeechRecognition from '../hooks/useSpeechRecognition';
 import { normalizeSpeechText } from '../utils/speech';
 
@@ -81,10 +81,27 @@ export default function Assist() {
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [speechLocal, setSpeechLocal] = useState(false);
   const [error, setError] = useState('');
 
   const threadRef = useRef(null);
   const skipLoadRef = useRef(null);
+
+  // 后端离线语音模型（Vosk）可用时，语音输入改走本地录音，不依赖外网。
+  useEffect(() => {
+    let cancelled = false;
+    speechApi
+      .status()
+      .then((data) => {
+        if (!cancelled) setSpeechLocal(Boolean(data?.available));
+      })
+      .catch(() => {
+        if (!cancelled) setSpeechLocal(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const speak = (text) => {
     if (!ttsEnabled || !text) return;
@@ -189,6 +206,7 @@ export default function Assist() {
   };
 
   const speech = useSpeechRecognition({
+    preferLocal: speechLocal,
     onFinal: (text) => {
       setListeningHint(`识别到：${text}`);
       setDraft(text);
@@ -232,7 +250,9 @@ export default function Assist() {
         <div className="page-heading">
           <div>
             <h2>语音助手</h2>
-            <p>浏览器 Web Speech 识别中文指令，多轮上下文由 Assist 对话接口保存。</p>
+            <p>
+              浏览器 Web Speech 识别中文指令；后端离线模型（Vosk）可用时自动改用本地录音识别，不依赖外网。
+            </p>
           </div>
           <div className="heading-actions">
             <button
@@ -289,7 +309,13 @@ export default function Assist() {
                 <Sparkles size={15} /> {currentConversation?.title || '新的对话'}
               </h3>
               <span className={`voice-status ${speech.listening ? 'listening' : ''}`} data-testid="voice-status">
-                {speech.listening ? '正在听…' : speech.supported ? '语音就绪' : '仅文字输入'}
+                {speech.listening
+                  ? '正在听…'
+                  : speech.supported
+                    ? speech.engine === 'local'
+                      ? '离线识别就绪'
+                      : '语音就绪'
+                    : '仅文字输入'}
               </span>
             </header>
 
@@ -336,7 +362,13 @@ export default function Assist() {
                 className={`voice-button ${speech.listening ? 'listening' : ''}`}
                 onClick={toggleMic}
                 disabled={!speech.supported || sending}
-                title={speech.supported ? '开始语音输入' : '当前浏览器不支持语音识别'}
+                title={
+                  speech.supported
+                    ? speech.engine === 'local'
+                      ? '开始本地语音输入'
+                      : '开始语音输入'
+                    : '当前浏览器不支持语音识别'
+                }
                 aria-label={speech.listening ? '停止语音输入' : '开始语音输入'}
                 data-testid="voice-mic"
               >
@@ -363,7 +395,9 @@ export default function Assist() {
             </div>
             <p className="hint" data-testid="voice-hint">
               {speech.supported
-                ? '语音识别结束后自动发送；播报关闭时仅显示文字回复。'
+                ? speech.engine === 'local'
+                  ? '本地离线识别（Vosk），识别结束后自动发送；播报关闭时仅显示文字回复。'
+                  : '语音识别结束后自动发送；播报关闭时仅显示文字回复。'
                 : '当前浏览器不支持语音识别，请使用文字输入。'}
             </p>
           </section>

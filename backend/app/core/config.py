@@ -81,6 +81,9 @@ class Settings(BaseSettings):
     assist_confirm_types: list[str] = ["socket"]
     assist_confirm_ttl_s: int = 120
 
+    # Offline speech recognition model directory; empty = backend/models/vosk-model-small-cn-0.22
+    speech_model_dir: str | None = None
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 

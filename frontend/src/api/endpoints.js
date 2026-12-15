@@ -231,3 +231,8 @@ export const nlApi = {
       },
     }),
 };
+
+export const speechApi = {
+  status: () => api('/speech/status'),
+  transcribe: (blob) => api('/speech/transcribe', { method: 'POST', body: blob }),
+};

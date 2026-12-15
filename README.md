@@ -25,7 +25,7 @@
 ### 选做（E1 / E3）
 
 - **E1 环境感知与自适应**：模拟温度、湿度、光照、人体存在；高湿自动除湿、光线不足且有人自动开灯、无人自动关灯；规则带优先级、冷却时间；用户手动操作后自动策略进入 **接管 TTL**（默认 30 分钟）让位。
-- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关等危险操作需要 HMAC 确认令牌，设备类型可通过 `ASSIST_ALLOWED_TYPES` 白名单收紧；`/api/assist` 对话接口支持多轮上下文复用；设备短名别名（如“主灯”）与房间/设备消歧由 `/api/nl/execute` 统一处理；`/assist` 语音前端用浏览器 Web Speech 识别中文并可选播报回复。
+- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关等危险操作需要 HMAC 确认令牌，设备类型可通过 `ASSIST_ALLOWED_TYPES` 白名单收紧；`/api/assist` 对话接口支持多轮上下文复用；设备短名别名（如“主灯”）与房间/设备消歧由 `/api/nl/execute` 统一处理；`/assist` 语音前端用浏览器 Web Speech 识别中文并可选播报回复；浏览器云端识别不可用（如 `network` 错误）时可改用后端 Vosk 离线模型识别。
 
 ---
 
@@ -89,6 +89,15 @@ npm run dev
 | `member` | `member123` | 普通成员 |
 | `guest` | `guest123` | 访客（只读） |
 
+- 离线语音识别（可选）：浏览器 Web Speech 依赖外部网络；若需完全离线语音输入，安装 Vosk 模型后启动即可：
+
+```powershell
+cd backend
+.\.venv\Scripts\pip install -r requirements.txt
+.\tools\download_speech_model.ps1
+```
+
+> 未安装模型时语音页仍可用浏览器 Web Speech 或文字输入；模型目录可通过环境变量 `SPEECH_MODEL_DIR` 覆盖，`backend/models/` 已加入 `.gitignore`。
 > 本地默认数据库为 `backend/smart_home.db`（SQLite）；容器通过 `DATABASE_URL` 使用 PostgreSQL。首次启动会自动建表并写入演示家庭：11 个区域、131 个图元、88 件家具、38 台设备、5 个场景和 4 条自动规则。
 
 ---
@@ -500,13 +509,14 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 只给房间不给设备（如“打开客厅”）同样返回候选设备列表；可补充房间或完整设备名后重试
 - Assist 对话接口的 `resolution` 字段同步返回候选与 `source`（`alias` / `filter`），回复中会提示用户选择具体设备
 
-### 4.21 语音前端（浏览器 Web Speech）
+### 4.21 语音前端（浏览器 Web Speech + 后端离线 Vosk 回退）
 
 - `/assist` 语音助手页：左侧对话列表、右侧聊天气泡，复用 `GET/POST /api/assist/conversations` 与消息接口保存多轮上下文
 - 话筒按钮使用 `window.SpeechRecognition || window.webkitSpeechRecognition`，语言固定 `zh-CN`；`interimResults` 实时显示“识别中”，最终结果去除尾部标点后自动发送
 - 不支持 Web Speech 的浏览器自动降级为文字输入并禁用话筒；`not-allowed`、`no-speech`、`audio-capture` 等错误码转换为中文提示
 - 助手回复可用 `speechSynthesis` 播报，默认开启、可一键关闭；气泡展示 `hassIntent` 服务名与“沿用了上一轮上下文”标记
-- 可选 Whisper 暂未启用：当前实现不依赖外部语音服务；语音页只负责识别与对话展示，真正的设备执行统一走 `/api/nl/execute` 的白名单与确认令牌
+- 离线回退：`GET /api/speech/status` 上报 Vosk 模型是否可用；可用时语音页改为本地录音（MediaRecorder → decodeAudioData → 16kHz 单声道 WAV，见 `frontend/src/utils/pcm.js`），`POST /api/speech/transcribe` 返回识别文本。模型默认 `backend/models/vosk-model-small-cn-0.22`，用 `tools/download_speech_model.ps1` 下载；Windows 中文目录下 Vosk 无法加载时自动改用 ASCII 临时目录 junction/复制
+- 默认不依赖外部语音服务：浏览器识别不可用时自动降级为文字输入或后端 Vosk 离线识别；语音页只负责识别与对话展示，真正的设备执行统一走 `/api/nl/execute` 的白名单与确认令牌
 - 页面与导航独立于 F1–F5 演示路径，不改变原有户型编辑、设备、场景与自然语言执行流程
 
 ### 4.22 危险操作确认与白名单
@@ -765,6 +775,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换、拖拽重排与排序边界；实体卡片 hidden/order 归一化、显隐、排序与渲染过滤
 - `tests/unit/permissions.test.js`：角色权限矩阵、API 权限回退与角色标签
 - `tests/unit/speech.test.js`：语音识别构造器探测、final/interim 结果合并、ASR 标点归一化与错误码文案
+- `tests/unit/pcm.test.js`：本地录音回退的 16kHz 单声道 WAV 编码、重采样、声道混合与 30 秒截断
 - `tests/unit/haTokens.test.js`：实体状态 tone 映射、unknown/unavailable 区分与密度 tokens
 - `tests/unit/registry.test.js`：注册表实体与 HA 状态合并、缺省状态、区域分组
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示

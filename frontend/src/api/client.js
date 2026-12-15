@@ -32,16 +32,25 @@ export function setStoredUser(user) {
   else localStorage.removeItem(USER_KEY);
 }
 
+function isRawBody(body) {
+  if (body === undefined || body === null) return false;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) return true;
+  if (typeof FormData !== 'undefined' && body instanceof FormData) return true;
+  if (body instanceof ArrayBuffer) return true;
+  return typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView(body);
+}
+
 async function request(path, { method = 'GET', body, auth = true, signal } = {}) {
   const headers = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const raw = isRawBody(body);
+  if (body !== undefined && !raw) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (auth && token) headers.Authorization = `Bearer ${token}`;
 
   const response = await fetch(`/api${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
     signal,
   });
 
