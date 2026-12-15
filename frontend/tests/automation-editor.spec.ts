@@ -59,6 +59,9 @@ test('builds an automation payload with the visual form', async ({ page }) => {
   );
 
   await page.goto('/automations');
+  await expect(page).toHaveURL(/\/linkage\?tab=automations$/);
+  await expect(page.getByRole('heading', { name: '智能联动' })).toBeVisible();
+  await expect(page.getByTestId('linkage-tab-automations')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: '自动化' })).toBeVisible();
 
   await page.getByRole('button', { name: /新增自动化/ }).click();

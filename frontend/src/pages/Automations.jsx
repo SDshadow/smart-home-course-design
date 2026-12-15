@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Bolt, Clock, History, Pencil, Play, Plus, RefreshCw, Sparkles } from 'lucide-react';
 
-import AppNav from '../components/layout/AppNav';
 import AutomationEditor from '../components/automations/AutomationEditor';
 import { automationV2Api, entityApi } from '../api/endpoints';
 import { formatTime } from '../api/client';
@@ -105,7 +104,7 @@ function traceText(step = {}) {
   return `${step.service ?? '服务'} → ${step.entityId || '--'}`;
 }
 
-export default function Automations() {
+export function AutomationsPanel() {
   const [automations, setAutomations] = useState([]);
   const [activeRunId, setActiveRunId] = useState(null);
   const [runDetail, setRunDetail] = useState(null);
@@ -231,25 +230,23 @@ export default function Automations() {
   const steps = useMemo(() => runDetail?.trace || [], [runDetail]);
 
   return (
-    <div className="app-page">
-      <AppNav />
-      <main className="page-body">
-        <div className="page-heading">
-          <div>
-            <h2>自动化</h2>
-            <p>Home Assistant 风格 Trigger / Condition / Action，执行过程带 trace。</p>
-          </div>
-          <div className="heading-actions">
-            <button className="btn-ghost" onClick={load}>
-              <RefreshCw size={14} /> 刷新
-            </button>
-            <button className="btn-primary" onClick={openCreate}>
-              <Plus size={14} /> 新增自动化
-            </button>
-          </div>
+    <>
+      <div className="linkage-panel-head">
+        <div>
+          <h3>自动化</h3>
+          <p className="muted">按条件自动触发动作，执行过程带 trace 与运行历史。</p>
         </div>
+        <div className="heading-actions">
+          <button className="btn-ghost" onClick={load}>
+            <RefreshCw size={14} /> 刷新
+          </button>
+          <button className="btn-primary" onClick={openCreate}>
+            <Plus size={14} /> 新增自动化
+          </button>
+        </div>
+      </div>
 
-        {error && <div className="alert error">{error}</div>}
+      {error && <div className="alert error">{error}</div>}
 
         {editorOpen && (
           <AutomationEditor
@@ -411,7 +408,6 @@ export default function Automations() {
             )}
           </aside>
         </div>
-      </main>
-    </div>
+    </>
   );
 }

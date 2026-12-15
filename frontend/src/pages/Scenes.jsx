@@ -12,7 +12,6 @@ import {
   Sunrise,
 } from 'lucide-react';
 
-import AppNav from '../components/layout/AppNav';
 import { formatTime } from '../api/client';
 import { sceneApi } from '../api/endpoints';
 import { CAPABILITY_LABELS, TYPE_LABELS, formatCapabilityValue } from '../constants/labels';
@@ -34,7 +33,7 @@ function actionText(action) {
   return `${room}${type} · ${CAPABILITY_LABELS[action.capability] || action.capability} → ${value}`;
 }
 
-export default function Scenes() {
+export function ScenesPanel() {
   const [scenes, setScenes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeRunId, setActiveRunId] = useState(null);
@@ -132,25 +131,23 @@ export default function Scenes() {
   };
 
   return (
-    <div className="app-page">
-      <AppNav />
-      <main className="page-body">
-        <div className="page-heading">
-          <div>
-            <h2>一键场景</h2>
-            <p>场景由“条件 + 动作集”构成，执行过程通过 WebSocket 实时回传。</p>
-          </div>
-          <div className="heading-actions">
-            <button className="btn-ghost" onClick={load}>
-              <RefreshCw size={14} /> 刷新
-            </button>
-            <button className="btn-primary" onClick={() => setShowForm((value) => !value)}>
-              <Plus size={14} /> 新增场景
-            </button>
-          </div>
+    <>
+      <div className="linkage-panel-head">
+        <div>
+          <h3>一键场景</h3>
+          <p className="muted">选择常用模式一键执行，执行过程实时回传。</p>
         </div>
+        <div className="heading-actions">
+          <button className="btn-ghost" onClick={load}>
+            <RefreshCw size={14} /> 刷新
+          </button>
+          <button className="btn-primary" onClick={() => setShowForm((value) => !value)}>
+            <Plus size={14} /> 新增场景
+          </button>
+        </div>
+      </div>
 
-        {error && <div className="alert error">{error}</div>}
+      {error && <div className="alert error">{error}</div>}
 
         {showForm && (
           <form className="inline-form" onSubmit={createScene}>
@@ -283,7 +280,6 @@ export default function Scenes() {
             )}
           </aside>
         </div>
-      </main>
-    </div>
+    </>
   );
 }

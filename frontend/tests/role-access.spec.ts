@@ -108,6 +108,15 @@ test('admin sees the audit navigation entry', async ({ page }) => {
   await page.goto('/dashboard');
 
   await expect(page.getByTestId('role-badge')).toHaveText('管理员');
+  await expect(page.getByRole('link', { name: '智能联动' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '日志' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '审计' })).toHaveCount(0);
+  await page.getByTestId('nav-more').click();
+  await expect(page.getByRole('link', { name: '日志' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '通知' })).toBeVisible();
   await expect(page.getByRole('link', { name: '审计' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '环境' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '集成' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '设置' })).toBeVisible();
   await expect(page.getByTestId('entity-toggle-light.light_1')).toBeEnabled();
 });

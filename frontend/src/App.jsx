@@ -7,7 +7,7 @@ const DeviceDetail = lazy(() => import('./pages/DeviceDetail'));
 const View3D = lazy(() => import('./pages/View3D'));
 const Entities = lazy(() => import('./pages/Entities'));
 const EntityDetail = lazy(() => import('./pages/EntityDetail'));
-const Automations = lazy(() => import('./pages/Automations'));
+const Linkage = lazy(() => import('./pages/Linkage'));
 const Audit = lazy(() => import('./pages/Audit'));
 const Assist = lazy(() => import('./pages/Assist'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -16,7 +16,6 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const Environment = lazy(() => import('./pages/Environment'));
 const Integrations = lazy(() => import('./pages/Integrations'));
 const Login = lazy(() => import('./pages/Login'));
-const Scenes = lazy(() => import('./pages/Scenes'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Vacuum = lazy(() => import('./pages/Vacuum'));
 
@@ -151,10 +150,18 @@ export default function App() {
           }
         />
         <Route
+          path="/linkage"
+          element={
+            <RequireAuth>
+              <Linkage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/automations"
           element={
             <RequireAuth>
-              <Automations />
+              <Navigate to="/linkage?tab=automations" replace />
             </RequireAuth>
           }
         />
@@ -186,7 +193,7 @@ export default function App() {
           path="/scenes"
           element={
             <RequireAuth>
-              <Scenes />
+              <Navigate to="/linkage?tab=scenes" replace />
             </RequireAuth>
           }
         />

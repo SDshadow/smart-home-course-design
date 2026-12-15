@@ -121,7 +121,9 @@ test('dashboard uses a compact mobile layout without horizontal overflow', async
 
   // Primary navigation stays reachable (scrollable pill row) on a phone viewport.
   await expect(page.getByRole('link', { name: '概览' })).toBeVisible();
-  await expect(page.getByRole('link', { name: '设置' })).toBeAttached();
+  await page.getByTestId('nav-more').click();
+  await expect(page.getByRole('link', { name: '设置' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // The layout editor still opens and fits without widening the page.
   await page.getByTestId('open-layout-editor').click();

@@ -1,8 +1,8 @@
-import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { LogOut, Wifi, WifiOff } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LogOut, MoreHorizontal, Wifi, WifiOff } from 'lucide-react';
 
-import { APP_LINKS } from '../../constants/navigation';
+import { APP_LINKS, MORE_LINKS } from '../../constants/navigation';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useDeviceStore } from '../../store/useDeviceStore';
 import { roleLabel, can } from '../../utils/permissions';
@@ -13,6 +13,35 @@ export default function AppNav() {
   const connected = useDeviceStore((state) => state.connected);
   const unread = useDeviceStore((state) => state.unreadNotifications);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef(null);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (moreRef.current && !moreRef.current.contains(event.target)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [moreOpen]);
+
+  const moreLinks = MORE_LINKS.filter(
+    (link) => !link.adminOnly || can(user, 'admin'),
+  );
 
   return (
     <header className="app-nav">
@@ -25,9 +54,7 @@ export default function AppNav() {
       </NavLink>
 
       <nav className="app-nav-links">
-        {APP_LINKS
-          .filter((link) => !link.adminOnly || can(user, 'admin'))
-          .map(({ to, label, icon: Icon }) => (
+        {APP_LINKS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -35,11 +62,6 @@ export default function AppNav() {
           >
             {React.createElement(Icon, { size: 15 })}
             {label}
-            {to === '/notifications' && unread > 0 && (
-              <span className="nav-badge" data-testid="notification-badge">
-                {unread > 99 ? '99+' : unread}
-              </span>
-            )}
           </NavLink>
         ))}
       </nav>
@@ -55,6 +77,43 @@ export default function AppNav() {
           </span>
           {user?.display_name || user?.username || '访客'}
         </span>
+        <div className="app-nav-more-wrap" ref={moreRef}>
+          <button
+            type="button"
+            className={`app-nav-more ${moreOpen ? 'open' : ''}`}
+            onClick={() => setMoreOpen((value) => !value)}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-label="更多页面"
+            data-testid="nav-more"
+          >
+            <MoreHorizontal size={16} />
+            <span>更多</span>
+            {unread > 0 && (
+              <span className="nav-badge" data-testid="notification-badge">
+                {unread > 99 ? '99+' : unread}
+              </span>
+            )}
+          </button>
+          {moreOpen && (
+            <div className="nav-more-menu" role="navigation" data-testid="nav-more-menu">
+              {moreLinks.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className="nav-more-item"
+                  onClick={() => setMoreOpen(false)}
+                >
+                  {React.createElement(Icon, { size: 15 })}
+                  <span>{label}</span>
+                  {to === '/notifications' && unread > 0 && (
+                    <span className="nav-more-count">{unread > 99 ? '99+' : unread}</span>
+                  )}
+                </NavLink>
+              ))}
+            </div>
+          )}
+        </div>
         <button
           className="btn-icon"
           title="退出登录"
