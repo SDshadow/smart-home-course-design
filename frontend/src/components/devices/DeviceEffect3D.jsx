@@ -31,7 +31,7 @@ export default function DeviceEffect3D({ obj }) {
         <pointLight
           position={[0, 2.28, 0]}
           color="#ffffff"
-          intensity={2 + (Number(state.brightness) || 60) * 0.03}
+          intensity={2 + (Number.isFinite(Number(state.brightness)) ? Number(state.brightness) : 60) * 0.03}
           distance={6}
           decay={2}
           castShadow={false}

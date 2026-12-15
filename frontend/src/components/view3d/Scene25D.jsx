@@ -770,11 +770,13 @@ function RoomLighting({ objects }) {
       const roomId = device.roomId ?? obj?.roomId;
       const region = regions.get(roomId);
       if (!region) continue;
+      const rawBrightness = Number(device.state.brightness);
       const brightness = THREE.MathUtils.clamp(
-        (Number(device.state.brightness) || 100) / 100,
-        0.12,
+        (Number.isFinite(rawBrightness) ? rawBrightness : 100) / 100,
+        0,
         1,
       );
+      if (brightness <= 0) continue;
       result.push({
         id: device.id,
         x: obj ? (Number(obj.x) || 0) / SCALE : region.cx,
