@@ -103,7 +103,7 @@
 - HA 注册表视图：`GET /api/config/areas|devices|entities` 输出 `area_id/device_id/platform/unique_id/entity_category` 等字段，支持领域/区域/设备/平台筛选，传感器附属实体标记 `diagnostic`
 - HA 共享卡片：`EntityCard`（卡片/磁贴）、`EntityRow`、`AreaCard` + 状态色/密度 tokens；Dashboard 与实体列表统一接入，实体页新增卡片/列表视图与标准/紧凑密度切换
 - MoreInfo 弹窗：实体卡片/磁贴点击打开、状态与属性、数值历史 Sparkline、快捷动作复用实体控件；遮罩/ESC/关闭按钮退出，弹窗内可跳转完整详情
-- 注册表页面：`/areas` 区域聚合（设备/实体/运行中统计、设备入口、实体 MoreInfo）、`/devices/:deviceId` 设备详情（平台/型号/identifiers/实体）；实体详情复用共享 MoreInfo 控件与属性
+- 区域实体合并页：`/entities` 按区域聚合设备/实体/运行中统计、设备入口、实体 MoreInfo，旧 `/areas` 自动重定向、`/devices/:deviceId` 设备详情（平台/型号/identifiers/实体）；实体详情复用共享 MoreInfo 控件与属性
 - Service Call 对话框：服务/目标选择、按 selector 生成参数、pending/success/error 状态与逐实体结果；实体卡片扳手入口与实体详情页接入
 - 仪表盘卡片编辑：布局面板显示/隐藏实体卡片、上下箭头排序，`cards.hidden/order` 随布局保存并即时生效
 - 命令面板：`Ctrl/Cmd+K` 搜索中文页面与实体，↑↓/Enter/Esc 键盘导航，回车跳转页面或实体详情
@@ -126,7 +126,7 @@
 - [x] H7.3 注册表视图：`GET /api/config/areas`、`/devices`、`/entities`，返回 `id/name/area_id/device_id/platform/unique_id/entity_category/disabled_by/hidden_by` 等 HA 字段
 - [x] H7.4 前端 HA 设计变量与共享卡片：新增 `EntityCard`、`EntityRow`、`AreaCard` 和状态色/图标/密度 tokens，接入 Dashboard 与实体列表
 - [x] H7.5 MoreInfoDialog：点击实体卡片打开弹窗，展示状态、属性、历史曲线与快捷动作；支持遮罩/ESC 关闭，不跳页
-- [x] H7.6 区域/设备/实体页面：基于注册表 API 增加区域聚合页、设备详情页，实体详情复用 MoreInfo；导航保持中文
+- [x] H7.6 区域实体合并页与设备详情：`/entities` 聚合区域设备/实体并提供 MoreInfo，旧 `/areas` 重定向，`/devices/:deviceId` 设备详情；导航保持中文
 - [x] H7.7 Service Call 对话框：服务选择、目标选择、按 schema 生成字段、执行状态 pending/success/error；接入实体卡片和详情页
 - [x] H7.8 仪表盘编辑与命令面板：HA 卡片添加/隐藏/排序并保存；`Ctrl/Cmd + K` 搜索实体和页面，回车跳转
 

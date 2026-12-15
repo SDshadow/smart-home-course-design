@@ -581,7 +581,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 ### 4.28 区域与设备详情页
 
 - `src/api/endpoints.js` 新增 `registryApi`（`/api/config/areas|devices|entities`）与 `stateApi`（`/api/states`）；注册表元数据与状态在页面侧按 entity_id 合并
-- `/areas` 区域聚合页：读取区域/设备/实体/状态，按 `area_id` 分组展示区域卡片、设备标签、实体卡片与运行中统计；设备标签跳转设备详情，实体卡片打开 MoreInfo，导航新增中文「区域」
+- `/entities` 区域实体合并页：读取注册表设备、实体与状态，按区域展示区域卡片、设备标签、实体卡片与运行中统计；设备标签跳转设备详情，实体卡片打开 MoreInfo；旧 `/areas` 路由自动重定向到 `/entities`，导航保留单个「实体」入口
 - `/devices/:deviceId` 设备详情页：展示平台、型号、制造商、对象 ID、identifiers、区域与关联实体；实体卡片打开 MoreInfo；未知设备显示空态并可返回设备中心
 - `src/components/ha/EntityMoreInfo.jsx`：抽出 MoreInfo 的状态、快捷动作、属性与历史曲线组件；弹窗和实体详情页共用，实体详情页替换原有重复控制/属性实现
 - `src/utils/registry.js`：注册表实体 + HA 状态 → 共享卡片结构，并提供状态索引与区域分组；新增单元测试覆盖缺省状态与未分配区域
@@ -593,7 +593,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - `src/components/ha/ServiceCallDialog.jsx`：领域/服务下拉、目标类型（实体/设备/区域）与目标输入；实体入口自动预填当前 entity_id，设备/区域自动预填设备与区域 ID
 - 参数按服务 `fields` 的 `selector` 生成：`number` → 数字输入（min/max/step）、`select` → 下拉、`boolean` → 勾选，其余为文本；必填字段使用原生 `required`
 - 提交状态：`pending` 显示「执行中…」并禁用按钮；`success` 显示更新实体数、逐实体结果（成功/失败原因）；`error` 保留弹窗并显示后端中文错误
-- 接入：实体卡片右下角扳手按钮（实体页/区域页/设备详情页）、实体详情页「调用服务」按钮；成功后刷新列表/详情
+- 接入：实体卡片右下角扳手按钮（实体页/设备详情页）、实体详情页「调用服务」按钮；成功后刷新列表/详情
 - `tests/ha-service-call.spec.ts` 模拟真实服务注册表与调用响应，验证字段生成、请求体、成功/失败状态、设备目标与详情页入口
 
 ### 4.30 仪表盘卡片编辑与命令面板

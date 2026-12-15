@@ -4,7 +4,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 const Editor = lazy(() => import('./pages/Editor'));
 const Devices = lazy(() => import('./pages/Devices'));
 const DeviceDetail = lazy(() => import('./pages/DeviceDetail'));
-const Areas = lazy(() => import('./pages/Areas'));
 const View3D = lazy(() => import('./pages/View3D'));
 const Entities = lazy(() => import('./pages/Entities'));
 const EntityDetail = lazy(() => import('./pages/EntityDetail'));
@@ -123,7 +122,7 @@ export default function App() {
           path="/areas"
           element={
             <RequireAuth>
-              <Areas />
+              <Navigate to="/entities" replace />
             </RequireAuth>
           }
         />

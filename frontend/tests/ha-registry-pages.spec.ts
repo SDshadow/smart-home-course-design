@@ -146,6 +146,9 @@ async function mockApi(page: any) {
       if (path === '/api/integrations/mqtt/status') {
         return route.fulfill({ json: { enabled: true, connected: true, host: 'mqtt', port: 1883 } });
       }
+      if (path === '/api/entities') {
+        return route.fulfill({ json: { total: 1, items: [cardEntity] } });
+      }
       if (path === '/api/entities/light.light_1') return route.fulfill({ json: cardEntity });
       if (path === '/api/entities/light.light_1/history') {
         return route.fulfill({
@@ -165,16 +168,17 @@ async function mockApi(page: any) {
   );
 }
 
-test('areas page aggregates registry devices and entities and opens MoreInfo', async ({ page }) => {
+test('merged area/entity page aggregates devices and entities and opens MoreInfo', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/areas');
-  await expect(page.getByRole('heading', { name: '区域', exact: true })).toBeVisible();
+  await page.goto('/entities');
+  await expect(page.getByRole('heading', { name: '实体', exact: true })).toBeVisible();
 
   const area = page.getByTestId('area-card-客厅');
   await expect(area).toBeVisible();
   await expect(area).toContainText('客厅主灯');
   await expect(area).toContainText('1 台设备');
+  await expect(area).toContainText('1 个运行中实体');
 
   const deviceChip = page.getByTestId('area-device-1');
   await expect(deviceChip).toHaveAttribute('href', '/devices/1');
@@ -182,17 +186,21 @@ test('areas page aggregates registry devices and entities and opens MoreInfo', a
   await page.getByTestId('entity-card-light.light_1').click();
   const dialog = page.getByTestId('more-info-dialog');
   await expect(dialog).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe('/areas');
+  expect(new URL(page.url()).pathname).toBe('/entities');
   await expect(dialog.locator('.ha-more-info-state strong')).toHaveText('开');
 
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('more-info-dialog')).toHaveCount(0);
+
+  await page.goto('/areas');
+  await expect(page).toHaveURL(/\/entities$/);
+  await expect(page.getByTestId('area-card-客厅')).toBeVisible();
 });
 
 test('device chip navigates to device detail with registry metadata and entities', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/areas');
+  await page.goto('/entities');
   await page.getByTestId('area-device-1').click();
 
   await expect(page).toHaveURL(/\/devices\/1$/);

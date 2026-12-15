@@ -153,7 +153,7 @@ export default function DeviceDetail() {
               <dt>区域</dt>
               <dd>
                 {device.area_id ? (
-                  <Link to="/areas">{device.area_name}</Link>
+                  <Link to="/entities">{device.area_name}</Link>
                 ) : (
                   '未分配'
                 )}

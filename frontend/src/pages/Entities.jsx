@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { LayoutGrid, Radio, Rows3, Search, SlidersHorizontal } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
@@ -8,15 +9,17 @@ import EntityRow from '../components/ha/EntityRow';
 import MoreInfoDialog from '../components/ha/MoreInfoDialog';
 import ServiceCallDialog from '../components/ha/ServiceCallDialog';
 import EntityIcon from '../components/entities/EntityIcon';
-import { entityApi } from '../api/endpoints';
+import { entityApi, registryApi } from '../api/endpoints';
 import { DOMAIN_LABELS } from '../constants/labels';
-import { DENSITIES, DENSITY_OPTIONS } from '../constants/haTokens';
+import { DENSITIES, DENSITY_OPTIONS, isEntityActive } from '../constants/haTokens';
 import { useCatalogStore } from '../store/useCatalogStore';
 
 const DOMAIN_OPTIONS = ['light', 'climate', 'cover', 'vacuum', 'sensor', 'binary_sensor', 'humidifier', 'media_player', 'switch'];
 
 export default function Entities() {
   const [entities, setEntities] = useState([]);
+  const [areas, setAreas] = useState([]);
+  const [devices, setDevices] = useState([]);
   const [mqtt, setMqtt] = useState(null);
   const [query, setQuery] = useState('');
   const [domain, setDomain] = useState('all');
@@ -33,9 +36,16 @@ export default function Entities() {
   const load = async () => {
     setLoading(true);
     try {
-      const [data, status] = await Promise.all([entityApi.list(), entityApi.mqttStatus()]);
-      setEntities(data.items);
+      const [data, status, areaRows, deviceRows] = await Promise.all([
+        entityApi.list(),
+        entityApi.mqttStatus(),
+        registryApi.areas(),
+        registryApi.devices(),
+      ]);
+      setEntities(data.items || []);
       setMqtt(status);
+      setAreas(Array.isArray(areaRows) ? areaRows : []);
+      setDevices(Array.isArray(deviceRows) ? deviceRows : []);
       setError('');
     } catch (err) {
       setError(err.detail || '实体加载失败');
@@ -77,6 +87,21 @@ export default function Entities() {
     return [...map.entries()];
   }, [filtered]);
 
+  const areaNames = useMemo(
+    () => new Map(areas.map((item) => [item.area_id, item.name])),
+    [areas],
+  );
+
+  const devicesByArea = useMemo(() => {
+    const map = new Map();
+    for (const device of devices) {
+      const key = device.area_name || areaNames.get(device.area_id) || '未分配区域';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(device);
+    }
+    return map;
+  }, [devices, areaNames]);
+
   return (
     <div className="app-page">
       <AppNav />
@@ -84,7 +109,7 @@ export default function Entities() {
         <div className="page-heading">
           <div>
             <h2>实体</h2>
-            <p>按 Home Assistant 的实体模型查看状态、属性与历史，并可通过 MQTT 或页面控制。</p>
+            <p>按区域聚合设备与实体，查看状态、属性与历史，并可通过 MQTT 或页面控制。</p>
           </div>
           <div className={`live-banner ${mqtt?.connected ? 'on' : 'off'}`}>
             <Radio size={15} />
@@ -181,29 +206,51 @@ export default function Entities() {
         {loading && <div className="empty-state">加载中…</div>}
         {!loading && grouped.length === 0 && <div className="empty-state">没有匹配的实体</div>}
 
-        {grouped.map(([areaName, list]) => (
-          <AreaCard key={areaName} name={areaName} count={list.length} variant="section">
-            {view === 'cards' ? (
-              <div className="entity-grid" data-density={density}>
-                {list.map((entity) => (
-                  <EntityCard
-                    key={entity.entityId}
-                    entity={entity}
-                    density={density}
-                    onOpen={setMoreInfo}
-                    onService={setServiceEntity}
-                  />
-                ))}
+        {grouped.map(([areaName, list]) => {
+          const areaDevices = devicesByArea.get(areaName) || [];
+          const activeCount = list.filter(isEntityActive).length;
+          return (
+            <AreaCard key={areaName} name={areaName} count={list.length} variant="section">
+              <div className="area-summary">
+                <span>{areaDevices.length} 台设备</span>
+                <span>{activeCount} 个运行中实体</span>
               </div>
-            ) : (
-              <div className="entity-rows" data-density={density}>
-                {list.map((entity) => (
-                  <EntityRow key={entity.entityId} entity={entity} density={density} />
-                ))}
-              </div>
-            )}
-          </AreaCard>
-        ))}
+              {areaDevices.length > 0 && (
+                <div className="area-device-chips">
+                  {areaDevices.map((device) => (
+                    <Link
+                      key={device.id}
+                      to={`/devices/${device.id}`}
+                      className="entity-chip"
+                      data-testid={`area-device-${device.id}`}
+                    >
+                      {device.name} · {device.platform}
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {view === 'cards' ? (
+                <div className="entity-grid" data-density={density}>
+                  {list.map((entity) => (
+                    <EntityCard
+                      key={entity.entityId}
+                      entity={entity}
+                      density={density}
+                      onOpen={setMoreInfo}
+                      onService={setServiceEntity}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="entity-rows" data-density={density}>
+                  {list.map((entity) => (
+                    <EntityRow key={entity.entityId} entity={entity} density={density} />
+                  ))}
+                </div>
+              )}
+            </AreaCard>
+          );
+        })}
         {moreInfo && (
           <MoreInfoDialog
             entity={moreInfo}
