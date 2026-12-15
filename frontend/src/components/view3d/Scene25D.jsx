@@ -773,10 +773,6 @@ function SceneContent({
   onRoomSelect,
 }) {
   const bounds = useMemo(() => floorplanBounds(objects), [objects]);
-  const floorMaps = useMemo(
-    () => woodFloorMaps(Math.max(4, Math.round(bounds.wm * 8)), Math.max(4, Math.round(bounds.dm * 8))),
-    [bounds],
-  );
   const roomCells = useMemo(() => buildRoomCells(objects), [objects]);
   const roomFaces = useMemo(
     () => buildRoomFaces(objects, roomNames),
@@ -827,17 +823,17 @@ function SceneContent({
 
   return (
     <>
-      <SceneEnvironment intensity={0.08} />
+      <SceneEnvironment intensity={0.28} />
       <CameraRig bounds={bounds} />
       <StaticShadows objects={objects} />
       <DeviceInvalidator />
 
-      <ambientLight intensity={0.035} color="#c9d2e0" />
-      <hemisphereLight args={['#c9d2e0', '#080808', 0.07]} />
+      <ambientLight intensity={0.35} color="#ffffff" />
+      <hemisphereLight args={['#ffffff', '#dbe4f0', 0.55]} />
       <directionalLight
         position={[bounds.cx + maxDim, maxDim * 1.2, bounds.cz + maxDim * 0.7]}
-        color="#b8c4d6"
-        intensity={0.26}
+        color="#ffffff"
+        intensity={1.25}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -851,23 +847,19 @@ function SceneContent({
       />
       <directionalLight
         position={[bounds.cx - maxDim, maxDim * 0.6, bounds.cz - maxDim]}
-        color="#8a93a3"
-        intensity={0.04}
+        color="#dbe6f5"
+        intensity={0.35}
       />
 
       <mesh position={[bounds.cx, -0.09, bounds.cz]} receiveShadow>
         <boxGeometry args={[bounds.wm + 0.7, 0.18, bounds.dm + 0.7]} />
         <meshStandardMaterial
-          map={floorMaps?.map}
-          roughnessMap={floorMaps?.roughnessMap}
-          bumpMap={floorMaps?.bumpMap}
-          bumpScale={0.02}
-          color="#ffffff"
-          roughness={0.74}
+          color="#dbe6f2"
+          roughness={0.86}
           metalness={0.02}
-          envMapIntensity={0.08}
+          envMapIntensity={0.25}
         />
-        <Edges color="#2a2a2a" threshold={20} />
+        <Edges color="#b8c7d9" threshold={20} />
       </mesh>
 
       <RoomFloors faces={floorFaces} />
@@ -894,12 +886,12 @@ function SceneContent({
 
       <ContactShadows
         position={[bounds.cx, 0.01, bounds.cz]}
-        opacity={0.32}
+        opacity={0.2}
         scale={maxDim * 1.4}
         blur={2.6}
         far={maxDim * 0.8}
         resolution={1024}
-        color="#1a120c"
+        color="#334155"
         frames={1}
       />
 
