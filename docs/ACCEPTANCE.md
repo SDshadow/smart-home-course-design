@@ -30,7 +30,7 @@
 | 范围 | 结果 |
 |---|---|
 | 后端 pytest | **102 passed** |
-| 前端单元测试 | **34 passed** |
+| 前端单元测试 | **39 passed** |
 | 新功能 Playwright E2E | **36 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
@@ -53,7 +53,7 @@
 
 ## 第 13 周检查二复验（2026-12-15）
 
-- 后端 102 passed；前端单元 34 passed；门禁 E2E 36 passed；前端 lint 0 error；build 通过。
+- 后端 102 passed；前端单元 39 passed；门禁 E2E 36 passed；前端 lint 0 error；build 通过。
 - 演示主线“建图 → 布家具 → 控制 → 看状态”已跑通；3D 全景 60 FPS、Draw Call 671。
 - 汇报文档：`docs/week13/智能家居系统第13周检查二汇报.docx`（PDF 与 Markdown 同目录）。
 - 交付标签：`week13-iteration2`。
