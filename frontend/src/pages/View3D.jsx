@@ -24,6 +24,7 @@ import {
 import AppNav from '../components/layout/AppNav';
 import DeviceQuickMenu from '../components/view3d/DeviceQuickMenu';
 import Scene25D from '../components/view3d/Scene25D';
+import { floorplanBounds } from '../utils/floorplanBounds';
 import { catalogApi, deviceApi, floorplanApi } from '../api/endpoints';
 import { useDeviceStore } from '../store/useDeviceStore';
 import { weatherCondition } from '../utils/weather';
@@ -229,6 +230,13 @@ export default function View3D() {
     [rooms],
   );
 
+  const homeAspect = useMemo(() => {
+    if (!objects.length) return 0.82;
+    const bounds = floorplanBounds(objects);
+    const ratio = bounds.w / Math.max(1, bounds.d);
+    return Math.min(1.15, Math.max(0.55, ratio));
+  }, [objects]);
+
   const visibleDevices = useMemo(() => {
     if (!selectedRoom) return devices;
     return devices.filter(
@@ -384,7 +392,7 @@ export default function View3D() {
 
         {error && <div className="alert error">{error}</div>}
 
-        <div className="view3d-shell">
+        <div className="view3d-shell" style={{ '--home-aspect': homeAspect }}>
           <section className="view3d-canvas-wrap" data-testid="view3d-canvas">
             {objects.length > 0 ? (
               <Scene25D
