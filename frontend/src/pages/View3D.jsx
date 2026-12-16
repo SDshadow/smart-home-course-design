@@ -151,7 +151,6 @@ function DeviceRow({ device, active, busy, onSelect, onToggle, onVacuum }) {
           )}
         </span>
       )}
-      {busy && <Loader2 size={14} className="spin" />}
     </button>
   );
 }
