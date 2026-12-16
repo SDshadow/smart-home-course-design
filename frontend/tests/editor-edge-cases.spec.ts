@@ -66,10 +66,7 @@ test('recreates the reference house layout and keeps 2D interactions stable', as
   await page.mouse.move(sofaBox.x + sofaBox.width / 2 + 140, sofaBox.y + sofaBox.height / 2 + 40, { steps: 8 });
   await page.mouse.up();
 
-  await page.getByTestId('view-toggle-3d').click();
-  await expect(page.getByTestId('canvas-3d')).toBeVisible();
-
-  await page.getByTestId('view-toggle-2d').click();
+  await expect(page.getByTestId('view-toggle-3d')).toHaveCount(0);
   await expect(page.getByTestId('canvas-2d')).toBeVisible();
   await expect(page.getByTestId('canvas-object-wall')).toHaveCount(5);
   await expect(page.getByTestId('canvas-object-sofa')).toHaveCount(1);

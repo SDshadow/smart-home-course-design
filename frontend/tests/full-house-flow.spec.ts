@@ -91,14 +91,12 @@ test('creates a full house layout with walls, doors, and furniture', async ({ pa
   if (!sofaBoxAfter) throw new Error('Sofa disappeared after drag');
   expect(sofaBoxAfter.x).not.toBe(sofaBox.x);
 
-  // Step 10: Switch to 3D and back
-  await page.getByTestId('view-toggle-3d').click();
-  await expect(page.getByTestId('canvas-3d')).toBeVisible();
-
-  await page.getByTestId('view-toggle-2d').click();
+  // Step 10: Editor stays in 2D only (the 3D editor view was removed)
+  await expect(page.getByTestId('view-toggle-3d')).toHaveCount(0);
+  await expect(page.getByTestId('canvas-3d')).toHaveCount(0);
   await expect(page.getByTestId('canvas-2d')).toBeVisible();
 
-  // Step 11: Verify objects persisted across view switch
+  // Step 11: Verify objects persisted after dragging
   await expect(page.getByTestId('canvas-object-wall')).toHaveCount(5);
   await expect(page.getByTestId('canvas-object-sofa')).toHaveCount(1);
 
@@ -197,11 +195,9 @@ test('no console errors during full interaction flow', async ({ page }) => {
   await page.getByTestId('sidebar-category-furniture').click();
   await dragCatalogItemToCanvas(page, 'catalog-item-sofa', canvasBox, { x: 350, y: 280 });
 
-  // Switch views
-  await page.getByTestId('view-toggle-3d').click();
-  await page.waitForTimeout(500);
-  await page.getByTestId('view-toggle-2d').click();
-  await page.waitForTimeout(200);
+  // Editor remains 2D-only; no 3D view toggle is rendered.
+  await expect(page.getByTestId('view-toggle-3d')).toHaveCount(0);
+  await expect(page.getByTestId('canvas-2d')).toBeVisible();
 
   // Filter out known non-critical warnings (like React DevTools)
   const criticalErrors = errors.filter(

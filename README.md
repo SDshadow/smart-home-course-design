@@ -202,20 +202,15 @@ POST /api/devices/{id}/commands
 
 场景由 `actions[]` 描述，`target` 支持 `{room, type}`、`{type}` 或 `{deviceId}`；`value: "auto"` 表示由温控模型计算。内置回家、离家、睡眠、观影、晨起 5 个场景；执行时逐条下发，通过 `scene.progress` 推送步骤、状态与解释；前端同时轮询 `/api/scenes/runs/{id}` 兜底，WS 断线也能看到最终结果。
 
-### 4.6 3D 渲染
+### 4.6 3D 渲染与 2D 平面编辑
 
-- `frontend/src/components/canvas/FurnitureModels3D.jsx` 维护“家具类型 → 3D 模型”注册表，未知类型自动落到通用模型。
-- 沙发、床、衣柜、电视/电视柜、书桌、书架、橱柜、冰箱、灶台、水槽、卫浴、绿植、空调、吊灯、窗帘、除湿机、加湿器、插座、传感器均有独立模型。
-- 空调、灯、窗帘、除湿机等设备叠加实时状态效果（出风面板、点光源、开合度、状态灯）。
-- 默认显示实体墙体；底部工具栏可开启「透视墙体」查看室内家具。
-- 3D 中支持拖拽家具、拖拽墙体并联动门窗，与 2D 共用同一份 store。
-- 演示户型为用户调整后的不规则 168㎡ 布局：设备平台、次卧1、餐厅、厨房、双卫、主卧、客厅、玄关、次卧2 和阳台；2D 首次加载自动适配全图，3D 相机按户型尺寸取景。
-- 环境渲染：中性白光主光 + 灰色补光 + 半球光，`Environment` 用 Lightformer 运行时生成 PMREM 环境贴图，AgX tone mapping，PCF 阴影与 ContactShadows。
-- PBR 材质：`utils/proceduralTextures.js` 用 Canvas 运行时生成木地板、木纹、织物、石材、石膏与地毯贴图，按对象颜色着色，不依赖外部图片资源。
-- 后处理：`@react-three/postprocessing` 的 N8AO（环境光遮蔽）、Bloom（灯具/屏幕辉光）与 Vignette（暗角），由 `components/canvas/SceneEffects.jsx` 统一配置。
-- 性能：底部「画质 高/中/低」切换；默认中（dpr 1.15、1024 阴影、AO 半分辨率），低档关闭后处理与设备点光源。场景右上角显示实时 FPS。
-- 静态阴影：`gl.shadowMap.autoUpdate=false`，仅在家具/墙体变化或画质切换时重烘，避免每帧重复渲染整场景阴影。
-- 程序化贴图在模块内缓存，拖动/选中/2D 逻辑不受影响。
+- 户型编辑页专注 2D 平面：移除「3D 视图」切换与 `Canvas3D` 编辑器视图，顶部只保留静态「2D 平面」标识；3D 展示统一由只读全景首页 `/view3d` 承载
+- 2D 画布家具方块不再显示 `SOFA` / `AC` / `LGT` 等英文缩写，只显示放大的中文名称（13–22px 自适应、最多两行）；插座/传感器等微小方块用单字中文提示（插/感/灯等）
+- 选中边框与控制点改为 Lens 蓝；拖拽预览同样只显示放大中文名称
+- `FurnitureModels3D.jsx` 维护“家具类型 → 3D 模型”注册表，供全景首页使用；空调、灯、窗帘、除湿机等设备叠加实时状态效果
+- 全景首页演示户型为用户调整后的不规则 168㎡ 布局：设备平台、次卧1、餐厅、厨房、双卫、主卧、客厅、玄关、次卧2 和阳台；2D 首次加载自动适配全图
+- PBR 材质由 `utils/proceduralTextures.js` 运行时生成木地板、木纹、织物、石材、石膏与地毯贴图；Lens 浅色主题下已提亮全景灯光与底座
+- 全景页保持按需渲染、静态阴影与环境光贴图缓存；性能数据见 `docs/benchmark-view3d.md`
 
 ### 4.7 实体模型与 MQTT
 
@@ -806,7 +801,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/mobile-layout.spec.ts`：390×844 手机视口模拟 API，验证两列指标、单列实体卡、无横向溢出与布局面板可用
 - `tests/role-access.spec.ts`：模拟 API，验证访客只读/成员可控制/管理员审计导航与角色徽标
 - `tests/settings-backup.spec.ts`：模拟 API，验证管理员导出下载、创建/恢复/删除快照与上传 JSON 恢复
-- `tests/render-3d.spec.ts`：打开 3D 视图，验证 WebGL2 上下文、画布尺寸、首帧非空与 2D 回切，控制台无错误
+- `tests/render-3d.spec.ts`：验证户型编辑页仅保留 2D 画布、无 3D 视图切换，家具方块显示放大的中文名称且不出现英文缩写
 - `tests/view3d.spec.ts`：模拟户型/设备接口，验证正上方俯视、房间悬停筛选、设备面板与电源命令，且不会发起户型保存
 - `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证实体页共享卡片/状态色/密度/列表切换与 Dashboard 磁贴状态切换
 - `tests/ha-more-info.spec.ts`：模拟实体详情/历史/命令接口，验证弹窗不跳页、快捷动作、遮罩与 ESC 关闭、传感器曲线和 Dashboard 磁贴入口

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * 3D renderer smoke test: the editor must mount the WebGL scene, run the
- * postprocessing pipeline and switch back to 2D without console errors.
+ * Editor 2D regression: the floorplan editor intentionally has no 3D view.
+ * Furniture blocks show enlarged Chinese names instead of English codes.
  */
 
 const objects = [
@@ -24,6 +24,7 @@ const objects = [
     id: 'sofa-1',
     type: 'furniture',
     subType: 'sofa',
+    name: '客厅沙发',
     x: 180,
     y: 160,
     width: 190,
@@ -36,6 +37,7 @@ const objects = [
     id: 'table-1',
     type: 'furniture',
     subType: 'table',
+    name: '餐桌',
     x: 180,
     y: 280,
     width: 120,
@@ -44,9 +46,22 @@ const objects = [
     rotation: 0,
     color: '#b45309',
   },
+  {
+    id: 'sensor-1',
+    type: 'furniture',
+    subType: 'sensor',
+    name: '客厅人体传感器',
+    x: 320,
+    y: 120,
+    width: 12,
+    height: 12,
+    depth: 5,
+    rotation: 0,
+    color: '#d4d4d4',
+  },
 ];
 
-test('renders the 3D scene with materials and postprocessing', async ({ page }) => {
+test('editor is 2D-only and shows enlarged Chinese furniture labels', async ({ page }) => {
   test.setTimeout(90_000);
   const consoleErrors: string[] = [];
   page.on('console', (message) => {
@@ -87,44 +102,28 @@ test('renders the 3D scene with materials and postprocessing', async ({ page }) 
   );
 
   await page.goto('/editor');
-  await page.getByTestId('view-toggle-3d').click();
-
-  const host = page.getByTestId('canvas-3d');
-  await expect(host).toBeVisible();
-  const canvas = host.locator('canvas');
-  await expect(canvas).toBeVisible();
-  await expect
-    .poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.width), {
-      timeout: 15000,
-    })
-    .toBeGreaterThan(300);
-  await expect
-    .poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.height), {
-      timeout: 15000,
-    })
-    .toBeGreaterThan(300);
-
-  const renderInfo = await canvas.evaluate((element: HTMLCanvasElement) => {
-    const gl = element.getContext('webgl2');
-    return {
-      width: element.width,
-      height: element.height,
-      webgl2: Boolean(gl),
-      renderer: gl ? gl.getParameter(gl.VERSION) : null,
-    };
-  });
-
-  expect(renderInfo.webgl2).toBe(true);
-  expect(renderInfo.width).toBeGreaterThan(300);
-  expect(renderInfo.height).toBeGreaterThan(300);
-
-  // Let the first frames (environment PMREM + AO) settle.
-  await page.waitForTimeout(1200);
-  const frame = await canvas.screenshot();
-  expect(frame.byteLength).toBeGreaterThan(15000);
-
-  await page.getByTestId('view-toggle-2d').click();
   await expect(page.getByTestId('canvas-2d')).toBeVisible();
+  await expect(page.getByTestId('view-toggle-3d')).toHaveCount(0);
+  await expect(page.getByTestId('canvas-3d')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /3D 视图/ })).toHaveCount(0);
+  await expect(page.getByText('2D 平面', { exact: true })).toBeVisible();
+
+  const sofa = page.getByTestId('canvas-object-sofa');
+  await expect(sofa).toBeVisible();
+  await expect(sofa).toContainText('客厅沙发');
+  await expect(sofa).not.toContainText('SOFA');
+
+  const table = page.getByTestId('canvas-object-table');
+  await expect(table).toContainText('餐桌');
+  await expect(table).not.toContainText('TBL');
+
+  const sofaLabel = page.getByTestId('canvas-label-sofa-1');
+  const fontSize = await sofaLabel.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  expect(fontSize).toBeGreaterThanOrEqual(12);
+
+  const sensor = page.getByTestId('canvas-object-sensor');
+  await expect(sensor).toContainText('感');
+  await expect(sensor).not.toContainText('SNS');
 
   expect(consoleErrors).toEqual([]);
 });

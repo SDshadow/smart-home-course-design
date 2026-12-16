@@ -13,35 +13,51 @@ const HANDLE_SIZE = 8;
 const ROTATION_HANDLE_OFFSET = 30;
 const MIN_ZOOM = 0.15;
 
-const OBJECT_ICONS = {
-  sofa: 'SOFA',
-  bed: 'BED',
-  table: 'TBL',
-  chair: 'CHR',
-  wardrobe: 'WRD',
-  tvunit: 'TV',
-  desk: 'DSK',
-  bookshelf: 'BKS',
-  ac: 'AC',
-  light: 'LGT',
-  curtain: 'CUR',
-  dehumidifier: 'DHM',
-  humidifier: 'HUM',
-  tv: 'TV',
-  socket: 'PLG',
-  sensor: 'SNS',
-  door: 'DOOR',
-  window: 'WIN',
-  bathtub: 'BTH',
-  toilet: 'WC',
-  basin: 'BSN',
-  shower: 'SHR',
-  counter: 'CTR',
-  fridge: 'FRG',
-  stove: 'STV',
-  sink: 'SNK',
-  floor: 'FLR',
-  planter: 'PLT',
+// Fallback Chinese labels for furniture without a custom name; the 2D plan
+// never shows English abbreviations on blocks so users can read them at a glance.
+const OBJECT_SHORT_LABELS = {
+  sofa: '沙发',
+  bed: '床',
+  table: '桌',
+  chair: '椅',
+  wardrobe: '衣柜',
+  tvunit: '电视柜',
+  desk: '书桌',
+  bookshelf: '书架',
+  ac: '空调',
+  light: '灯',
+  curtain: '窗帘',
+  dehumidifier: '除湿机',
+  humidifier: '加湿器',
+  tv: '电视',
+  socket: '插座',
+  sensor: '传感器',
+  bathtub: '浴缸',
+  toilet: '马桶',
+  basin: '洗手台',
+  shower: '淋浴',
+  counter: '台面',
+  fridge: '冰箱',
+  stove: '灶台',
+  sink: '水槽',
+  floor: '地毯',
+  planter: '绿植',
+  vacuum: '扫地机',
+};
+
+// One-character Chinese glyphs for tiny device blocks (sockets/sensors/etc.)
+const OBJECT_TINY_LABELS = {
+  ac: '空',
+  light: '灯',
+  curtain: '帘',
+  dehumidifier: '湿',
+  humidifier: '湿',
+  tv: '视',
+  socket: '插',
+  sensor: '感',
+  vacuum: '扫',
+  floor: '毯',
+  planter: '植',
 };
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.15; // for button clicks
@@ -1214,16 +1230,16 @@ export default function Canvas2D() {
                     ? `linear-gradient(135deg, ${itemColor}dd, ${itemColor}99)`
                     : `linear-gradient(135deg, ${itemColor}aa, ${itemColor}66)`,
                   border: isSelected
-                    ? '2px solid #f5f5f5'
+                    ? '2px solid #2875ed'
                     : isHovered
                       ? `2px solid ${itemColor}cc`
                       : `1.5px solid ${itemColor}88`,
                   borderRadius: '6px',
                   boxShadow: isSelected
-                    ? '0 0 0 1px rgba(34, 37, 43, 0.3), 0 0 20px rgba(34, 37, 43, 0.25), 0 4px 12px rgba(0,0,0,0.3)'
+                    ? '0 0 0 2px rgba(40, 117, 237, 0.55), 0 0 18px rgba(40, 117, 237, 0.32), 0 4px 12px rgba(33, 53, 82, 0.18)'
                     : isHovered
-                      ? `0 0 0 1px ${itemColor}44, 0 0 16px ${itemColor}22, 0 4px 12px rgba(0,0,0,0.3)`
-                      : '0 2px 8px rgba(0,0,0,0.25)',
+                      ? `0 0 0 1px ${itemColor}44, 0 0 16px ${itemColor}22, 0 4px 12px rgba(33, 53, 82, 0.16)`
+                      : '0 2px 8px rgba(33, 53, 82, 0.14)',
                   zIndex: (obj.zIndex || 0) + 1,
                   transition: 'box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease',
                   display: 'flex',
@@ -1234,39 +1250,44 @@ export default function Canvas2D() {
                   overflow: 'hidden',
                 }}
               >
-                <span
-                  className="pointer-events-none select-none"
-                  style={{
-                    fontSize: Math.min(width, height) > 60 ? '0.9rem' : '0.65rem',
-                    fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    color: 'white',
-                    textShadow: '0 1px 3px rgba(0,0,0,0.5)',
-                    lineHeight: 1,
-                  }}
-                >
-                  {obj.icon || OBJECT_ICONS[obj.subType] || (obj.subType || obj.type || 'OBJ').slice(0, 3).toUpperCase()}
-                </span>
-                {width > 50 && height > 40 && (
-                  <span
-                    className="pointer-events-none select-none"
-                    style={{
-                      fontSize: '8px',
-                      fontWeight: 700,
-                      color: 'white',
-                      textShadow: '0 1px 3px rgba(0,0,0,0.5)',
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase',
-                      maxWidth: `${width - 8}px`,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      textAlign: 'center',
-                    }}
-                  >
-                    {obj.name}
-                  </span>
-                )}
+                {(() => {
+                  if (obj.type !== 'furniture') return null;
+                  const minSide = Math.min(width, height);
+                  const fallback = OBJECT_SHORT_LABELS[obj.subType] || '';
+                  const fullName = obj.name || fallback;
+                  if (!fullName) return null;
+                  const tiny = minSide < 34;
+                  if (tiny && minSide < 10) return null;
+                  const label = tiny ? OBJECT_TINY_LABELS[obj.subType] || fullName.slice(0, 1) : fullName;
+                  const fontSize = tiny
+                    ? Math.max(8, Math.min(11, minSide * 0.78))
+                    : Math.max(13, Math.min(22, Math.min(height * 0.42, width / Math.max(2, Math.min(label.length, 4)))));
+                  return (
+                    <span
+                      className="pointer-events-none select-none"
+                      data-testid={`canvas-label-${obj.id}`}
+                      style={{
+                        fontSize: `${fontSize}px`,
+                        fontWeight: 700,
+                        lineHeight: 1.15,
+                        letterSpacing: '0.02em',
+                        color: '#ffffff',
+                        textShadow: '0 1px 4px rgba(0, 0, 0, 0.65), 0 0 2px rgba(0, 0, 0, 0.45)',
+                        maxWidth: `${Math.max(10, width - 4)}px`,
+                        maxHeight: `${Math.max(10, height - 4)}px`,
+                        padding: '0 2px',
+                        overflow: 'hidden',
+                        textAlign: 'center',
+                        wordBreak: 'break-all',
+                        display: '-webkit-box',
+                        WebkitLineClamp: tiny ? 1 : 2,
+                        WebkitBoxOrient: 'vertical',
+                      }}
+                    >
+                      {label}
+                    </span>
+                  );
+                })()}
               </div>
 
               {obj.attachedTo && (

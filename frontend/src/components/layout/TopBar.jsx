@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 export default function TopBar() {
-  const { projectName, setProjectName, viewMode, setViewMode } = useUIStore();
+  const { projectName, setProjectName } = useUIStore();
   const { objects, undo, redo, importDesign, past, future } = useDesignStore();
   const syncStatus = useFloorplanStore((state) => state.status);
   const syncMessage = useFloorplanStore((state) => state.message);
@@ -149,22 +149,9 @@ export default function TopBar() {
         />
       </div>
 
-      <div className="view-toggle">
-        <button
-          className={`view-toggle-btn ${viewMode === '2D' ? 'active' : ''}`}
-          onClick={() => setViewMode('2D')}
-          data-testid="view-toggle-2d"
-        >
-          2D 平面
-        </button>
-        <button
-          className={`view-toggle-btn ${viewMode === '3D' ? 'active' : ''}`}
-          onClick={() => setViewMode('3D')}
-          data-testid="view-toggle-3d"
-        >
-          3D 视图
-        </button>
-      </div>
+      <span className="view-mode-static" title="户型编辑仅提供 2D 平面视图；3D 展示请使用全景首页">
+        2D 平面
+      </span>
 
       <span className={`sync-pill ${syncStatus}`} title={syncMessage || '户型自动保存状态'}>
         {syncStatus === 'saving'

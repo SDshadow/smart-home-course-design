@@ -4,7 +4,6 @@ import Sidebar from '../components/layout/Sidebar';
 import PropertiesPanel from '../components/layout/PropertiesPanel';
 import BottomBar from '../components/layout/BottomBar';
 import Canvas2D from '../components/canvas/Canvas2D';
-import Canvas3D from '../components/canvas/Canvas3D';
 import { useUIStore } from '../store/useUIStore';
 import { useDesignStore } from '../store/useDesignStore';
 import { resolveConstraints } from '../engine/constraintEngine';
@@ -12,7 +11,7 @@ import { useFloorplanPersistence } from '../hooks/useFloorplanPersistence';
 
 export default function Editor() {
   useFloorplanPersistence();
-  const { viewMode, dragItem, clearPaletteDrag, pan, zoom, isDrawingWall, cancelActiveTool, activeRoomId } = useUIStore();
+  const { dragItem, clearPaletteDrag, pan, zoom, cancelActiveTool, activeRoomId } = useUIStore();
   const { addObject, undo, redo, removeObjects, selectedIds, duplicateSelected } = useDesignStore();
   const [mousePos, setMousePos] = React.useState({
     x: dragItem?.offsetX || 0,
@@ -138,30 +137,7 @@ export default function Editor() {
           <Sidebar />
 
           <div className="canvas-container relative" id="canvas-container-inner">
-            {viewMode === '3D' && isDrawingWall && (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '14px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  zIndex: 30,
-                  padding: '10px 14px',
-                  borderRadius: '999px',
-                  background: 'rgba(124, 58, 237, 0.16)',
-                  border: '1px solid rgba(124, 58, 237, 0.3)',
-                  color: 'white',
-                  backdropFilter: 'blur(14px)',
-                  boxShadow: 'var(--shadow-md)',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                }}
-              >
-                请在 2D 平面视图中绘制墙体
-              </div>
-            )}
-
-            {viewMode === '2D' ? <Canvas2D /> : <Canvas3D />}
+            <Canvas2D />
 
             <BottomBar />
           </div>
@@ -182,11 +158,8 @@ export default function Editor() {
             borderColor: `${dragItem.color || '#d4d4d4'}88`,
           }}
         >
-          <span style={{ fontSize: '0.75rem', color: 'white', fontWeight: 700, letterSpacing: '0.08em' }}>
-            {dragItem.icon || 'OBJ'}
-          </span>
-          <span style={{ fontSize: '8px', color: 'white', fontWeight: 700, letterSpacing: '0.03em' }}>
-            {dragItem.name}
+          <span style={{ fontSize: '13px', color: '#22252b', fontWeight: 700, letterSpacing: '0.02em' }}>
+            {dragItem.name || '家具'}
           </span>
         </div>
       )}

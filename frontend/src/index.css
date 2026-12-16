@@ -140,6 +140,20 @@ body {
 }
 .view-toggle-btn:hover:not(.active) { color: var(--text-primary); background: rgba(34, 37, 43, 0.04); }
 
+.view-mode-static {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+  background: var(--panel-bg);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+  white-space: nowrap;
+}
+
 /* ─── Cost Badge ─── */
 .cost-badge {
   display: flex;

@@ -219,18 +219,13 @@ test('builds a complete house with L-shape and T-junction walls', async ({ page 
   expect(tableAfter.x).not.toBe(tableBefore.x); // actually moved
 
   // ══════════════════════════════════════════════════════════════════
-  // PHASE 7: 3D VIEW VALIDATION
+  // PHASE 7: 2D-ONLY EDITOR CHECK
   // ══════════════════════════════════════════════════════════════════
 
-  await page.getByTestId('view-toggle-3d').click();
-  await expect(page.getByTestId('canvas-3d')).toBeVisible();
-  await page.waitForTimeout(800); // wait for 3D scene to render
-
-  // Switch back to 2D
-  await page.getByTestId('view-toggle-2d').click();
+  await expect(page.getByTestId('view-toggle-3d')).toHaveCount(0);
   await expect(page.getByTestId('canvas-2d')).toBeVisible();
 
-  // All objects should still be present after view switch
+  // All objects should still be present in the 2D plan
   await expect(page.getByTestId('canvas-object-wall')).toHaveCount(6);
   await expect(page.getByTestId('canvas-object-door')).toHaveCount(2);
   await expect(page.getByTestId('canvas-object-window')).toHaveCount(2);
