@@ -28,6 +28,7 @@ import { useAuthStore } from './store/useAuthStore';
 import { useDeviceStore } from './store/useDeviceStore';
 import './smart.css';
 import './lens-motion.css';
+import './overview.css';
 
 function RequireAuth({ children }) {
   const token = useAuthStore((state) => state.token);

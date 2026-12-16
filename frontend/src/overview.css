@@ -1,0 +1,594 @@
+/* ==========================================================================
+   Dashboard overview — compact Bento charts: water, electricity, Wi-Fi,
+   temperature, humidity + energy flow and live tables.
+   ========================================================================== */
+
+.ov-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ov-stat-strip {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ov-stat-strip .stat-card {
+  padding: 9px 11px;
+  gap: 8px;
+  border-radius: 15px;
+}
+
+.ov-stat-strip .stat-card svg {
+  width: 16px;
+  height: 16px;
+  color: var(--sh-muted);
+}
+
+.ov-stat-strip .stat-card strong {
+  font-size: 1.02rem;
+}
+
+.ov-stat-strip .stat-card span {
+  font-size: 0.6rem;
+}
+
+/* ---------- five meter chart cards ---------- */
+.ov-meter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ov-meter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 11px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background:
+    radial-gradient(
+      300px circle at var(--lens-x, 50vw) var(--lens-y, 20vh),
+      rgba(255, 255, 255, 0.94),
+      rgba(255, 255, 255, 0) 55%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(228, 238, 249, 0.54));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 1px 0 0 rgba(255, 255, 255, 0.66),
+    0 14px 30px -20px rgba(29, 36, 51, 0.4);
+  backdrop-filter: blur(24px) saturate(1.45);
+  -webkit-backdrop-filter: blur(24px) saturate(1.45);
+  transform-style: preserve-3d;
+  transition:
+    transform 520ms cubic-bezier(0.2, 0.9, 0.25, 1.22),
+    box-shadow 520ms cubic-bezier(0.2, 0.9, 0.25, 1.22),
+    border-color 280ms ease;
+}
+
+.ov-meter-card:hover {
+  transform:
+    perspective(900px)
+    rotateX(var(--tilt-y, 0deg))
+    rotateY(var(--tilt-x, 0deg))
+    translateY(-2px);
+  border-color: rgba(47, 158, 106, 0.28);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 20px 40px -22px rgba(29, 36, 51, 0.4),
+    0 0 0 1px rgba(82, 187, 131, 0.16);
+}
+
+.ov-meter-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ov-meter-icon {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(47, 158, 106, 0.14);
+  color: #1f7a4d;
+}
+
+.ov-meter-icon.icon-water {
+  background: rgba(79, 143, 216, 0.16);
+  color: #2c6fb8;
+}
+
+.ov-meter-icon.icon-electric {
+  background: rgba(226, 181, 78, 0.2);
+  color: #9a6a0d;
+}
+
+.ov-meter-icon.icon-wifi {
+  background: rgba(82, 187, 131, 0.18);
+  color: #1f7a4d;
+}
+
+.ov-meter-icon.icon-temp {
+  background: rgba(47, 158, 106, 0.14);
+  color: #1f7a4d;
+}
+
+.ov-meter-icon.icon-humidity {
+  background: rgba(79, 143, 216, 0.16);
+  color: #2c6fb8;
+}
+
+.ov-meter-head > div {
+  min-width: 0;
+}
+
+.ov-meter-head h3 {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--sh-text);
+  white-space: nowrap;
+}
+
+.ov-meter-head p {
+  margin: 1px 0 0;
+  font-size: 0.56rem;
+  color: var(--sh-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-chip {
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(82, 187, 131, 0.22);
+  background: rgba(82, 187, 131, 0.14);
+  color: #1f7a4d;
+  font-size: 0.52rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ov-meter-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-height: 33px;
+}
+
+.ov-meter-value strong {
+  font-size: 1.52rem;
+  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--sh-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-meter-value > span {
+  font-size: 0.56rem;
+  color: var(--sh-muted);
+  white-space: nowrap;
+}
+
+.ov-value-side {
+  margin-left: auto;
+  align-self: center;
+  font-style: normal;
+  font-size: 0.58rem;
+  font-weight: 600;
+  color: #2c6fb8;
+  white-space: nowrap;
+}
+
+.ov-chart-box {
+  position: relative;
+  height: 86px;
+  margin: 0 -2px;
+  color: var(--sh-text);
+}
+
+.ov-chart-svg {
+  display: block;
+  width: 100%;
+  height: 76px;
+  overflow: visible;
+}
+
+.ov-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  margin-top: 2px;
+  font-size: 0.49rem;
+  color: var(--sh-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-meter-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-top: auto;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.66);
+  font-size: 0.55rem;
+  color: var(--sh-muted);
+}
+
+.ov-meter-foot b {
+  color: var(--sh-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-wifi-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 86px;
+  padding: 2px 0;
+}
+
+.ov-gauge {
+  flex: 0 0 auto;
+  filter: drop-shadow(0 4px 8px rgba(47, 158, 106, 0.16));
+}
+
+.ov-gauge-center {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.ov-gauge-copy {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  color: var(--sh-text);
+}
+
+.ov-gauge-copy b {
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-gauge-copy small {
+  font-size: 0.52rem;
+  color: var(--sh-muted);
+}
+
+.ov-wifi-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.57rem;
+  color: var(--sh-muted);
+  white-space: nowrap;
+}
+
+.ov-wifi-stats strong {
+  font-size: 0.78rem;
+  color: var(--sh-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-chart-compact {
+  height: 46px;
+}
+
+.ov-chart-compact .ov-chart-svg {
+  height: 42px;
+}
+
+/* ---------- energy flow + compact tables ---------- */
+.ov-layout {
+  display: grid;
+  grid-template-columns: minmax(360px, 1.16fr) minmax(320px, 0.84fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.ov-flow-card {
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 22px;
+}
+
+.ov-table-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 11px 12px;
+  border-radius: 20px;
+}
+
+.ov-flow-card .panel-heading-inline,
+.ov-table-card .panel-heading-inline {
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.ov-flow-card h3,
+.ov-table-card h3 {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.ov-flow-card p,
+.ov-table-card p {
+  margin: 2px 0 0;
+  font-size: 0.57rem;
+}
+
+.ov-updated {
+  font-size: 0.54rem;
+  color: var(--sh-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-flow-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 178px;
+  max-height: 236px;
+  flex: 1;
+  margin: 4px auto 2px;
+}
+
+.ov-flow-home-label {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #4a5672;
+}
+
+.ov-flow-node-label {
+  font-size: 9px;
+  font-weight: 700;
+  fill: #1d2433;
+}
+
+.ov-flow-value {
+  font-size: 12px;
+  font-weight: 800;
+  fill: #1d2433;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-flow-unit {
+  font-size: 7.5px;
+  fill: #4a5672;
+}
+
+.ov-flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.66);
+  font-size: 0.55rem;
+  color: var(--sh-muted);
+}
+
+.ov-flow-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ov-flow-legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.ov-flow-legend b {
+  color: var(--sh-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-flow-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ov-flow-summary div {
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.ov-flow-summary span {
+  display: block;
+  font-size: 0.52rem;
+  color: var(--sh-muted);
+  white-space: nowrap;
+}
+
+.ov-flow-summary b {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sh-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ov-table-wrap {
+  max-height: 196px;
+  margin-top: 3px;
+  overflow: auto;
+  border-radius: 10px;
+}
+
+.ov-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.59rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 6px;
+  background: rgba(243, 248, 253, 0.94);
+  border-bottom: 1px solid rgba(29, 36, 51, 0.08);
+  color: var(--sh-muted);
+  font-size: 0.53rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ov-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(29, 36, 51, 0.055);
+  color: var(--sh-muted);
+  white-space: nowrap;
+}
+
+.ov-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ov-table td b {
+  color: var(--sh-text);
+  font-weight: 700;
+}
+
+.ov-room-name {
+  color: var(--sh-text) !important;
+  font-weight: 600;
+}
+
+.ov-cell-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ov-cell-meter > span {
+  display: inline-block;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(29, 36, 51, 0.08);
+}
+
+.ov-cell-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.ov-cell-meter b {
+  font-size: 0.57rem;
+  color: var(--sh-text);
+  font-weight: 700;
+}
+
+.ov-state-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: rgba(74, 86, 114, 0.34);
+}
+
+.ov-state-dot.on {
+  background: #2f9e6a;
+  box-shadow: 0 0 6px rgba(82, 187, 131, 0.6);
+}
+
+.ov-table-empty {
+  padding: 14px 6px !important;
+  text-align: center;
+  color: var(--sh-muted);
+}
+
+/* ---------- responsive compact layout ---------- */
+@media (max-width: 1260px) {
+  .ov-stat-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ov-meter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ov-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ov-flow-card {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .stat-row.ov-stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ov-meter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ov-meter-value strong {
+    font-size: 1.3rem;
+  }
+
+  .ov-flow-svg {
+    max-height: 210px;
+  }
+
+  .ov-table-wrap {
+    max-height: 220px;
+  }
+}
+
+@media (max-width: 430px) {
+  .ov-meter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-meter-card:hover {
+    transform: none;
+  }
+}
