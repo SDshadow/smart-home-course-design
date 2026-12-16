@@ -53,24 +53,26 @@ vec3 liquid(vec2 p, float t) {
   float b3 = softBlob(q, c3, 0.64);
   float b4 = softBlob(q, c4, 0.54);
 
-  vec3 base  = vec3(0.968, 0.973, 0.980);
-  vec3 cyan  = vec3(0.565, 0.910, 0.980);
-  vec3 blue  = vec3(0.157, 0.459, 0.929);
-  vec3 peach = vec3(0.957, 0.718, 0.588);
-  vec3 mint  = vec3(0.820, 0.953, 0.902);
-  vec3 gold  = vec3(0.886, 0.710, 0.306);
+  // Lens base palette from the design-system preview: misty blue ground,
+  // white glass clouds and mint/seafoam light, with a hint of pale periwinkle.
+  vec3 base  = vec3(0.812, 0.871, 0.929);
+  vec3 white = vec3(0.985, 0.995, 1.0);
+  vec3 mist  = vec3(0.663, 0.784, 0.894);
+  vec3 peri  = vec3(0.616, 0.718, 0.863);
+  vec3 mint  = vec3(0.525, 0.851, 0.718);
+  vec3 leaf  = vec3(0.322, 0.733, 0.514);
 
   vec3 col = base;
-  col = mix(col, cyan, b1 * 0.62);
-  col = mix(col, peach, b2 * 0.52);
-  col = mix(col, blue, b3 * 0.28);
-  col = mix(col, mint, b4 * 0.4);
-  col = mix(col, gold, b2 * b1 * 0.16);
+  col = mix(col, white, b1 * 0.52);
+  col = mix(col, mist, b2 * 0.42);
+  col = mix(col, peri, b3 * 0.36);
+  col = mix(col, mint, b4 * 0.36);
+  col = mix(col, leaf, b2 * b1 * 0.14);
 
   float c = sin(q.x * 14.0 + sin(q.y * 7.0 + t * 2.2) * 1.5 + t * 1.8)
           * sin(q.y * 12.0 + cos(q.x * 6.0 - t * 1.7) * 1.4);
   float caustic = smoothstep(0.62, 0.98, c * 0.5 + 0.5);
-  col = mix(col, vec3(1.0), caustic * 0.26);
+  col = mix(col, vec3(1.0), caustic * 0.22);
 
   // Soft bright core keeps the stage airy while edges stay pastel.
   col += vec3(0.02) * (1.0 - smoothstep(0.0, 0.9, length(p)));
@@ -96,13 +98,13 @@ void main() {
     vec3 cool = liquid(refr - dir * 0.012, t);
     vec3 refracted = vec3(warm.r, mix(warm.g, cool.g, 0.5), cool.b);
     col = mix(col, refracted, lens * 0.62);
-    col += vec3(0.025, 0.045, 0.07) * lens * 0.55;
+    col += vec3(0.02, 0.045, 0.04) * lens * 0.5;
 
     float ang = atan(delta.y, delta.x);
-    float rim = smoothstep(0.007, 0.0, abs(d - 0.165)) * 0.16;
-    col += vec3(0.45, 0.85, 1.0) * rim * (0.55 + 0.45 * sin(ang + t * 1.4));
-    col += vec3(0.96, 0.66, 0.48)
-      * smoothstep(0.006, 0.0, abs(d - 0.178)) * 0.10
+    float rim = smoothstep(0.007, 0.0, abs(d - 0.165)) * 0.17;
+    col += vec3(0.62, 0.95, 0.82) * rim * (0.55 + 0.45 * sin(ang + t * 1.4));
+    col += vec3(0.55, 0.72, 0.92)
+      * smoothstep(0.006, 0.0, abs(d - 0.178)) * 0.11
       * (0.55 + 0.45 * cos(ang - 1.1));
     col += vec3(1.0) * smoothstep(0.022, 0.0, d) * 0.045;
   }
@@ -115,11 +117,11 @@ void main() {
     float radius = 0.03 + age * 0.42;
     float fade = 1.0 - age / 1.3;
     float ring = smoothstep(0.018, 0.0, abs(rd - radius)) * fade;
-    col = mix(col, vec3(1.0), ring * 0.24);
-    col += vec3(0.40, 0.80, 1.0)
-      * smoothstep(0.011, 0.0, abs(rd - radius - 0.02)) * fade * 0.24;
-    col += vec3(0.96, 0.62, 0.42)
-      * smoothstep(0.010, 0.0, abs(rd - radius + 0.017)) * fade * 0.14;
+    col = mix(col, vec3(1.0), ring * 0.25);
+    col += vec3(0.45, 0.85, 0.68)
+      * smoothstep(0.011, 0.0, abs(rd - radius - 0.02)) * fade * 0.26;
+    col += vec3(0.52, 0.68, 0.9)
+      * smoothstep(0.010, 0.0, abs(rd - radius + 0.017)) * fade * 0.16;
   }
 
   float grain = (hash(gl_FragCoord.xy + floor(t * 18.0)) - 0.5) * 0.018;

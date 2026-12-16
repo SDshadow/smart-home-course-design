@@ -241,7 +241,7 @@ export default function Sidebar() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: isActive ? 'rgba(40, 117, 237, 0.12)' : 'transparent',
+                  background: isActive ? 'rgba(47, 158, 106, 0.12)' : 'transparent',
                   color: isActive ? 'var(--primary-light)' : 'var(--text-muted)',
                   transition: 'all 0.2s ease',
                   position: 'relative',
@@ -288,7 +288,7 @@ export default function Sidebar() {
               }}
               style={{
                 cursor: 'pointer',
-                borderColor: isDrawingWall ? 'rgba(40, 117, 237, 0.3)' : undefined,
+                borderColor: isDrawingWall ? 'rgba(47, 158, 106, 0.3)' : undefined,
                 background: isDrawingWall ? 'rgba(34, 37, 43, 0.08)' : undefined,
                 boxShadow: isDrawingWall
                   ? '0 0 0 1px rgba(34, 37, 43, 0.2), 0 4px 12px rgba(34, 37, 43, 0.1)'
