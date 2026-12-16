@@ -25,6 +25,7 @@ import {
   RadialGauge,
   SparklineChart,
 } from '../components/dashboard/OverviewCharts';
+import { LensProgress } from '../components/lens/LensComponents';
 import {
   automationV2Api,
   dashboardApi,
@@ -193,6 +194,11 @@ export default function Dashboard() {
     () => buildOverviewMetrics({ env, envHistory, devices, now: clock }),
     [env, envHistory, devices, clock],
   );
+  const onlineDevices = devices.filter((device) => device.online !== false).length;
+  const onlineTotal = devices.length || metrics.wifi.connected;
+  const onlineRate = onlineTotal
+    ? Math.round((onlineDevices / onlineTotal) * 100)
+    : 100;
 
   const blocks = {
     stats: (
@@ -503,6 +509,12 @@ export default function Dashboard() {
                 <b>{metrics.wifi.connected} 台</b>
               </div>
             </div>
+            <LensProgress
+              value={onlineRate}
+              label="设备在线率"
+              valueLabel={`${onlineRate}% · ${onlineRate >= 100 ? '已完成' : '运行中'}`}
+              testId="overview-progress"
+            />
           </section>
 
           <section className="panel ov-table-card">

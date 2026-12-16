@@ -21,13 +21,12 @@ const Vacuum = lazy(() => import('./pages/Vacuum'));
 
 import NotificationToasts from './components/layout/NotificationToasts';
 import CommandPalette from './components/layout/CommandPalette';
-import LensAtmosphere from './components/lens/LensAtmosphere';
 import { connectStateSocket, disconnectStateSocket } from './api/ws';
 import { notificationApi } from './api/endpoints';
 import { useAuthStore } from './store/useAuthStore';
 import { useDeviceStore } from './store/useDeviceStore';
 import './smart.css';
-import './lens-motion.css';
+import './lens-components.css';
 import './overview.css';
 
 function RequireAuth({ children }) {
@@ -74,7 +73,6 @@ function AppSync() {
 export default function App() {
   return (
     <BrowserRouter>
-      <LensAtmosphere />
       <AppSync />
       <NotificationToasts />
       <CommandPalette />

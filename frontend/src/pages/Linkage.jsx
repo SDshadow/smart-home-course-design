@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bolt, Clapperboard } from 'lucide-react';
+import { Bolt, Check, Clapperboard } from 'lucide-react';
 
 import AppNav from '../components/layout/AppNav';
 import { ScenesPanel } from './Scenes';
@@ -37,11 +37,11 @@ export default function Linkage() {
               type="button"
               role="tab"
               aria-selected={tab === id}
-              className={`linkage-tab ${tab === id ? 'active' : ''}`}
+              className={`linkage-tab lg-choice ${tab === id ? 'active' : ''}`}
               onClick={() => selectTab(id)}
               data-testid={`linkage-tab-${id}`}
             >
-              {React.createElement(Icon, { size: 15 })}
+              {tab === id ? <Check size={14} /> : React.createElement(Icon, { size: 14 })}
               {label}
             </button>
           ))}

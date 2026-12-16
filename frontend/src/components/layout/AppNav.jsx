@@ -6,6 +6,7 @@ import { APP_LINKS, MORE_LINKS } from '../../constants/navigation';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useDeviceStore } from '../../store/useDeviceStore';
 import { roleLabel, can } from '../../utils/permissions';
+import { LensIconButton } from '../lens/LensComponents';
 
 export default function AppNav() {
   const user = useAuthStore((state) => state.user);
@@ -53,7 +54,7 @@ export default function AppNav() {
         </span>
       </NavLink>
 
-      <nav className="app-nav-links">
+      <nav className="app-nav-links lg-dock">
         {APP_LINKS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -78,23 +79,22 @@ export default function AppNav() {
           {user?.display_name || user?.username || '访客'}
         </span>
         <div className="app-nav-more-wrap" ref={moreRef}>
-          <button
-            type="button"
-            className={`app-nav-more ${moreOpen ? 'open' : ''}`}
+          <LensIconButton
+            className={`app-nav-more lg-surface ${moreOpen ? 'open' : ''}`}
             onClick={() => setMoreOpen((value) => !value)}
             aria-haspopup="menu"
             aria-expanded={moreOpen}
             aria-label="更多页面"
+            title="更多"
             data-testid="nav-more"
           >
             <MoreHorizontal size={16} />
-            <span>更多</span>
             {unread > 0 && (
               <span className="nav-badge" data-testid="notification-badge">
                 {unread > 99 ? '99+' : unread}
               </span>
             )}
-          </button>
+          </LensIconButton>
           {moreOpen && (
             <div className="nav-more-menu" role="navigation" data-testid="nav-more-menu">
               {moreLinks.map(({ to, label, icon: Icon }) => (

@@ -9,6 +9,7 @@ import EntityRow from '../components/ha/EntityRow';
 import MoreInfoDialog from '../components/ha/MoreInfoDialog';
 import ServiceCallDialog from '../components/ha/ServiceCallDialog';
 import EntityIcon from '../components/entities/EntityIcon';
+import { LensChoices } from '../components/lens/LensComponents';
 import { entityApi, registryApi } from '../api/endpoints';
 import { DOMAIN_LABELS } from '../constants/labels';
 import { DENSITIES, DENSITY_OPTIONS, isEntityActive } from '../constants/haTokens';
@@ -181,26 +182,16 @@ export default function Entities() {
               </option>
             ))}
           </select>
-          <div className="view-toggle" role="group" aria-label="实体视图">
-            <button
-              type="button"
-              className={view === 'cards' ? 'active' : ''}
-              aria-pressed={view === 'cards'}
-              onClick={() => setView('cards')}
-              data-testid="view-cards"
-            >
-              <LayoutGrid size={14} /> 卡片
-            </button>
-            <button
-              type="button"
-              className={view === 'rows' ? 'active' : ''}
-              aria-pressed={view === 'rows'}
-              onClick={() => setView('rows')}
-              data-testid="view-rows"
-            >
-              <Rows3 size={14} /> 列表
-            </button>
-          </div>
+          <LensChoices
+            className="view-toggle"
+            label="实体视图"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'cards', label: '卡片', icon: LayoutGrid, testId: 'view-cards' },
+              { value: 'rows', label: '列表', icon: Rows3, testId: 'view-rows' },
+            ]}
+          />
         </div>
 
         {loading && <div className="empty-state">加载中…</div>}
