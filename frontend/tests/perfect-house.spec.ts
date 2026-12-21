@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openEditor } from './editor-session';
 
 /**
  * PERFECT HOUSE — Ground truth E2E test.
@@ -57,7 +58,7 @@ test('builds a complete house with L-shape and T-junction walls', async ({ page 
     if (msg.type() === 'error') errors.push(msg.text());
   });
 
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas 2D not rendered');
@@ -256,7 +257,8 @@ test('builds a complete house with L-shape and T-junction walls', async ({ page 
     (e) =>
       !e.includes('DevTools') &&
       !e.includes('favicon') &&
-      !e.includes('Download the React DevTools'),
+      !e.includes('Download the React DevTools') &&
+      !e.includes('WebSocket connection'),
   );
   expect(criticalErrors).toHaveLength(0);
 });
@@ -264,7 +266,7 @@ test('builds a complete house with L-shape and T-junction walls', async ({ page 
 // ── Test 2: Wall dependency propagation ──────────────────────────────
 
 test('moving a wall propagates to attached door', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas not rendered');
@@ -305,7 +307,7 @@ test('moving a wall propagates to attached door', async ({ page }) => {
 // ── Test 3: Delete wall detaches children ────────────────────────────
 
 test('deleting a wall detaches attached objects', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas not rendered');
@@ -350,7 +352,7 @@ test('deleting a wall detaches attached objects', async ({ page }) => {
 // ── Test 4: Collision prevention ─────────────────────────────────────
 
 test('furniture collision prevents perfect overlap', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas not rendered');

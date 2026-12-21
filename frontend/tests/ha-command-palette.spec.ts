@@ -104,6 +104,8 @@ test('Ctrl+K searches pages and entities and navigates on Enter', async ({ page 
   await mockApi(page);
 
   await page.goto('/entities');
+  await expect(page.getByRole('heading', { name: '实体', exact: true, level: 2 })).toBeVisible();
+  await expect(page.getByText('客厅主灯').first()).toBeVisible();
   await page.keyboard.press('Control+K');
 
   const palette = page.getByTestId('command-palette');
@@ -131,7 +133,10 @@ test('ArrowDown changes the active result and Escape closes the palette', async 
   await mockApi(page);
 
   await page.goto('/entities');
+  await expect(page.getByRole('heading', { name: '实体', exact: true, level: 2 })).toBeVisible();
+  await expect(page.getByText('客厅主灯').first()).toBeVisible();
   await page.keyboard.press('Control+K');
+  await expect(page.getByTestId('command-palette')).toBeVisible();
 
   const first = page.getByTestId('command-item-page-/view3d');
   await expect(first).toHaveClass(/active/);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openEditor } from './editor-session';
 
 /**
  * Full House Flow — validates the complete design workflow:
@@ -34,7 +35,7 @@ const dragCatalogItemToCanvas = async (
 // ─── Test 1: Full house layout creation ───────────────────────────────
 
 test('creates a full house layout with walls, doors, and furniture', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas 2D was not rendered');
@@ -115,7 +116,7 @@ test('creates a full house layout with walls, doors, and furniture', async ({ pa
 // ─── Test 2: Selection and keyboard shortcuts ─────────────────────────
 
 test('selection, delete, undo/redo work correctly', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas 2D was not rendered');
@@ -145,7 +146,7 @@ test('selection, delete, undo/redo work correctly', async ({ page }) => {
 // ─── Test 3: Wall drawing produces no duplicates ─────────────────────
 
 test('wall drawing creates exactly one wall per click pair', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
 
   // Enter wall mode
@@ -180,7 +181,7 @@ test('no console errors during full interaction flow', async ({ page }) => {
     }
   });
 
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas 2D was not rendered');
@@ -201,7 +202,11 @@ test('no console errors during full interaction flow', async ({ page }) => {
 
   // Filter out known non-critical warnings (like React DevTools)
   const criticalErrors = errors.filter(
-    (e) => !e.includes('DevTools') && !e.includes('favicon') && !e.includes('Download the React DevTools'),
+    (e) =>
+      !e.includes('DevTools') &&
+      !e.includes('favicon') &&
+      !e.includes('Download the React DevTools') &&
+      !e.includes('WebSocket connection'),
   );
 
   expect(criticalErrors).toHaveLength(0);

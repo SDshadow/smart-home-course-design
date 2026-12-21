@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openEditor } from './editor-session';
 
 const drawSegment = async (
   canvas,
@@ -28,7 +29,7 @@ const dragCatalogItemToCanvas = async (
 };
 
 test('recreates the reference house layout and keeps 2D interactions stable', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
 
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();

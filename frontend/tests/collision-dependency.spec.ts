@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openEditor } from './editor-session';
 
 /**
  * Tests for collision engine and parametric dependency system.
@@ -33,7 +34,7 @@ const dragCatalogItemToCanvas = async (
 // ─── Test 1: Two sofas don't overlap after drag ──────────────────────
 
 test('collision engine prevents furniture overlap', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas 2D was not rendered');
@@ -79,7 +80,7 @@ test('collision engine prevents furniture overlap', async ({ page }) => {
 // ─── Test 2: Door near wall gets attachment badge ────────────────────
 
 test('door placed near wall shows attachment indicator', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas 2D was not rendered');
@@ -111,7 +112,7 @@ test('door placed near wall shows attachment indicator', async ({ page }) => {
 // ─── Test 3: Wall drag propagates to children ────────────────────────
 
 test('moving a wall also moves attached objects', async ({ page }) => {
-  await page.goto('/');
+  await openEditor(page);
   const canvas = page.getByTestId('canvas-2d');
   const canvasBox = await canvas.boundingBox();
   if (!canvasBox) throw new Error('Canvas 2D was not rendered');

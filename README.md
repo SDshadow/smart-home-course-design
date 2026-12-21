@@ -817,8 +817,13 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/ha-service-call.spec.ts`：模拟服务注册表与调用响应，验证字段生成、实体/设备目标、成功/失败状态与详情页入口
 - `tests/ha-dashboard-cards.spec.ts`：模拟布局/实体接口，验证卡片隐藏/排序持久化与下次加载应用
 - `tests/ha-command-palette.spec.ts`：模拟实体接口，验证 Ctrl+K、页面/实体搜索、箭头选择、回车跳转与 Esc 关闭
+- `tests/editor-session.ts`：旧版编辑器用例的登录鉴权与 API mock 公共助手
+- `tests/collision-dependency.spec.ts`：碰撞引擎阻止家具重叠、门贴墙指示与移动墙体联动
+- `tests/editor-edge-cases.spec.ts`：2D 户型重建、家具/门窗放置、保存与 2D 交互稳定性
+- `tests/full-house-flow.spec.ts`：完整建房流程、选择/删除/撤销重做、墙体绘制不重复与无控制台错误
+- `tests/perfect-house.spec.ts`：L/T 形墙体、门窗吸附、墙体移动/删除联动与家具防重叠
 
-前端保留 Home3D 原有 Playwright 用例；改造后建议按 `frontend/tests/` 逐步补齐登录、持久化与设备控制流程。
+前端 Home3D 原有 Playwright 用例与新增门禁用例现均可直接运行；`openEditor` 助手统一处理登录态与 `/api/*` mock。
 
 ---
 
@@ -835,7 +840,7 @@ npx playwright test tests/automation-editor.spec.ts
 ## 9. 最终验收
 
 - 路线图 H1–H6、H7.1–H7.8 与 H8.1–H8.4 完成
-- 后端 102 passed；前端单元 39 passed；新功能 E2E 36 passed
+- 后端 111 passed；前端单元 39 passed；全量 E2E 48 passed
 - 第 13 周检查二（可运行版本1）已通过：设备控制、状态同步、控制面板与 3D 全景；报告见 `docs/week13/`
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)

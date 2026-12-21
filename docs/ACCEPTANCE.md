@@ -35,9 +35,9 @@
 
 | 范围 | 结果 |
 |---|---|
-| 后端 pytest | **102 passed** |
+| 后端 pytest | **111 passed** |
 | 前端单元测试 | **39 passed** |
-| 新功能 Playwright E2E | **36 passed** |
+| Playwright E2E（全量） | **48 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
 
