@@ -17,7 +17,7 @@ import {
 export const APP_LINKS = [
   { to: '/view3d', label: '全景首页', icon: Box },
   { to: '/dashboard', label: '概览', icon: Gauge },
-  { to: '/editor', label: '户型编辑', icon: LayoutDashboard },
+  { to: '/editor', label: '户型编辑', icon: LayoutDashboard, newTab: true },
   { to: '/devices', label: '设备中心', icon: SlidersHorizontal },
   { to: '/entities', label: '实体', icon: Boxes },
   { to: '/linkage', label: '智能联动', icon: Bolt },

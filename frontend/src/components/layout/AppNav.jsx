@@ -55,16 +55,29 @@ export default function AppNav() {
       </NavLink>
 
       <nav className="app-nav-links lg-dock">
-        {APP_LINKS.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) => `app-nav-link ${isActive ? 'active' : ''}`}
-          >
-            {React.createElement(Icon, { size: 15 })}
-            {label}
-          </NavLink>
-        ))}
+        {APP_LINKS.map(({ to, label, icon: Icon, newTab }) =>
+          newTab ? (
+            <a
+              key={to}
+              href={to}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="app-nav-link"
+            >
+              {React.createElement(Icon, { size: 15 })}
+              {label}
+            </a>
+          ) : (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) => `app-nav-link ${isActive ? 'active' : ''}`}
+            >
+              {React.createElement(Icon, { size: 15 })}
+              {label}
+            </NavLink>
+          ),
+        )}
       </nav>
 
       <div className="app-nav-right">
