@@ -106,7 +106,7 @@ export default function Entities() {
   return (
     <div className="app-page">
       <AppNav />
-      <main className="page-body">
+      <main className="page-body entities-page">
         <div className="page-heading">
           <div>
             <h2>实体</h2>
