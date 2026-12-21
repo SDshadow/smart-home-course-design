@@ -126,15 +126,6 @@ class BackupSnapshotCreateRequest(BaseModel):
     label: str = Field(default="手动快照", min_length=1, max_length=128)
 
 
-class ConversationCreateRequest(BaseModel):
-    title: str = Field(default="新的对话", min_length=1, max_length=128)
-
-
-class ConversationMessageRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=500)
-    room: str | None = Field(default=None, max_length=32)
-
-
 class VacuumStartRequest(BaseModel):
     speed: float | None = Field(default=None, ge=50, le=800)
 

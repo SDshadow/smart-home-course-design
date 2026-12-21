@@ -11,14 +11,14 @@
 - **H3 可观测性**：实体统计、Logbook、历史保留、通知中心持久化、审计日志查询
 - **H4 仪表盘**：区域实体卡片、快捷场景、自动化摘要、布局持久化、拖拽排序、移动端布局
 - **H5 安全与运维**：admin / member / guest 权限矩阵、长期 API Token、登录限流与锁定、配置备份/恢复与快照、健康检查指标
-- **H6 Assist**：11 个 HA 意图、多轮对话 API、实体别名与消歧、浏览器 Web Speech 语音页、危险操作确认与白名单
+- **H6 自然语言控制**：11 个 HA 意图、实体别名与消歧、危险操作确认与白名单（语音助手及 Assist 对话/语音接口已移除）
 - **H7.1 HA 状态契约**：`GET /api/states`、WebSocket `get_states` / `subscribe_events` / `state_changed`
 - **H7.2 HA 服务注册表**：`GET /api/services`、`POST /api/services/{domain}/{service}`，entity/device/area 目标与逐实体执行结果
 - **H7.3 HA 注册表视图**：`/api/config/areas|devices|entities`、区域/平台筛选与实体 `entity_category`
 - **H7.4 HA 共享卡片**：`EntityCard`/`EntityRow`/`AreaCard`、状态色与密度 tokens、Dashboard 与实体列表接入
 - **H7.5 MoreInfo 弹窗**：实体状态/属性/历史曲线/快捷动作，遮罩与 ESC 关闭，Dashboard 与实体列表入口
 - **H7.6 注册表页面**：`/entities` 区域实体合并页（按区域聚合设备/实体/运行中统计，旧 `/areas` 重定向）、`/devices/:id` 设备详情、实体详情复用共享 MoreInfo
-- **简化导航**：主导航保留全景首页、概览、户型编辑、设备中心、语音、实体、智能联动 7 个入口；场景与自动化合并为 `/linkage` 页签页；日志、通知、审计、环境、集成、设置收进右上角「更多」菜单
+- **简化导航**：主导航保留全景首页、概览、户型编辑、设备中心、实体、智能联动 6 个入口；场景与自动化合并为 `/linkage` 页签页；日志、通知、审计、环境、集成、设置收进右上角「更多」菜单
 - **登录全景首页**：登录后默认进入 `/view3d`，顶部实时显示当前日期、时间、天气状态与湿度，3D 全景为主体视图
 - **Lens 光感主题**：参考 design-systems 项目的 Lens 体系（MIT），采用基础版雾蓝背景 `#cfdeed`、白色玻璃次级表面与薄荷绿强调色 `#2f9e6a`，登录页、导航、卡片、表格、弹窗和 3D 全景统一提亮
 - **Lens 组件抄写**：按 Lens 组件板复刻按钮、圆形图标按钮、拨动开关、选择胶囊/页签、进度条、状态选择块与凹陷选项等并替换现有控件；不实现 WebGL 背景、指针折射、涟漪等额外动态层
@@ -35,9 +35,9 @@
 
 | 范围 | 结果 |
 |---|---|
-| 后端 pytest | **111 passed** |
-| 前端单元测试 | **39 passed** |
-| Playwright E2E（全量） | **48 passed** |
+| 后端 pytest | **107 passed** |
+| 前端单元测试 | **30 passed** |
+| Playwright E2E（全量） | **45 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
 
@@ -51,7 +51,6 @@
 - 角色访问（3）
 - 配置备份（1）
 - NL 危险操作确认与白名单（2）
-- 语音助手（3）
 - 3D 渲染冒烟（1）
 - 2.5D 全景只读视图（1）
 
@@ -87,7 +86,6 @@
 - 设备中心：http://localhost:8080/devices
 - 实体：http://localhost:8080/entities
 - 自动化：http://localhost:8080/automations
-- 语音助手：http://localhost:8080/assist
 - 日志：http://localhost:8080/logbook
 - 通知：http://localhost:8080/notifications
 - 审计：http://localhost:8080/audit
@@ -98,11 +96,10 @@
 
 ## 本轮端到端实测
 
-- Assist 文本指令「打开主卧灯」→ 创建对话、返回回复与 `hassIntent`
+- 设备中心自然语言指令「打开主卧灯」→ 返回解析结果与 `hassIntent` 并执行
 - 「打开主灯」→ 返回多房间候选，不静默执行
 - 「打开客厅主灯」→ 别名最长匹配并执行
 - 「打开电视柜插座」→ 返回危险确认面板与 HMAC 令牌；确认后执行；篡改令牌返回 `422`
-- `/assist` 页面可语音识别、文字回退、TTS 播报开关
 - 登录连续失败 5 次 → `429` 且带 `Retry-After`
 - API Token 创建后可调用接口，撤销后失效
 - 配置导出、快照创建/删除正常
@@ -137,9 +134,7 @@
 
 ## 已知限制
 
-- 原 Home3D 户型编辑器的 12 个历史 Playwright 用例仍为既有失败，未纳入本轮门禁；新功能与 F1–F5 主路径不受影响。
-- 浏览器 Web Speech 依赖浏览器实现，Chrome/Edge 支持较好；不支持时自动回退到文字输入。
-- 语音识别在非安全上下文（非 localhost / 非 HTTPS）可能被浏览器禁用。
+- 原 Home3D 户型编辑器 Playwright 用例已补齐登录态与 mock，全部纳入全量 E2E。
 - 登录限流状态保存在进程内存，多 worker 各自计数；审计记录持久化。
 - 自动快照按天运行，保留份数由 `BACKUP_SNAPSHOT_RETENTION` 控制。
 

@@ -25,7 +25,7 @@
 ### 选做（E1 / E3）
 
 - **E1 环境感知与自适应**：模拟温度、湿度、光照、人体存在；高湿自动除湿、光线不足且有人自动开灯、无人自动关灯；规则带优先级、冷却时间；用户手动操作后自动策略进入 **接管 TTL**（默认 30 分钟）让位。
-- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关等危险操作需要 HMAC 确认令牌，设备类型可通过 `ASSIST_ALLOWED_TYPES` 白名单收紧；`/api/assist` 对话接口支持多轮上下文复用；设备短名别名（如“主灯”）与房间/设备消歧由 `/api/nl/execute` 统一处理；`/assist` 语音前端用浏览器 Web Speech 识别中文并可选播报回复；浏览器云端识别不可用（如 `network` 错误）时可改用后端 Vosk 离线模型识别。
+- **E3 自然语言控制**：`把客厅空调调到26度` → `{room, type, capability, value}` 四元组，并附带 `hassIntent`（如 `HassSetTemperature` / `HassTurnOn`）；大模型可选（环境变量配置 OpenAI 兼容接口），不可用时自动降级为关键词解析；多设备/全关等危险操作需要 HMAC 确认令牌，设备类型可通过 `ASSIST_ALLOWED_TYPES` 白名单收紧；设备短名别名（如“主灯”）与房间/设备消歧由 `/api/nl/execute` 统一处理。
 
 ---
 
@@ -89,15 +89,6 @@ npm run dev
 | `member` | `member123` | 普通成员 |
 | `guest` | `guest123` | 访客（只读） |
 
-- 离线语音识别（可选）：浏览器 Web Speech 依赖外部网络；若需完全离线语音输入，安装 Vosk 模型后启动即可：
-
-```powershell
-cd backend
-.\.venv\Scripts\pip install -r requirements.txt
-.\tools\download_speech_model.ps1
-```
-
-> 未安装模型时语音页仍可用浏览器 Web Speech 或文字输入；模型目录可通过环境变量 `SPEECH_MODEL_DIR` 覆盖，`backend/models/` 已加入 `.gitignore`。
 > 本地默认数据库为 `backend/smart_home.db`（SQLite）；容器通过 `DATABASE_URL` 使用 PostgreSQL。首次启动会自动建表并写入演示家庭：11 个区域、131 个图元、88 件家具、38 台设备、5 个场景和 4 条自动规则。
 
 ---
@@ -111,8 +102,8 @@ smart-home/
 │   │   ├── api/              # client / endpoints / WebSocket
 │   │   ├── components/       # canvas、layout、devices
 │   │   ├── engine/           # Home3D 约束/碰撞/依赖引擎（保留）
-│   │   ├── hooks/            # 户型持久化适配器 / 语音识别封装
-│   │   ├── pages/            # Login / Editor / Devices / Assist / Scenes / Settings 等
+│   │   ├── hooks/            # 户型持久化适配器
+│   │   ├── pages/            # Login / Editor / Devices / Dashboard / Entities / Linkage 等
 │   │   └── store/            # design / UI / auth / device / catalog / floorplan
 │   ├── Dockerfile
 │   └── nginx.conf
@@ -481,40 +472,21 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - `queues` 暴露自动化待触发队列、MQTT 待处理触发器与 WebSocket 连接数，便于容器探针和排障
 - 数据库检查失败、已启用但未连接的 MQTT、或自动化引擎最近一次 tick 失败时返回 `degraded` 并列出原因；HTTP 仍为 `200`，探针可读取 JSON 决定告警策略
 
-### 4.18 Assist 意图注册表
+### 4.18 自然语言意图注册表
 
 - `backend/app/strategy/intents.py` 维护稳定的 HA 风格意图：`HassTurnOn`、`HassTurnOff`、`HassToggle`、`HassSetTemperature`、`HassSetBrightness`、`HassSetColorTemperature`、`HassSetHumidity`、`HassSetFanSpeed`、`HassSetVolume`、`HassSetPosition`、`HassGetState`
 - `GET /api/nl/intents` 返回意图名称、说明、服务、支持领域、`valueKey` 与 `dangerous` 标记，供前端/外部客户端发现能力
 - `parse_intent()` 与 LLM 解析结果都会附带 `hassIntent`：包含 `name/service/domain/serviceData/slots`；例如“把客厅空调调到26度”返回 `HassSetTemperature` 与 `{"temperature": 26}`
 - 所有设备/全部关闭等需要确认的指令会把 `hassIntent.dangerous` 置为 `true`，为后续 H6.5 危险操作确认提供统一入口
 
-### 4.19 Assist 对话 API 与多轮上下文
+### 4.19 实体别名与房间/设备消歧
 
-- `POST /api/assist/conversations` 创建对话，`GET /api/assist/conversations` 列出当前用户对话，`GET /api/assist/conversations/{id}` 返回消息历史
-- `POST /api/assist/conversations/{id}/messages` 追加一条用户消息，返回助手回复、解析结果、`hassIntent` 与更新后的上下文；消息持久化在 `conversations` / `conversation_messages`
-- 多轮上下文记住最近一次明确的房间与设备类型：先“把客厅空调调到26度”，再说“调到24度”会自动复用 `客厅 / ac`，并返回 `usedContext`、`followUp`
-- “所有/全部”指令不会继承房间上下文，仍按全局目标解析并返回 `needsConfirmation`，避免把“关闭所有灯”误缩窄到上一个房间
-- 对话按家庭与用户隔离，其他用户访问返回 `404`；空白消息返回 `422`
-
-### 4.20 实体别名与房间/设备消歧
-
-- `GET /api/assist/aliases` 返回每台设备的派生别名：完整设备名（如 `客厅主灯`）与去掉房间前缀的短名（如 `主灯`），同时带房间、类型与实体 ID
+- 后端为每台设备派生别名：完整设备名（如 `客厅主灯`）与去掉房间前缀的短名（如 `主灯`），同时带房间、类型与实体 ID
 - `POST /api/nl/execute` 会优先匹配文本中的设备别名；最长别名优先，所以“打开客厅主灯”不会误匹配其他房间的“主灯”
 - 没有明确设备且匹配到多个目标时返回 `requiresDisambiguation: true`、`candidates` 与 `rooms`，不再静默控制全部设备；“所有/全部”指令仍按多设备确认流程处理
 - 只给房间不给设备（如“打开客厅”）同样返回候选设备列表；可补充房间或完整设备名后重试
-- Assist 对话接口的 `resolution` 字段同步返回候选与 `source`（`alias` / `filter`），回复中会提示用户选择具体设备
 
-### 4.21 语音前端（浏览器 Web Speech + 后端离线 Vosk 回退）
-
-- `/assist` 语音助手页：左侧对话列表、右侧聊天气泡，复用 `GET/POST /api/assist/conversations` 与消息接口保存多轮上下文
-- 话筒按钮使用 `window.SpeechRecognition || window.webkitSpeechRecognition`，语言固定 `zh-CN`；`interimResults` 实时显示“识别中”，最终结果去除尾部标点后自动发送
-- 不支持 Web Speech 的浏览器自动降级为文字输入并禁用话筒；`not-allowed`、`no-speech`、`audio-capture` 等错误码转换为中文提示
-- 助手回复可用 `speechSynthesis` 播报，默认开启、可一键关闭；气泡展示 `hassIntent` 服务名与“沿用了上一轮上下文”标记
-- 离线回退：`GET /api/speech/status` 上报 Vosk 模型是否可用；可用时语音页改为本地录音（MediaRecorder → decodeAudioData → 16kHz 单声道 WAV，见 `frontend/src/utils/pcm.js`），`POST /api/speech/transcribe` 返回识别文本。模型默认 `backend/models/vosk-model-small-cn-0.22`，用 `tools/download_speech_model.ps1` 下载；Windows 中文目录下 Vosk 无法加载时自动改用 ASCII 临时目录 junction/复制
-- 默认不依赖外部语音服务：浏览器识别不可用时自动降级为文字输入或后端 Vosk 离线识别；语音页只负责识别与对话展示，真正的设备执行统一走 `/api/nl/execute` 的白名单与确认令牌
-- 页面与导航独立于 F1–F5 演示路径，不改变原有户型编辑、设备、场景与自然语言执行流程
-
-### 4.22 危险操作确认与白名单
+### 4.20 危险操作确认与白名单
 
 - 安全策略集中在 `backend/app/strategy/safety.py`：`ASSIST_ALLOWED_TYPES` 非空时只允许列出的设备类型，空列表表示不限制；`ASSIST_CONFIRM_TYPES`（默认 `socket`）中的类型即使只命中一台设备也视为高危
 - 全局/多设备指令（如“关闭所有灯”）与高危类型动作返回 `requiresConfirmation`、`dangerousReasons`、`targets`，以及绑定本次请求的 `confirmationToken` 和 `confirmationExpiresAt`
@@ -641,7 +613,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 
 ### 4.33 简化导航与智能联动入口
 
-- 顶部主导航只保留客户日常使用的 7 个入口：全景首页、概览、户型编辑、设备中心、语音、实体、智能联动
+- 顶部主导航只保留客户日常使用的 6 个入口：全景首页、概览、户型编辑、设备中心、实体、智能联动
 - 场景与自动化合并到 `/linkage`「智能联动」页，页内用「一键场景 / 自动化」两个页签切换；旧 `/scenes`、`/automations` 路由自动重定向到对应页签
 - 日志、通知、审计、环境、集成、设置收进右上角「更多」菜单，管理员才可见审计入口；未读通知角标显示在「更多」按钮上
 - 运维页面仍保留原路由与全部能力，只是不再占用主导航；移动端「更多」按钮保持可用
@@ -725,10 +697,6 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 | GET/PUT | `/api/settings` | 温控/环境配置，热更新（修改需 `edit`） |
 | GET | `/api/nl/intents` | HA 风格意图注册表（名称/服务/领域/valueKey） |
 | POST | `/api/nl/parse`、`/api/nl/execute` | 自然语言解析/执行（执行需 `control`，危险操作返回 `confirmationToken`，白名单见 `ASSIST_ALLOWED_TYPES`） |
-| GET | `/api/assist/aliases` | 设备完整名/短名别名、房间、类型与实体 ID |
-| GET/POST | `/api/assist/conversations` | 列出/创建 Assist 对话 |
-| GET | `/api/assist/conversations/{id}` | 对话详情与消息历史 |
-| POST | `/api/assist/conversations/{id}/messages` | 追加消息并使用多轮上下文解析 |
 | WS | `/ws/state?token=` | 设备状态、环境、场景进度推送；支持 `get_states` / `subscribe_events`（`state_changed`） |
 
 完整 Schema 见 `http://localhost:8000/docs`。
@@ -782,8 +750,7 @@ cd backend
 - `tests/test_services.py`：服务注册表字段/selector、实体/设备/区域目标、服务数据与目标校验、访客 403
 - `tests/test_config_registry.py`：区域/设备/实体注册表字段、区域与平台关联、`diagnostic` 分类、筛选与鉴权
 - `tests/test_intents.py`：意图注册表接口、HA 服务映射、关键词解析 `hassIntent` 注记与 serviceData
-- `tests/test_assist.py`：对话创建/列表/消息历史、多轮房间/设备上下文复用、全局指令不继承上下文与用户隔离
-- `tests/test_disambiguation.py`：别名派生、最长别名优先、房间/设备多目标消歧、候选列表与对话 resolution
+- `tests/test_disambiguation.py`：最长别名优先、房间/设备多目标消歧与候选列表
 
 前端测试（可视化自动化编辑器单元测试 + 浏览器表单流程）：
 
@@ -796,12 +763,9 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/unit/automationDraft.test.js`：表单 draft ↔ 引擎 JSON 转换、校验、高级模式回退
 - `tests/unit/dashboardLayout.test.js`：Dashboard 区块归一化、显隐切换、拖拽重排与排序边界；实体卡片 hidden/order 归一化、显隐、排序与渲染过滤
 - `tests/unit/permissions.test.js`：角色权限矩阵、API 权限回退与角色标签
-- `tests/unit/speech.test.js`：语音识别构造器探测、final/interim 结果合并、ASR 标点归一化与错误码文案
-- `tests/unit/pcm.test.js`：本地录音回退的 16kHz 单声道 WAV 编码、重采样、声道混合与 30 秒截断
 - `tests/unit/haTokens.test.js`：实体状态 tone 映射、unknown/unavailable 区分与密度 tokens
 - `tests/unit/registry.test.js`：注册表实体与 HA 状态合并、缺省状态、区域分组
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
-- `tests/assist-voice.spec.ts`：模拟 Web Speech 与 Assist API，验证识别后自动发送、TTS 播报、多轮上下文与不支持时的文字降级
 - `tests/nl-safety.spec.ts`：模拟 API，验证危险指令确认面板、令牌随文本失效、确认后执行以及白名单拦截提示
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 - `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
@@ -840,7 +804,7 @@ npx playwright test tests/automation-editor.spec.ts
 ## 9. 最终验收
 
 - 路线图 H1–H6、H7.1–H7.8 与 H8.1–H8.4 完成
-- 后端 111 passed；前端单元 39 passed；全量 E2E 48 passed
+- 后端 107 passed；前端单元 30 passed；全量 E2E 45 passed
 - 第 13 周检查二（可运行版本1）已通过：设备控制、状态同步、控制面板与 3D 全景；报告见 `docs/week13/`
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)

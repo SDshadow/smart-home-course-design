@@ -9,7 +9,6 @@ const Entities = lazy(() => import('./pages/Entities'));
 const EntityDetail = lazy(() => import('./pages/EntityDetail'));
 const Linkage = lazy(() => import('./pages/Linkage'));
 const Audit = lazy(() => import('./pages/Audit'));
-const Assist = lazy(() => import('./pages/Assist'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Logbook = lazy(() => import('./pages/Logbook'));
 const Notifications = lazy(() => import('./pages/Notifications'));
@@ -124,14 +123,6 @@ export default function App() {
           element={
             <RequireAuth>
               <Navigate to="/entities" replace />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/assist"
-          element={
-            <RequireAuth>
-              <Assist />
             </RequireAuth>
           }
         />

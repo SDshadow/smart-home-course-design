@@ -81,8 +81,6 @@ class Settings(BaseSettings):
     assist_confirm_types: list[str] = ["socket"]
     assist_confirm_ttl_s: int = 120
 
-    # Offline speech recognition model directory; empty = backend/models/vosk-model-small-cn-0.22
-    speech_model_dir: str | None = None
 
     vacuum_enabled: bool = True
     vacuum_tick_s: float = 0.25

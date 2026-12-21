@@ -53,13 +53,12 @@
 - [x] H5.4 配置备份/恢复（导出 JSON、定时快照）
 - [x] H5.5 健康检查与指标：`/api/health` 扩展、队列/WS/MQTT 指标
 
-## H6 Assist / 语音
+## H6 自然语言控制
 
 - [x] H6.1 意图注册表：`HassTurnOn`、`HassTurnOff`、`HassSetTemperature` 等
-- [x] H6.2 对话 API 与多轮上下文
 - [x] H6.3 实体别名与房间/设备消歧
-- [x] H6.4 语音前端（浏览器 Web Speech / 可选 Whisper）
 - [x] H6.5 危险操作确认与白名单
+- [x] 语音助手（对话 API 与浏览器语音页）已按需求移除，自然语言控制保留在设备中心
 
 ## 当前迭代
 
@@ -93,10 +92,8 @@
 - 登录防护：用户名+IP 失败锁定、IP 滑动窗口限流、`429 Retry-After`、成功清零，失败/锁定/拦截写入审计
 - 配置备份/恢复：`GET /api/backup/export` 导出脱敏 JSON、`POST /api/backup/restore` 覆盖恢复、手动/定时 `config_snapshots` 快照与保留策略、设置页管理员备份面板
 - 健康检查与指标：`/api/health` 返回数据库延迟、WS 客户端、MQTT 发布/重连、自动化运行/待触发队列与 degraded 原因
-- Assist 意图注册表：`HassTurnOn/HassTurnOff/HassSetTemperature` 等 11 个意图、`/api/nl/intents` 发现接口、解析结果 `hassIntent` 注记
-- Assist 对话 API：`conversations` / `conversation_messages` 持久化、`POST /api/assist/conversations/{id}/messages` 多轮上下文复用、全局指令上下文隔离、按用户隔离
-- 实体别名与消歧：`/api/assist/aliases` 派生完整名/房间前缀短名、最长别名优先、多目标返回候选房间/设备、`/api/nl/execute` 与对话 resolution 统一复用
-- 语音前端：`/assist` 页面接入浏览器 Web Speech（`zh-CN`、实时 interim、final 自动发送）、文字降级与错误提示、`speechSynthesis` 回复播报、对话多轮上下文与 `hassIntent` 展示
+- 自然语言意图注册表：`HassTurnOn/HassTurnOff/HassSetTemperature` 等 11 个意图、`/api/nl/intents` 发现接口、解析结果 `hassIntent` 注记
+- 实体别名与消歧：派生完整名/房间前缀短名、最长别名优先、多目标返回候选房间/设备、`/api/nl/execute` 统一处理
 - 危险操作确认与白名单：HMAC 确认令牌绑定用户/文本/设备、`ASSIST_ALLOWED_TYPES` 设备类型白名单、`ASSIST_CONFIRM_TYPES` 高危类型、`assist.blocked/confirmed` 审计、设备中心确认面板与拦截提示
 - HA 状态契约：`GET /api/states` 输出 `entity_id/state/attributes/last_changed/last_reported/context`；`/ws/state` 支持 `get_states`、`subscribe_events` / `unsubscribe_events`，实体状态变化广播 `state_changed` 事件（旧/新状态）
 - HA 服务注册表：`GET /api/services` 输出 6 个领域/服务/字段/selector；`POST /api/services/{domain}/{service}` 解析 entity/device/area 目标并复用实体命令链执行，返回逐实体结果与变更状态
@@ -107,8 +104,8 @@
 - Service Call 对话框：服务/目标选择、按 selector 生成参数、pending/success/error 状态与逐实体结果；实体卡片扳手入口与实体详情页接入
 - 仪表盘卡片编辑：布局面板显示/隐藏实体卡片、上下箭头排序，`cards.hidden/order` 随布局保存并即时生效
 - 命令面板：`Ctrl/Cmd+K` 搜索中文页面与实体，↑↓/Enter/Esc 键盘导航，回车跳转页面或实体详情
-- 111 个后端测试、39 个前端单元测试、48 个全量 Playwright 用例、前端 lint/build 通过
-- 简化导航：场景与自动化合并为 `/linkage`「智能联动」页（页签切换一键场景/自动化），日志/通知/审计/环境/集成/设置收进「更多」菜单，主导航只保留 7 个高频入口
+- 107 个后端测试、30 个前端单元测试、45 个全量 Playwright 用例、前端 lint/build 通过
+- 简化导航：场景与自动化合并为 `/linkage`「智能联动」页（页签切换一键场景/自动化），日志/通知/审计/环境/集成/设置收进「更多」菜单，主导航只保留 6 个高频入口
 - 登录后全景首页：`/view3d` 作为默认落地页，顶部实时显示日期、时间、天气状态与湿度，3D 全景为主体视图
 - Lens 光感设计系统：学习 design-systems 项目（MIT）的 Lens 体系，采用「基础版 base」配色 60% `#cfdeed` 雾蓝背景 / 30% `#e3edf7` + 白色玻璃表面 / 10% `#2f9e6a` 薄荷绿强调色，统一玻璃卡片、圆角、细线阴影与弹性交互；3D 场景同步提亮
 - Lens 组件抄写：按 Lens 组件板复刻按钮、圆形图标按钮、拨动开关、选择胶囊/页签、进度条、状态选择块与凹陷选项，统一应用在导航、实体切换、联动页签、开关和概览进度条；不实现 WebGL 背景、指针折射、涟漪等动态层
