@@ -1,22 +1,8 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useUIStore } from '../../store/useUIStore';
 import { useDesignStore } from '../../store/useDesignStore';
 import { useFloorplanStore } from '../../store/useFloorplanStore';
-import {
-  Undo,
-  Redo,
-  Download,
-  Save,
-  Wand2,
-  FolderOpen,
-  Sparkles,
-  SlidersHorizontal,
-  Boxes,
-  Clapperboard,
-  Thermometer,
-  Settings,
-} from 'lucide-react';
+import { Undo, Redo, Download, Save, FolderOpen } from 'lucide-react';
 
 export default function TopBar() {
   const { projectName, setProjectName } = useUIStore();
@@ -99,7 +85,7 @@ export default function TopBar() {
   };
 
   return (
-    <div className="topbar glass">
+    <div className="topbar editor-toolbar glass">
       <input
         ref={fileInputRef}
         type="file"
@@ -108,82 +94,33 @@ export default function TopBar() {
         style={{ display: 'none' }}
       />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}>
-          <div
-            style={{
-              width: '28px',
-              height: '28px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--primary-gradient)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 8px var(--primary-glow)',
-            }}
-          >
-            <Sparkles size={14} color="white" />
-          </div>
-          <span
-            style={{
-              fontWeight: 800,
-              fontSize: '1rem',
-              letterSpacing: '-0.03em',
-              background: 'var(--primary-gradient)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}
-          >
-            智居管家
-          </span>
-        </div>
-
-        <div style={{ width: '1px', height: '20px', background: 'var(--border-color)' }} />
-
+      <div className="editor-toolbar-info">
         <input
           type="text"
           value={projectName}
           onChange={(event) => setProjectName(event.target.value)}
           className="project-name-input"
+          aria-label="项目名称"
         />
+
+        <span className="view-mode-static" title="户型编辑仅提供 2D 平面视图；3D 展示请使用全景首页">
+          2D 平面
+        </span>
+
+        <span className={`sync-pill ${syncStatus}`} title={syncMessage || '户型自动保存状态'}>
+          {syncStatus === 'saving'
+            ? '保存中…'
+            : syncStatus === 'synced'
+              ? `已同步${lastSavedAt ? ` ${new Date(lastSavedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : ''}`
+              : syncStatus === 'loading'
+                ? '加载中…'
+                : syncStatus === 'conflict'
+                  ? '版本冲突'
+                  : '保存失败'}
+        </span>
       </div>
 
-      <span className="view-mode-static" title="户型编辑仅提供 2D 平面视图；3D 展示请使用全景首页">
-        2D 平面
-      </span>
-
-      <span className={`sync-pill ${syncStatus}`} title={syncMessage || '户型自动保存状态'}>
-        {syncStatus === 'saving'
-          ? '保存中…'
-          : syncStatus === 'synced'
-            ? `已同步${lastSavedAt ? ` ${new Date(lastSavedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : ''}`
-            : syncStatus === 'loading'
-              ? '加载中…'
-              : syncStatus === 'conflict'
-                ? '版本冲突'
-                : '保存失败'}
-      </span>
-
-      <div className="topbar-nav">
-        <Link className="btn-icon tooltip-container" data-tooltip="设备中心" to="/devices">
-          <SlidersHorizontal size={15} />
-        </Link>
-        <Link className="btn-icon tooltip-container" data-tooltip="实体" to="/entities">
-          <Boxes size={15} />
-        </Link>
-        <Link className="btn-icon tooltip-container" data-tooltip="场景" to="/scenes">
-          <Clapperboard size={15} />
-        </Link>
-        <Link className="btn-icon tooltip-container" data-tooltip="环境" to="/environment">
-          <Thermometer size={15} />
-        </Link>
-        <Link className="btn-icon tooltip-container" data-tooltip="设置" to="/settings">
-          <Settings size={15} />
-        </Link>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+      <div className="editor-toolbar-actions">
         <button
           className="btn-icon tooltip-container"
           data-tooltip="撤销"
@@ -220,22 +157,6 @@ export default function TopBar() {
         <button className="btn-icon tooltip-container" data-tooltip="导出户型 JSON" onClick={handleExport}>
           <Download size={15} />
         </button>
-
-        <Link
-          to="/devices"
-          className="btn btn-primary btn-glow"
-          style={{
-            padding: '7px 16px',
-            fontSize: '0.73rem',
-            marginLeft: '6px',
-            borderRadius: 'var(--radius-full)',
-            background: 'var(--primary-gradient)',
-            letterSpacing: '0.01em',
-            textDecoration: 'none',
-          }}
-        >
-          <Wand2 size={13} /> 智能控制
-        </Link>
       </div>
 
       {statusText && (

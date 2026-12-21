@@ -1,4 +1,5 @@
 import React from 'react';
+import AppNav from '../components/layout/AppNav';
 import TopBar from '../components/layout/TopBar';
 import Sidebar from '../components/layout/Sidebar';
 import PropertiesPanel from '../components/layout/PropertiesPanel';
@@ -130,19 +131,22 @@ export default function Editor() {
 
   return (
     <>
-      <div className="app-container">
-        <TopBar />
+      <div className="editor-page">
+        <AppNav />
+        <div className="app-container editor-workspace">
+          <TopBar />
 
-        <div className="main-content">
-          <Sidebar />
+          <div className="main-content">
+            <Sidebar />
 
-          <div className="canvas-container relative" id="canvas-container-inner">
-            <Canvas2D />
+            <div className="canvas-container relative" id="canvas-container-inner">
+              <Canvas2D />
 
-            <BottomBar />
+              <BottomBar />
+            </div>
+
+            <PropertiesPanel />
           </div>
-
-          <PropertiesPanel />
         </div>
       </div>
 

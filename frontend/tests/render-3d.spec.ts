@@ -102,6 +102,8 @@ test('editor is 2D-only and shows enlarged Chinese furniture labels', async ({ p
   );
 
   await page.goto('/editor');
+  await expect(page.locator('.app-nav')).toBeVisible();
+  await expect(page.getByRole('link', { name: '户型编辑' })).toHaveClass(/active/);
   await expect(page.getByTestId('canvas-2d')).toBeVisible();
   await expect(page.getByTestId('view-toggle-3d')).toHaveCount(0);
   await expect(page.getByTestId('canvas-3d')).toHaveCount(0);
