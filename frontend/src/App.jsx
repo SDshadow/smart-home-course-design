@@ -5,8 +5,6 @@ const Editor = lazy(() => import('./pages/Editor'));
 const Devices = lazy(() => import('./pages/Devices'));
 const DeviceDetail = lazy(() => import('./pages/DeviceDetail'));
 const View3D = lazy(() => import('./pages/View3D'));
-const Entities = lazy(() => import('./pages/Entities'));
-const EntityDetail = lazy(() => import('./pages/EntityDetail'));
 const Linkage = lazy(() => import('./pages/Linkage'));
 const Audit = lazy(() => import('./pages/Audit'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -122,7 +120,7 @@ export default function App() {
           path="/areas"
           element={
             <RequireAuth>
-              <Navigate to="/entities" replace />
+              <Navigate to="/devices" replace />
             </RequireAuth>
           }
         />
@@ -130,7 +128,7 @@ export default function App() {
           path="/entities"
           element={
             <RequireAuth>
-              <Entities />
+              <Navigate to="/devices" replace />
             </RequireAuth>
           }
         />
@@ -138,7 +136,7 @@ export default function App() {
           path="/entities/:entityId"
           element={
             <RequireAuth>
-              <EntityDetail />
+              <Navigate to="/devices" replace />
             </RequireAuth>
           }
         />

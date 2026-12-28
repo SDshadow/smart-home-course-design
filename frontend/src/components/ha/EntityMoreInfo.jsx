@@ -82,7 +82,7 @@ export function MoreInfoHistory({
   if (points.length < 2) {
     return (
       <div className="muted">
-        该实体暂无足够的数值历史（状态型实体的变化记录在详情页历史列表）。
+        该实体暂无足够的数值历史（状态型实体仅记录状态变化）。
       </div>
     );
   }

@@ -98,14 +98,14 @@
 - HA 状态契约：`GET /api/states` 输出 `entity_id/state/attributes/last_changed/last_reported/context`；`/ws/state` 支持 `get_states`、`subscribe_events` / `unsubscribe_events`，实体状态变化广播 `state_changed` 事件（旧/新状态）
 - HA 服务注册表：`GET /api/services` 输出 6 个领域/服务/字段/selector；`POST /api/services/{domain}/{service}` 解析 entity/device/area 目标并复用实体命令链执行，返回逐实体结果与变更状态
 - HA 注册表视图：`GET /api/config/areas|devices|entities` 输出 `area_id/device_id/platform/unique_id/entity_category` 等字段，支持领域/区域/设备/平台筛选，传感器附属实体标记 `diagnostic`
-- HA 共享卡片：`EntityCard`（卡片/磁贴）、`EntityRow`、`AreaCard` + 状态色/密度 tokens；Dashboard 与实体列表统一接入，实体页新增卡片/列表视图与标准/紧凑密度切换
+- HA 共享卡片：`EntityCard`（卡片/磁贴）、`EntityRow`、`AreaCard` + 状态色/密度 tokens；Dashboard、设备中心与设备详情接入
 - MoreInfo 弹窗：实体卡片/磁贴点击打开、状态与属性、数值历史 Sparkline、快捷动作复用实体控件；遮罩/ESC/关闭按钮退出，弹窗内可跳转完整详情
-- 区域实体合并页：`/entities` 按区域聚合设备/实体/运行中统计、设备入口、实体 MoreInfo，旧 `/areas` 自动重定向、`/devices/:deviceId` 设备详情（平台/型号/identifiers/实体）；实体详情复用共享 MoreInfo 控件与属性
+- 设备中心合并实体能力：移除独立 `/entities` 页，旧 `/entities`、`/areas` 重定向到 `/devices`；设备卡片实体标签打开 MoreInfo，`/devices/:deviceId` 设备详情展示注册表元数据、关联实体与服务调用
 - Service Call 对话框：服务/目标选择、按 selector 生成参数、pending/success/error 状态与逐实体结果；实体卡片扳手入口与实体详情页接入
 - 仪表盘卡片编辑：布局面板显示/隐藏实体卡片、上下箭头排序，`cards.hidden/order` 随布局保存并即时生效
 - 命令面板：`Ctrl/Cmd+K` 搜索中文页面与实体，↑↓/Enter/Esc 键盘导航，回车跳转页面或实体详情
-- 107 个后端测试、30 个前端单元测试、45 个全量 Playwright 用例、前端 lint/build 通过
-- 简化导航：场景与自动化合并为 `/linkage`「智能联动」页（页签切换一键场景/自动化），日志/通知/审计/环境/集成/设置收进「更多」菜单，主导航只保留 6 个高频入口
+- 107 个后端测试、30 个前端单元测试、44 个全量 Playwright 用例、前端 lint/build 通过
+- 简化导航：场景与自动化合并为 `/linkage`「智能联动」页（页签切换一键场景/自动化），日志/通知/审计/环境/集成/设置收进「更多」菜单，主导航只保留 5 个高频入口
 - 登录后全景首页：`/view3d` 作为默认落地页，顶部实时显示日期、时间、天气状态与湿度，3D 全景为主体视图
 - Lens 光感设计系统：学习 design-systems 项目（MIT）的 Lens 体系，采用「基础版 base」配色 60% `#cfdeed` 雾蓝背景 / 30% `#e3edf7` + 白色玻璃表面 / 10% `#2f9e6a` 薄荷绿强调色，统一玻璃卡片、圆角、细线阴影与弹性交互；3D 场景同步提亮
 - Lens 组件抄写：按 Lens 组件板复刻按钮、圆形图标按钮、拨动开关、选择胶囊/页签、进度条、状态选择块与凹陷选项，统一应用在导航、实体切换、联动页签、开关和概览进度条；不实现 WebGL 背景、指针折射、涟漪等动态层
@@ -127,9 +127,9 @@
 - [x] H7.1 HA 状态契约：`GET /api/states` 返回 `entity_id/state/attributes/last_changed/last_reported/context`；WebSocket 支持 `get_states` 与 `subscribe_events`（`state_changed`），复用现有实体状态数据
 - [x] H7.2 服务注册表：`GET /api/services` 返回 domain/service/fields/selector；`POST /api/services/{domain}/{service}` 支持 `target`（entity/device/area）与 `data`，复用现有 EntityService，返回执行结果
 - [x] H7.3 注册表视图：`GET /api/config/areas`、`/devices`、`/entities`，返回 `id/name/area_id/device_id/platform/unique_id/entity_category/disabled_by/hidden_by` 等 HA 字段
-- [x] H7.4 前端 HA 设计变量与共享卡片：新增 `EntityCard`、`EntityRow`、`AreaCard` 和状态色/图标/密度 tokens，接入 Dashboard 与实体列表
-- [x] H7.5 MoreInfoDialog：点击实体卡片打开弹窗，展示状态、属性、历史曲线与快捷动作；支持遮罩/ESC 关闭，不跳页
-- [x] H7.6 区域实体合并页与设备详情：`/entities` 聚合区域设备/实体并提供 MoreInfo，旧 `/areas` 重定向，`/devices/:deviceId` 设备详情；导航保持中文
+- [x] H7.4 前端 HA 设计变量与共享卡片：新增 `EntityCard`、`EntityRow`、`AreaCard` 和状态色/图标/密度 tokens，接入 Dashboard、设备中心与设备详情
+- [x] H7.5 MoreInfoDialog：点击实体卡片或设备中心实体标签打开弹窗，展示状态、属性、历史曲线与快捷动作；支持遮罩/ESC 关闭，不跳页
+- [x] H7.6 设备中心与设备详情：设备卡片实体标签打开 MoreInfo，旧 `/entities`、`/areas` 重定向到 `/devices`，`/devices/:deviceId` 设备详情；导航保持精简
 - [x] H7.7 Service Call 对话框：服务选择、目标选择、按 schema 生成字段、执行状态 pending/success/error；接入实体卡片和详情页
 - [x] H7.8 仪表盘编辑与命令面板：HA 卡片添加/隐藏/排序并保存；`Ctrl/Cmd + K` 搜索实体和页面，回车跳转
 

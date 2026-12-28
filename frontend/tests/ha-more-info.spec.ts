@@ -75,6 +75,31 @@ const history = {
   ],
 };
 
+const device = {
+  id: 1,
+  name: '客厅主灯',
+  typeKey: 'light',
+  typeName: '智能灯',
+  roomId: 1,
+  roomName: '客厅',
+  online: true,
+  reportedAt: '2026-12-08T12:00:00',
+  capabilities: {
+    power: { type: 'bool', label: '开关', default: true, writable: true },
+  },
+  state: { power: true },
+  entities: [
+    { entityId: 'light.light_1', name: '客厅主灯', domain: 'light', state: 'on', unit: null },
+    {
+      entityId: 'sensor.sensor_1_temperature',
+      name: '客厅环境传感器 温度',
+      domain: 'sensor',
+      state: '26.4',
+      unit: '°C',
+    },
+  ],
+};
+
 async function mockApi(page: any, state = { light: 'on' }) {
   await page.addInitScript((currentUser: any) => {
     localStorage.setItem('smarthome_token', 'test-token');
@@ -89,7 +114,23 @@ async function mockApi(page: any, state = { light: 'on' }) {
       const method = request.method();
 
       if (path === '/api/auth/me') return route.fulfill({ json: user });
-      if (path === '/api/devices') return route.fulfill({ json: { total: 0, items: [] } });
+      if (path === '/api/devices') {
+        return route.fulfill({
+          json: {
+            total: 1,
+            items: [
+              {
+                ...device,
+                entities: device.entities.map((item) =>
+                  item.entityId === 'light.light_1'
+                    ? { ...item, state: state.light }
+                    : item,
+                ),
+              },
+            ],
+          },
+        });
+      }
       if (path === '/api/notifications') return route.fulfill({ json: { items: [], unread: 0 } });
       if (path === '/api/rooms') {
         return route.fulfill({ json: [{ id: 1, name: '客厅', icon: 'room', sortOrder: 0 }] });
@@ -154,31 +195,32 @@ async function mockApi(page: any, state = { light: 'on' }) {
   );
 }
 
-test('entity card opens MoreInfo without navigating; overlay, ESC and quick actions work', async ({ page }) => {
+test('device center entity chip opens MoreInfo without navigating; overlay, ESC and quick actions work', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/entities');
-  await expect(page.getByTestId('entity-card-light.light_1')).toBeVisible();
+  await page.goto('/devices');
+  const chip = page.getByTestId('device-entity-light.light_1');
+  await expect(chip).toBeVisible();
 
-  await page.getByTestId('entity-card-light.light_1').click();
+  await chip.click();
   const dialog = page.getByTestId('more-info-dialog');
   await expect(dialog).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe('/entities');
+  expect(new URL(page.url()).pathname).toBe('/devices');
   await expect(dialog).toContainText('客厅主灯');
   await expect(dialog).toContainText('light.light_1');
   await expect(dialog.locator('.ha-more-info-state strong')).toHaveText('开');
   await expect(page.getByTestId('more-info-attributes')).toContainText('亮度（%）');
   await expect(page.getByTestId('more-info-attributes')).toContainText('80');
-  await expect(dialog.getByRole('link', { name: '打开完整详情' })).toBeVisible();
+  await expect(dialog.getByTestId('more-info-service')).toBeVisible();
 
   await dialog.locator('.switch').first().click();
   await expect(dialog.locator('.ha-more-info-state strong')).toHaveText('关');
-  await expect(page.getByTestId('entity-card-light.light_1')).toHaveAttribute('data-tone', 'inactive');
+  await expect(chip).toContainText('关');
 
   await page.getByTestId('more-info-overlay').click({ position: { x: 8, y: 8 } });
   await expect(page.getByTestId('more-info-dialog')).toHaveCount(0);
 
-  await page.getByTestId('entity-card-light.light_1').click();
+  await chip.click();
   await expect(page.getByTestId('more-info-dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('more-info-dialog')).toHaveCount(0);
@@ -187,8 +229,8 @@ test('entity card opens MoreInfo without navigating; overlay, ESC and quick acti
 test('MoreInfo shows the numeric history curve for sensors', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/entities');
-  await page.getByTestId('entity-card-sensor.sensor_1_temperature').click();
+  await page.goto('/devices');
+  await page.getByTestId('device-entity-sensor.sensor_1_temperature').click();
 
   const dialog = page.getByTestId('more-info-dialog');
   await expect(dialog).toBeVisible();

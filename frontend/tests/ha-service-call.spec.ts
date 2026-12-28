@@ -89,6 +89,43 @@ const services = [
   },
 ];
 
+const registryDevice = {
+  id: '1',
+  name: '客厅主灯',
+  area_id: 'room_1',
+  area_name: '客厅',
+  platform: 'demo',
+  type_key: 'light',
+  model: '智能灯',
+  model_id: 'light',
+  manufacturer: null,
+  identifiers: [['light', 'light-1']],
+  online: true,
+  object_id: 'light-1',
+};
+
+const registryEntity = {
+  id: 'light.light_1',
+  entity_id: 'light.light_1',
+  unique_id: 'light_light_1_light',
+  name: '客厅主灯',
+  original_name: '客厅主灯',
+  domain: 'light',
+  key: 'light',
+  platform: 'demo',
+  device_id: '1',
+  area_id: 'room_1',
+  area_name: '客厅',
+  entity_category: null,
+  disabled_by: null,
+  hidden_by: null,
+  unit_of_measurement: null,
+  device_class: null,
+  original_device_class: null,
+  state_class: null,
+  available: true,
+};
+
 async function mockApi(page: any, options: { failColorTemp?: boolean; requests?: any[] } = {}) {
   await page.addInitScript((currentUser: any) => {
     localStorage.setItem('smarthome_token', 'test-token');
@@ -122,6 +159,22 @@ async function mockApi(page: any, options: { failColorTemp?: boolean; requests?:
       if (path === '/api/entities/light.light_1/statistics') {
         return route.fulfill({
           json: { entityId: 'light.light_1', unit: null, numeric: false, bucketMinutes: 5, stats: null, points: [] },
+        });
+      }
+      if (path === '/api/config/devices') return route.fulfill({ json: [registryDevice] });
+      if (path === '/api/config/entities') return route.fulfill({ json: [registryEntity] });
+      if (path === '/api/states') {
+        return route.fulfill({
+          json: [
+            {
+              entity_id: 'light.light_1',
+              state: 'on',
+              attributes: entity.attributes,
+              last_changed: entity.lastChanged,
+              last_reported: entity.lastReported,
+              context: { id: 'ctx-1', parent_id: null, user_id: null },
+            },
+          ],
         });
       }
       if (path === '/api/integrations/mqtt/status') {
@@ -167,7 +220,7 @@ test('card service trigger renders schema fields and executes a service call', a
   const requests: any[] = [];
   await mockApi(page, { requests });
 
-  await page.goto('/entities');
+  await page.goto('/devices/1');
   await page.getByTestId('service-call-light.light_1').click();
 
   const dialog = page.getByTestId('service-call-dialog');
@@ -202,7 +255,7 @@ test('card service trigger renders schema fields and executes a service call', a
 test('service call errors are shown without closing the dialog', async ({ page }) => {
   await mockApi(page, { failColorTemp: true });
 
-  await page.goto('/entities');
+  await page.goto('/devices/1');
   await page.getByTestId('service-call-light.light_1').click();
   await page.getByTestId('service-name').selectOption('set_color_temp');
   await page.getByTestId('service-field-color_temp_kelvin').fill('4000');
@@ -220,7 +273,7 @@ test('device target can be selected and submitted', async ({ page }) => {
   const requests: any[] = [];
   await mockApi(page, { requests });
 
-  await page.goto('/entities');
+  await page.goto('/devices/1');
   await page.getByTestId('service-call-light.light_1').click();
   await page.getByTestId('service-target-type').selectOption('device');
   await expect(page.getByTestId('service-target')).toHaveValue('1');
@@ -231,11 +284,13 @@ test('device target can be selected and submitted', async ({ page }) => {
   expect(requests[0].body.target).toEqual({ device_id: ['1'] });
 });
 
-test('entity detail page opens the same service dialog', async ({ page }) => {
+test('device entity MoreInfo opens the same service dialog', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/entities/light.light_1');
-  await page.getByTestId('open-service-call').click();
+  await page.goto('/devices/1');
+  await page.getByTestId('entity-card-light.light_1').click();
+  await expect(page.getByTestId('more-info-dialog')).toBeVisible();
+  await page.getByTestId('more-info-service').click();
 
   const dialog = page.getByTestId('service-call-dialog');
   await expect(dialog).toBeVisible();

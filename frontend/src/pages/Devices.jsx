@@ -6,6 +6,8 @@ import AppNav from '../components/layout/AppNav';
 import CapabilityControl from '../components/devices/CapabilityControl';
 import NLBar from '../components/devices/NLBar';
 import Sparkline from '../components/devices/Sparkline';
+import MoreInfoDialog from '../components/ha/MoreInfoDialog';
+import ServiceCallDialog from '../components/ha/ServiceCallDialog';
 import { catalogApi, deviceApi } from '../api/endpoints';
 import { formatTime } from '../api/client';
 import { DOMAIN_LABELS, formatEntityState } from '../constants/labels';
@@ -43,7 +45,7 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function DeviceCard({ device }) {
+function DeviceCard({ device, onOpenEntity }) {
   const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -74,7 +76,15 @@ function DeviceCard({ device }) {
     <article className={`device-card ${device.online ? '' : 'offline'}`}>
       <header>
         <div>
-          <h3>{device.name}</h3>
+          <h3>
+            <Link
+              to={`/devices/${device.id}`}
+              className="device-card-title-link"
+              data-testid={`device-detail-link-${device.id}`}
+            >
+              {device.name}
+            </Link>
+          </h3>
           <p>
             {device.typeName} · {device.roomName || '未分配房间'}
           </p>
@@ -87,14 +97,16 @@ function DeviceCard({ device }) {
       {device.entities?.length > 0 && (
         <div className="device-entities">
           {device.entities.map((entity) => (
-            <Link
+            <button
               key={entity.entityId}
-              to={`/entities/${encodeURIComponent(entity.entityId)}`}
-              className="entity-chip"
-              title={entity.entityId}
+              type="button"
+              className="entity-chip entity-chip-button"
+              title={`${entity.entityId} · 点击查看状态与历史`}
+              data-testid={`device-entity-${entity.entityId}`}
+              onClick={() => onOpenEntity(entity)}
             >
               {DOMAIN_LABELS[entity.domain] || entity.domain} · {formatEntityState(entity.domain, entity.state, entity.unit)}
-            </Link>
+            </button>
           ))}
         </div>
       )}
@@ -164,6 +176,8 @@ export default function Devices() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [importing, setImporting] = useState(false);
+  const [moreInfo, setMoreInfo] = useState(null);
+  const [serviceEntity, setServiceEntity] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -235,11 +249,16 @@ export default function Devices() {
     }
     if (query.trim()) {
       const needle = query.trim().toLowerCase();
-      list = list.filter(
-        (device) =>
-          device.name.toLowerCase().includes(needle) ||
-          (device.typeName || '').toLowerCase().includes(needle),
-      );
+      list = list.filter((device) => {
+        const haystack = [
+          device.name,
+          device.typeName,
+          ...(device.entities || []).map((entity) => `${entity.name || ''} ${entity.entityId || ''}`),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(needle);
+      });
     }
     return list.sort((a, b) => (a.roomId || 0) - (b.roomId || 0) || a.id - b.id);
   }, [byId, query, roomFilter]);
@@ -263,7 +282,7 @@ export default function Devices() {
         <div className="page-heading">
           <div>
             <h2>设备中心</h2>
-            <p>统一查看状态、下发控制命令，并观察命令执行反馈。</p>
+            <p>统一查看状态、控制设备、查看实体状态与历史，并下发命令。</p>
           </div>
           <div className={`live-banner ${connected ? 'on' : 'off'}`}>
             <Radio size={15} />
@@ -310,7 +329,7 @@ export default function Devices() {
           <label className="search-box">
             <Search size={15} />
             <input
-              placeholder="搜索设备名称或类型"
+              placeholder="搜索设备名称、类型、实体或状态"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -368,11 +387,34 @@ export default function Devices() {
             </h3>
             <div className="device-grid">
               {list.map((device) => (
-                <DeviceCard key={device.id} device={device} />
+                <DeviceCard
+                  key={device.id}
+                  device={device}
+                  onOpenEntity={setMoreInfo}
+                />
               ))}
             </div>
           </section>
         ))}
+
+        {moreInfo && (
+          <MoreInfoDialog
+            entity={moreInfo}
+            onClose={() => setMoreInfo(null)}
+            onUpdated={() => fetchAll()}
+            onService={(detail) => {
+              setMoreInfo(null);
+              setServiceEntity(detail);
+            }}
+          />
+        )}
+        {serviceEntity && (
+          <ServiceCallDialog
+            entity={serviceEntity}
+            onClose={() => setServiceEntity(null)}
+            onSuccess={() => fetchAll()}
+          />
+        )}
       </main>
     </div>
   );

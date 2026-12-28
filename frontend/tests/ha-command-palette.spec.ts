@@ -72,6 +72,58 @@ async function mockApi(page: any) {
           json: { entityId: 'light.light_1', unit: null, numeric: false, bucketMinutes: 5, stats: null, points: [] },
         });
       }
+      if (path === '/api/config/devices') {
+        return route.fulfill({
+          json: [
+            {
+              id: '1',
+              name: '客厅主灯',
+              area_id: 'room_1',
+              area_name: '客厅',
+              platform: 'demo',
+              type_key: 'light',
+              model: '智能灯',
+              model_id: 'light',
+              identifiers: [['light', 'light-1']],
+              online: true,
+              object_id: 'light-1',
+            },
+          ],
+        });
+      }
+      if (path === '/api/config/entities') {
+        return route.fulfill({
+          json: [
+            {
+              id: 'light.light_1',
+              entity_id: 'light.light_1',
+              unique_id: 'light_light_1_light',
+              name: '客厅主灯',
+              domain: 'light',
+              key: 'light',
+              platform: 'demo',
+              device_id: '1',
+              area_id: 'room_1',
+              area_name: '客厅',
+              available: true,
+            },
+          ],
+        });
+      }
+      if (path === '/api/states') {
+        return route.fulfill({
+          json: [
+            {
+              entity_id: 'light.light_1',
+              state: 'on',
+              attributes: entity.attributes,
+              last_changed: entity.lastChanged,
+              last_reported: entity.lastReported,
+              context: { id: 'ctx-1', parent_id: null, user_id: null },
+            },
+          ],
+        });
+      }
       if (path === '/api/integrations/mqtt/status') {
         return route.fulfill({ json: { enabled: true, connected: true, host: 'mqtt', port: 1883 } });
       }
@@ -103,9 +155,9 @@ async function mockApi(page: any) {
 test('Ctrl+K searches pages and entities and navigates on Enter', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/entities');
-  await expect(page.getByRole('heading', { name: '实体', exact: true, level: 2 })).toBeVisible();
-  await expect(page.getByText('客厅主灯').first()).toBeVisible();
+  await page.goto('/devices');
+  await expect(page.getByRole('heading', { name: '设备中心' })).toBeVisible();
+  await expect(page.getByTestId('nl-input')).toBeVisible();
   await page.keyboard.press('Control+K');
 
   const palette = page.getByTestId('command-palette');
@@ -125,16 +177,16 @@ test('Ctrl+K searches pages and entities and navigates on Enter', async ({ page 
   await expect(entityItem).toContainText('客厅主灯');
   await page.keyboard.press('Enter');
 
-  await expect(page).toHaveURL(/\/entities\/light\.light_1$/);
+  await expect(page).toHaveURL(/\/devices\/1$/);
   await expect(page.getByRole('heading', { name: '客厅主灯' })).toBeVisible();
 });
 
 test('ArrowDown changes the active result and Escape closes the palette', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/entities');
-  await expect(page.getByRole('heading', { name: '实体', exact: true, level: 2 })).toBeVisible();
-  await expect(page.getByText('客厅主灯').first()).toBeVisible();
+  await page.goto('/devices');
+  await expect(page.getByRole('heading', { name: '设备中心' })).toBeVisible();
+  await expect(page.getByTestId('nl-input')).toBeVisible();
   await page.keyboard.press('Control+K');
   await expect(page.getByTestId('command-palette')).toBeVisible();
 

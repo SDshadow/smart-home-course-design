@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 
 import {
@@ -16,7 +15,7 @@ import { entityApi } from '../../api/endpoints';
  * HA-like MoreInfo dialog. Shows live state, attributes, history curve and the
  * existing entity quick controls without leaving the current page.
  */
-export default function MoreInfoDialog({ entity, onClose, onUpdated }) {
+export default function MoreInfoDialog({ entity, onClose, onUpdated, onService }) {
   const entityId = entity?.entityId;
   const [detail, setDetail] = useState(entity);
   const [history, setHistory] = useState([]);
@@ -135,9 +134,16 @@ export default function MoreInfoDialog({ entity, onClose, onUpdated }) {
         </section>
 
         <footer className="ha-more-info-foot">
-          <Link to={`/entities/${encodeURIComponent(entityId)}`} className="link-button">
-            打开完整详情
-          </Link>
+          {onService && (
+            <button
+              type="button"
+              className="btn-ghost"
+              data-testid="more-info-service"
+              onClick={() => onService({ ...detail, entityId })}
+            >
+              调用服务
+            </button>
+          )}
           <button type="button" className="btn-ghost" onClick={onClose}>
             关闭
           </button>

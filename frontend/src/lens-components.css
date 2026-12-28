@@ -1040,6 +1040,31 @@ input[type='range']::-moz-range-thumb {
   color: var(--sh-text);
 }
 
+/* ---------- device center merged entity controls ---------- */
+.device-card-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.device-card-title-link:hover {
+  color: var(--sh-accent);
+}
+
+button.entity-chip-button {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.3;
+  transition: color var(--lg-duration-fast) ease, background var(--lg-duration-fast) ease,
+    border-color var(--lg-duration-fast) ease;
+}
+
+.ha-more-info-foot {
+  align-items: center;
+  justify-content: flex-end;
+}
+
 .editor-toolbar .sync-pill {
   flex: none;
 }
@@ -1054,128 +1079,5 @@ input[type='range']::-moz-range-thumb {
 
   .editor-toolbar .project-name-input {
     width: 130px;
-  }
-}
-
-/* ---------- entities page breathing room ---------- */
-.entities-page {
-  padding-top: 34px;
-  gap: 22px;
-}
-
-.entities-page .page-heading {
-  padding: 4px 2px 2px;
-}
-
-.entities-page .page-heading p {
-  max-width: 720px;
-  line-height: 1.65;
-}
-
-.entities-page .toolbar {
-  gap: 12px;
-  padding: 4px 0 2px;
-}
-
-.entities-page .stat-row {
-  gap: 14px;
-}
-
-.room-section.ha-area-card {
-  padding: 20px 22px 22px;
-  gap: 14px;
-  border-radius: 24px;
-}
-
-.room-section.ha-area-card .room-title {
-  margin: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.68);
-  align-items: center;
-  font-size: 1rem;
-  line-height: 1.3;
-}
-
-.room-section.ha-area-card .room-title span {
-  font-size: 0.72rem;
-}
-
-.room-section.ha-area-card .area-summary {
-  margin-bottom: 0;
-  gap: 12px;
-  font-size: 0.72rem;
-  line-height: 1.5;
-}
-
-.room-section.ha-area-card .area-device-chips {
-  margin-bottom: 2px;
-  gap: 8px;
-}
-
-.entities-page .entity-grid {
-  gap: 12px;
-}
-
-.entities-page .entity-grid[data-density='compact'] {
-  gap: 8px;
-}
-
-.entities-page .entity-card {
-  padding: 16px 18px;
-  gap: 13px;
-  border-radius: 16px;
-}
-
-.entities-page .entity-card[data-density='compact'] {
-  padding: 10px;
-  gap: 9px;
-}
-
-.entities-page .entity-card-main {
-  gap: 6px;
-}
-
-.entities-page .entity-card-head strong {
-  font-size: 0.88rem;
-  line-height: 1.35;
-}
-
-.entities-page .entity-card code {
-  font-size: 0.66rem;
-  line-height: 1.45;
-}
-
-.entities-page .entity-meta {
-  gap: 6px 12px;
-  margin-top: 2px;
-  line-height: 1.45;
-}
-
-.entities-page .ha-service-trigger {
-  right: 12px;
-  bottom: 12px;
-}
-
-.entities-page .entity-rows {
-  gap: 8px;
-}
-
-.entities-page .ha-entity-row-main {
-  padding: 11px 14px;
-}
-
-@media (max-width: 760px) {
-  .entities-page {
-    padding-top: 22px;
-    gap: 16px;
-  }
-
-  .room-section.ha-area-card {
-    padding: 16px 14px 18px;
-    gap: 12px;
-  }
-
-  .entities-page .entity-card {
-    padding: 13px 14px;
   }
 }

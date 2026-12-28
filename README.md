@@ -103,7 +103,7 @@ smart-home/
 │   │   ├── components/       # canvas、layout、devices
 │   │   ├── engine/           # Home3D 约束/碰撞/依赖引擎（保留）
 │   │   ├── hooks/            # 户型持久化适配器
-│   │   ├── pages/            # Login / Editor / Devices / Dashboard / Entities / Linkage 等
+│   │   ├── pages/            # Login / Editor / Devices / Dashboard / Linkage 等
 │   │   └── store/            # design / UI / auth / device / catalog / floorplan
 │   ├── Dockerfile
 │   └── nginx.conf
@@ -214,8 +214,8 @@ Area（房间） → Device（设备实例） → Entity（实体）
 - 一个空调设备会派生 `climate.ac_1`、`sensor.ac_1_current_temp`、`sensor.ac_1_humidity` 三个实体。
 - 一个环境传感器会派生温度、湿度、光照、人体存在四个实体。
 - 实体字段包括 `entity_id`、`unique_id`、`domain`、`state`、`attributes`、`unit`、`device_class`、`state_class`、`available`、`last_changed`、`last_reported`。
-- 实体状态历史写入 `entity_state_logs`，用于详情页曲线与时间线。
-- 设备页的实体标签可直接跳转到实体详情页，详情页支持按领域下发服务调用（如 `turn_on`、`set_temperature`、`set_cover_position`）。
+- 实体状态历史写入 `entity_state_logs`，用于详情曲线与时间线。
+- 独立的实体页面已移除，实体状态与历史合并到设备中心：设备卡片上的实体标签可直接打开 MoreInfo 弹窗查看属性、历史与快捷动作，也可在设备详情页调用服务。
 
 MQTT 主题契约（默认前缀 `smarthome`）：
 
@@ -528,12 +528,12 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 
 - 新增 `src/constants/haTokens.js`：`STATE_TONES`（active/inactive/unavailable/unknown）、`isEntityActive`、`entityTone` 与 `DENSITIES`（标准/紧凑）
 - 新增 `src/components/ha/`：
-  - `EntityCard`：`variant="grid"` 用于实体列表，`variant="tile"` 用于 Dashboard；保留 `.entity-card` / `.dash-entity` 旧类名与 `entity-toggle-*` 测试 id
+  - `EntityCard`：`variant="grid"` 用于设备详情实体卡片，`variant="tile"` 用于 Dashboard；保留 `.entity-card` / `.dash-entity` 旧类名与 `entity-toggle-*` 测试 id
   - `EntityRow`：单行实体视图，展示状态色点、领域与 entity_id
-  - `AreaCard`：区域外壳，`variant="panel"`（Dashboard）与 `variant="section"`（实体页）共享标题与计数
+  - `AreaCard`：区域外壳，`variant="panel"` 用于 Dashboard 区域卡片
 - `smart.css` 增加 `--ha-state-*` 状态色与 `--ha-density-*` 间距 tokens；活动/不可用状态在卡片边框、状态徽标与圆点上保持一致
-- Dashboard 区域卡片改用 `AreaCard` + `EntityCard`；实体页改用共享卡片，并新增「卡片/列表」视图切换与「标准/紧凑」密度选择
-- 保留原有 F1–F5 页面结构、类名与门禁选择器；新增 `tests/ha-entity-cards.spec.ts` 用真实 `/api/entities` 响应结构验证卡片、状态色、密度与列表视图
+- Dashboard 区域卡片改用 `AreaCard` + `EntityCard`；设备中心设备卡片新增可点击实体标签，打开共享 MoreInfo 弹窗
+- 保留原有 F1–F5 页面结构、类名与门禁选择器；`tests/ha-entity-cards.spec.ts` 用真实 `/api/entities` 响应结构验证设备中心实体标签、MoreInfo 与 Dashboard 磁贴
 
 ### 4.27 MoreInfo 弹窗
 
@@ -542,17 +542,17 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - 顶部显示实体名、entity_id、当前状态与领域；属性区使用 `ATTRIBUTE_LABELS` 中文化，长列表可滚动
 - 数值历史使用共享 `Sparkline` 绘制曲线；状态型实体显示说明，不伪造曲线
 - 快捷动作复用 `EntityControls`（灯亮度/色温、温控温度/模式、窗帘开合、除湿机湿度、媒体音量/输入源、开关），调用成功即时刷新弹窗与背后的卡片状态，失败显示错误
-- 关闭方式：右上角按钮、底部「关闭」、点击遮罩、`Esc`；打开时锁定页面滚动。页脚保留「打开完整详情」链接按需跳转
-- Dashboard 与实体列表统一接入；新增 `tests/ha-more-info.spec.ts` 模拟真实 API 验证不跳页、快捷动作、遮罩/ESC、传感器曲线与 Dashboard 磁贴
+- 关闭方式：右上角按钮、底部「关闭」、点击遮罩、`Esc`；打开时锁定页面滚动。设备中心与设备详情入口提供「调用服务」按钮
+- Dashboard 与设备中心实体标签统一接入；新增 `tests/ha-more-info.spec.ts` 模拟真实 API 验证不跳页、快捷动作、遮罩/ESC、传感器曲线与 Dashboard 磁贴
 
 ### 4.28 区域与设备详情页
 
 - `src/api/endpoints.js` 新增 `registryApi`（`/api/config/areas|devices|entities`）与 `stateApi`（`/api/states`）；注册表元数据与状态在页面侧按 entity_id 合并
-- `/entities` 区域实体合并页：读取注册表设备、实体与状态，按区域展示区域卡片、设备标签、实体卡片与运行中统计；设备标签跳转设备详情，实体卡片打开 MoreInfo；旧 `/areas` 路由自动重定向到 `/entities`，导航保留单个「实体」入口
-- `/devices/:deviceId` 设备详情页：展示平台、型号、制造商、对象 ID、identifiers、区域与关联实体；实体卡片打开 MoreInfo；未知设备显示空态并可返回设备中心
-- `src/components/ha/EntityMoreInfo.jsx`：抽出 MoreInfo 的状态、快捷动作、属性与历史曲线组件；弹窗和实体详情页共用，实体详情页替换原有重复控制/属性实现
+- 设备中心：按房间聚合设备卡片；实体状态以设备卡片上的实体标签展示，点击打开 MoreInfo 弹窗查看属性、历史与快捷动作；旧 `/entities`、`/areas` 路由自动重定向到 `/devices`，导航只保留「设备中心」入口
+- `/devices/:deviceId` 设备详情页：展示平台、型号、制造商、对象 ID、identifiers、区域与关联实体；实体卡片打开 MoreInfo 或调用服务；未知设备显示空态并可返回设备中心
+- `src/components/ha/EntityMoreInfo.jsx`：抽出 MoreInfo 的状态、快捷动作、属性与历史曲线组件，供弹窗与设备详情复用
 - `src/utils/registry.js`：注册表实体 + HA 状态 → 共享卡片结构，并提供状态索引与区域分组；新增单元测试覆盖缺省状态与未分配区域
-- 新增 `tests/ha-registry-pages.spec.ts` 模拟真实注册表/状态响应，验证区域聚合、设备详情、MoreInfo 入口与实体详情复用；不修改 F1–F5 演示路径
+- `tests/ha-registry-pages.spec.ts` 模拟真实注册表/状态响应，验证旧实体路由重定向、设备详情、MoreInfo 入口与实体属性复用；不修改 F1–F5 演示路径
 
 ### 4.29 Service Call 对话框
 
@@ -560,14 +560,14 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 - `src/components/ha/ServiceCallDialog.jsx`：领域/服务下拉、目标类型（实体/设备/区域）与目标输入；实体入口自动预填当前 entity_id，设备/区域自动预填设备与区域 ID
 - 参数按服务 `fields` 的 `selector` 生成：`number` → 数字输入（min/max/step）、`select` → 下拉、`boolean` → 勾选，其余为文本；必填字段使用原生 `required`
 - 提交状态：`pending` 显示「执行中…」并禁用按钮；`success` 显示更新实体数、逐实体结果（成功/失败原因）；`error` 保留弹窗并显示后端中文错误
-- 接入：实体卡片右下角扳手按钮（实体页/设备详情页）、实体详情页「调用服务」按钮；成功后刷新列表/详情
+- 接入：设备详情实体卡片右下角扳手按钮、设备中心实体 MoreInfo 的「调用服务」按钮；成功后刷新列表/详情
 - `tests/ha-service-call.spec.ts` 模拟真实服务注册表与调用响应，验证字段生成、请求体、成功/失败状态、设备目标与详情页入口
 
 ### 4.30 仪表盘卡片编辑与命令面板
 
 - `src/utils/dashboardLayout.js` 布局结构新增 `cards: { hidden, order }`：`normalizeLayout` 清洗未知/重复 ID，`applyCardLayout` 按保存顺序渲染并过滤隐藏卡片，`toggleCard`/`moveCard` 维护显隐和顺序
 - Dashboard 布局面板新增「实体卡片」列表：勾选显示/隐藏、上下箭头排序；保存继续走 `PUT /api/dashboard/layout`，无需后端变更，刷新后保持
-- 新增 `src/components/layout/CommandPalette.jsx`：`Ctrl/Cmd+K` 打开，搜索中文导航页面与 `/api/entities`；`↑/↓` 切换、`Enter` 跳转、`Esc`/遮罩关闭，页面按角色过滤审计入口
+- 新增 `src/components/layout/CommandPalette.jsx`：`Ctrl/Cmd+K` 打开，搜索中文导航页面、设备与 `/api/entities`；`↑/↓` 切换、`Enter` 跳转、`Esc`/遮罩关闭，页面按角色过滤审计入口；实体搜索结果跳转到所属设备详情
 - `src/constants/navigation.js` 统一导航定义，AppNav 与命令面板复用；不改变 F1–F5 页面路径
 - 新增 `tests/ha-dashboard-cards.spec.ts`、`tests/ha-command-palette.spec.ts` 与布局单元测试，验证隐藏/排序持久化、下次加载应用配置、页面/实体搜索跳转与键盘操作
 
@@ -613,7 +613,7 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 
 ### 4.33 简化导航与智能联动入口
 
-- 顶部主导航只保留客户日常使用的 6 个入口：全景首页、概览、户型编辑、设备中心、实体、智能联动；户型编辑复用同一顶部导航，进入后导航栏保持不变并高亮「户型编辑」
+- 顶部主导航只保留客户日常使用的 5 个入口：全景首页、概览、户型编辑、设备中心、智能联动；户型编辑复用同一顶部导航，进入后导航栏保持不变并高亮「户型编辑」
 - 场景与自动化合并到 `/linkage`「智能联动」页，页内用「一键场景 / 自动化」两个页签切换；旧 `/scenes`、`/automations` 路由自动重定向到对应页签
 - 日志、通知、审计、环境、集成、设置收进右上角「更多」菜单，管理员才可见审计入口；未读通知角标显示在「更多」按钮上
 - 运维页面仍保留原路由与全部能力，只是不再占用主导航；移动端「更多」按钮保持可用
@@ -708,10 +708,10 @@ curl http://localhost:8000/api/entities -H "Authorization: Bearer shp_xxx"
 1. 登录 → 「全景首页」查看 3D 全景、当前日期、时间、天气状态与湿度，点击房间或设备演示控制。
 2. 「户型编辑」：拖墙、放一台空调/灯/窗帘，拖动后右上角显示「已同步」。
 3. 切到 3D：同一份数据实时投影；默认实体墙体，底部「透视墙体」可切换查看室内家具。
-4. 「设备中心」：开关灯、调亮度/目标温度，观察状态与最近上报时间变化；点击「查看历史曲线」。
+4. 「设备中心」：开关灯、调亮度/目标温度，观察状态与最近上报时间变化；点击「查看历史曲线」；点击设备卡片上的实体标签打开 MoreInfo 查看属性/历史，或点击「调用服务」。
 5. 自然语言输入“把客厅空调调到26度”，展示解析结果与执行。
 6. 「智能联动 → 一键场景」执行“回家模式”，展示逐步骤进度与温控依据；再演示“观影模式”“晨起模式”。
-7. 「实体」查看 `climate.ac_1`、`sensor.ac_1_current_temp` 等实体，进入详情页切换灯/调温度，观察属性、历史、统计与 MQTT 主题。
+7. 「设备中心 → 设备详情」查看平台/型号/关联实体与注册表元数据，打开实体 MoreInfo 或调用服务。
 8. 「更多 → 日志」查看实体状态、场景和自动化的统一时间线。
 9. 用 `mosquitto_pub` 向 `smarthome/light.light_1/set` 发布命令，页面与 MQTT 状态同步变化。
 10. 「智能联动 → 自动化」手动运行“傍晚自动合帘”，查看 trace；等待高温规则触发，观察空调自动开启。
@@ -775,7 +775,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/settings-backup.spec.ts`：模拟 API，验证管理员导出下载、创建/恢复/删除快照与上传 JSON 恢复
 - `tests/render-3d.spec.ts`：验证户型编辑页仅保留 2D 画布、无 3D 视图切换，家具方块显示放大的中文名称且不出现英文缩写
 - `tests/view3d.spec.ts`：模拟户型/设备接口，验证正上方俯视、房间悬停筛选、设备面板与电源命令，且不会发起户型保存
-- `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证实体页共享卡片/状态色/密度/列表切换与 Dashboard 磁贴状态切换
+- `tests/ha-entity-cards.spec.ts`：模拟真实 `/api/entities` 响应，验证设备中心实体标签/MoreInfo 与 Dashboard 磁贴状态切换
 - `tests/ha-more-info.spec.ts`：模拟实体详情/历史/命令接口，验证弹窗不跳页、快捷动作、遮罩与 ESC 关闭、传感器曲线和 Dashboard 磁贴入口
 - `tests/ha-registry-pages.spec.ts`：模拟注册表/状态接口，验证区域聚合、设备详情、实体 MoreInfo 入口与实体详情复用
 - `tests/ha-service-call.spec.ts`：模拟服务注册表与调用响应，验证字段生成、实体/设备目标、成功/失败状态与详情页入口
@@ -804,7 +804,7 @@ npx playwright test tests/automation-editor.spec.ts
 ## 9. 最终验收
 
 - 路线图 H1–H6、H7.1–H7.8 与 H8.1–H8.4 完成
-- 后端 107 passed；前端单元 30 passed；全量 E2E 45 passed
+- 后端 107 passed；前端单元 30 passed；全量 E2E 44 passed
 - 第 13 周检查二（可运行版本1）已通过：设备控制、状态同步、控制面板与 3D 全景；报告见 `docs/week13/`
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)

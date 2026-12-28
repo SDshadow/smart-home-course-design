@@ -116,6 +116,20 @@ const cardEntity = {
   },
 };
 
+const deviceListItem = {
+  id: 1,
+  name: '客厅主灯',
+  typeKey: 'light',
+  typeName: '智能灯',
+  roomId: 1,
+  roomName: '客厅',
+  online: true,
+  reportedAt: '2026-12-08T12:00:00',
+  capabilities: {},
+  state: {},
+  entities: [],
+};
+
 async function mockApi(page: any) {
   await page.addInitScript((currentUser: any) => {
     localStorage.setItem('smarthome_token', 'test-token');
@@ -130,7 +144,7 @@ async function mockApi(page: any) {
       const path = parsed.pathname;
 
       if (path === '/api/auth/me') return route.fulfill({ json: user });
-      if (path === '/api/devices') return route.fulfill({ json: { total: 0, items: [] } });
+      if (path === '/api/devices') return route.fulfill({ json: { total: 1, items: [deviceListItem] } });
       if (path === '/api/notifications') return route.fulfill({ json: { items: [], unread: 0 } });
       if (path === '/api/rooms') return route.fulfill({ json: [{ id: 1, name: '客厅' }] });
       if (path === '/api/furniture-types') return route.fulfill({ json: [] });
@@ -168,40 +182,25 @@ async function mockApi(page: any) {
   );
 }
 
-test('merged area/entity page aggregates devices and entities and opens MoreInfo', async ({ page }) => {
+test('legacy entity and area routes redirect to device center', async ({ page }) => {
   await mockApi(page);
 
   await page.goto('/entities');
-  await expect(page.getByRole('heading', { name: '实体', exact: true })).toBeVisible();
-
-  const area = page.getByTestId('area-card-客厅');
-  await expect(area).toBeVisible();
-  await expect(area).toContainText('客厅主灯');
-  await expect(area).toContainText('1 台设备');
-  await expect(area).toContainText('1 个运行中实体');
-
-  const deviceChip = page.getByTestId('area-device-1');
-  await expect(deviceChip).toHaveAttribute('href', '/devices/1');
-
-  await page.getByTestId('entity-card-light.light_1').click();
-  const dialog = page.getByTestId('more-info-dialog');
-  await expect(dialog).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe('/entities');
-  await expect(dialog.locator('.ha-more-info-state strong')).toHaveText('开');
-
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('more-info-dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/devices$/);
+  await expect(page.getByRole('heading', { name: '设备中心' })).toBeVisible();
 
   await page.goto('/areas');
-  await expect(page).toHaveURL(/\/entities$/);
-  await expect(page.getByTestId('area-card-客厅')).toBeVisible();
+  await expect(page).toHaveURL(/\/devices$/);
+
+  await page.goto('/entities/light.light_1');
+  await expect(page).toHaveURL(/\/devices$/);
 });
 
-test('device chip navigates to device detail with registry metadata and entities', async ({ page }) => {
+test('device center enters device detail with registry metadata and entity MoreInfo', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/entities');
-  await page.getByTestId('area-device-1').click();
+  await page.goto('/devices');
+  await page.getByTestId('device-detail-link-1').click();
 
   await expect(page).toHaveURL(/\/devices\/1$/);
   await expect(page.getByRole('heading', { name: '客厅主灯' })).toBeVisible();
@@ -211,26 +210,18 @@ test('device chip navigates to device detail with registry metadata and entities
   await expect(info).toContainText('light:light-1');
 
   await page.getByTestId('entity-card-light.light_1').click();
-  await expect(page.getByTestId('more-info-dialog')).toBeVisible();
+  const dialog = page.getByTestId('more-info-dialog');
+  await expect(dialog).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/devices/1');
-
-  await page.getByTestId('more-info-close').click();
-  await expect(page.getByTestId('more-info-dialog')).toHaveCount(0);
-});
-
-test('entity detail reuses the shared MoreInfo controls and attributes', async ({ page }) => {
-  await mockApi(page);
-
-  await page.goto('/entities/light.light_1');
-  await expect(page.getByRole('heading', { name: '客厅主灯' })).toBeVisible();
 
   const attributes = page.getByTestId('more-info-attributes');
   await expect(attributes).toBeVisible();
   await expect(attributes).toContainText('亮度（%）');
   await expect(attributes).toContainText('80');
+  await expect(dialog.locator('.switch').first()).toBeVisible();
 
-  await expect(page.locator('.cap-list .switch').first()).toBeVisible();
-  await expect(page.locator('.cap-list input[type="range"]').first()).toBeVisible();
+  await page.getByTestId('more-info-close').click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test('unknown device shows a friendly empty state', async ({ page }) => {

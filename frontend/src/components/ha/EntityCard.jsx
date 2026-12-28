@@ -70,7 +70,7 @@ export default function EntityCard({
           </button>
         ) : (
           <Link
-            to={`/entities/${encodeURIComponent(entity.entityId)}`}
+            to={entity.device?.id ? `/devices/${entity.device.id}` : '/devices'}
             className="dash-entity-main ha-entity-link"
           >
             {main}
@@ -126,7 +126,7 @@ export default function EntityCard({
     </button>
   ) : (
     <Link
-      to={`/entities/${encodeURIComponent(entity.entityId)}`}
+      to={entity.device?.id ? `/devices/${entity.device.id}` : '/devices'}
       className="entity-card ha-entity-card"
       data-density={density}
       data-tone={tone}

@@ -15,10 +15,10 @@
 - **H7.1 HA 状态契约**：`GET /api/states`、WebSocket `get_states` / `subscribe_events` / `state_changed`
 - **H7.2 HA 服务注册表**：`GET /api/services`、`POST /api/services/{domain}/{service}`，entity/device/area 目标与逐实体执行结果
 - **H7.3 HA 注册表视图**：`/api/config/areas|devices|entities`、区域/平台筛选与实体 `entity_category`
-- **H7.4 HA 共享卡片**：`EntityCard`/`EntityRow`/`AreaCard`、状态色与密度 tokens、Dashboard 与实体列表接入
-- **H7.5 MoreInfo 弹窗**：实体状态/属性/历史曲线/快捷动作，遮罩与 ESC 关闭，Dashboard 与实体列表入口
-- **H7.6 注册表页面**：`/entities` 区域实体合并页（按区域聚合设备/实体/运行中统计，旧 `/areas` 重定向）、`/devices/:id` 设备详情、实体详情复用共享 MoreInfo
-- **简化导航**：主导航保留全景首页、概览、户型编辑、设备中心、实体、智能联动 6 个入口；场景与自动化合并为 `/linkage` 页签页；日志、通知、审计、环境、集成、设置收进右上角「更多」菜单
+- **H7.4 HA 共享卡片**：`EntityCard`/`EntityRow`/`AreaCard`、状态色与密度 tokens、Dashboard、设备中心与设备详情接入
+- **H7.5 MoreInfo 弹窗**：实体状态/属性/历史曲线/快捷动作，遮罩与 ESC 关闭，Dashboard 与设备中心实体标签入口
+- **H7.6 注册表页面**：设备中心实体标签打开 MoreInfo，旧 `/entities`、`/areas` 重定向到 `/devices`，`/devices/:id` 设备详情展示注册表元数据与关联实体
+- **简化导航**：主导航保留全景首页、概览、户型编辑、设备中心、智能联动 5 个入口；场景与自动化合并为 `/linkage` 页签页；日志、通知、审计、环境、集成、设置收进右上角「更多」菜单
 - **登录全景首页**：登录后默认进入 `/view3d`，顶部实时显示当前日期、时间、天气状态与湿度，3D 全景为主体视图
 - **Lens 光感主题**：参考 design-systems 项目的 Lens 体系（MIT），采用基础版雾蓝背景 `#cfdeed`、白色玻璃次级表面与薄荷绿强调色 `#2f9e6a`，登录页、导航、卡片、表格、弹窗和 3D 全景统一提亮
 - **Lens 组件抄写**：按 Lens 组件板复刻按钮、圆形图标按钮、拨动开关、选择胶囊/页签、进度条、状态选择块与凹陷选项等并替换现有控件；不实现 WebGL 背景、指针折射、涟漪等额外动态层
@@ -37,7 +37,7 @@
 |---|---|
 | 后端 pytest | **107 passed** |
 | 前端单元测试 | **30 passed** |
-| Playwright E2E（全量） | **45 passed** |
+| Playwright E2E（全量） | **44 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
 
@@ -84,7 +84,6 @@
 - 前端：http://localhost:8080
 - 概览：http://localhost:8080/dashboard
 - 设备中心：http://localhost:8080/devices
-- 实体：http://localhost:8080/entities
 - 自动化：http://localhost:8080/automations
 - 日志：http://localhost:8080/logbook
 - 通知：http://localhost:8080/notifications

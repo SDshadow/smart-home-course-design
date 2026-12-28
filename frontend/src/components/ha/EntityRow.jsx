@@ -34,7 +34,7 @@ export default function EntityRow({
       data-testid={`entity-row-${entity.entityId}`}
     >
       <Link
-        to={`/entities/${encodeURIComponent(entity.entityId)}`}
+        to={entity.device?.id ? `/devices/${entity.device.id}` : '/devices'}
         className="ha-entity-row-main"
       >
         <span className={`entity-icon domain-${entity.domain}`}>

@@ -2,7 +2,6 @@ import {
   Bell,
   Bolt,
   Box,
-  Boxes,
   Gauge,
   LayoutDashboard,
   Plug,
@@ -19,7 +18,6 @@ export const APP_LINKS = [
   { to: '/dashboard', label: '概览', icon: Gauge },
   { to: '/editor', label: '户型编辑', icon: LayoutDashboard },
   { to: '/devices', label: '设备中心', icon: SlidersHorizontal },
-  { to: '/entities', label: '实体', icon: Boxes },
   { to: '/linkage', label: '智能联动', icon: Bolt },
 ];
 

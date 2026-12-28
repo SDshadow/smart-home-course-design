@@ -62,6 +62,32 @@ const entities = [
   },
 ];
 
+const device = {
+  id: 1,
+  name: '客厅主灯',
+  typeKey: 'light',
+  typeName: '智能灯',
+  roomId: 1,
+  roomName: '客厅',
+  online: true,
+  reportedAt: '2026-12-08T12:00:00',
+  capabilities: {
+    power: { type: 'bool', label: '开关', default: true, writable: true },
+    brightness: { type: 'int', label: '亮度', unit: '%', min: 0, max: 100, default: 80, writable: true },
+  },
+  state: { power: true, brightness: 80 },
+  entities: [
+    { entityId: 'light.light_1', name: '客厅主灯', domain: 'light', state: 'on', unit: null },
+    {
+      entityId: 'sensor.light_1_current_temp',
+      name: '当前温度',
+      domain: 'sensor',
+      state: 'unknown',
+      unit: '°C',
+    },
+  ],
+};
+
 async function mockApi(page: any, state = { light: 'on' }) {
   await page.addInitScript((currentUser: any) => {
     localStorage.setItem('smarthome_token', 'test-token');
@@ -76,7 +102,7 @@ async function mockApi(page: any, state = { light: 'on' }) {
       const method = request.method();
 
       if (path === '/api/auth/me') return route.fulfill({ json: user });
-      if (path === '/api/devices') return route.fulfill({ json: { total: 0, items: [] } });
+      if (path === '/api/devices') return route.fulfill({ json: { total: 1, items: [device] } });
       if (path === '/api/notifications') return route.fulfill({ json: { items: [], unread: 0 } });
       if (path === '/api/rooms') {
         return route.fulfill({ json: [{ id: 1, name: '客厅', icon: 'room', sortOrder: 0 }] });
@@ -98,6 +124,12 @@ async function mockApi(page: any, state = { light: 'on' }) {
             ),
           },
         });
+      }
+      if (path === '/api/entities/light.light_1') {
+        return route.fulfill({ json: { ...entities[0], state: state.light } });
+      }
+      if (path === '/api/entities/light.light_1/history') {
+        return route.fulfill({ json: [] });
       }
       if (path === '/api/entities/light.light_1/commands' && method === 'POST') {
         state.light = request.postDataJSON().service === 'turn_on' ? 'on' : 'off';
@@ -132,39 +164,27 @@ async function mockApi(page: any, state = { light: 'on' }) {
   );
 }
 
-test('entity list renders HA cards, density, rows and status tones', async ({ page }) => {
+test('device center renders entity chips and opens MoreInfo', async ({ page }) => {
   await mockApi(page);
 
-  await page.goto('/entities');
-  await expect(page.getByRole('heading', { name: '实体', exact: true })).toBeVisible();
+  await page.goto('/devices');
+  await expect(page.getByRole('heading', { name: '设备中心' })).toBeVisible();
+  await expect(page.getByTestId('device-detail-link-1')).toContainText('客厅主灯');
 
-  const lightCard = page.getByTestId('entity-card-light.light_1');
-  await expect(lightCard).toBeVisible();
-  await expect(lightCard).toHaveAttribute('data-tone', 'active');
-  await expect(lightCard).toContainText('客厅主灯');
-  await expect(lightCard).toContainText('开');
+  const lightChip = page.getByTestId('device-entity-light.light_1');
+  await expect(lightChip).toContainText('开');
+  const unknownChip = page.getByTestId('device-entity-sensor.light_1_current_temp');
+  await expect(unknownChip).toContainText('未知');
 
-  const unknownCard = page.getByTestId('entity-card-sensor.light_1_current_temp');
-  await expect(unknownCard).toHaveAttribute('data-tone', 'unknown');
-  await expect(unknownCard).toContainText('未知');
+  await lightChip.click();
+  const dialog = page.getByTestId('more-info-dialog');
+  await expect(dialog).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/devices');
+  await expect(dialog.locator('.ha-more-info-state strong')).toHaveText('开');
+  await expect(dialog).toContainText('客厅主灯');
 
-  const grid = page.locator('.entity-grid').first();
-  await expect(grid).toHaveAttribute('data-density', 'comfortable');
-
-  await page.getByTestId('density-select').selectOption('compact');
-  await expect(grid).toHaveAttribute('data-density', 'compact');
-  await expect(lightCard).toHaveAttribute('data-density', 'compact');
-  await expect(lightCard).toHaveCSS('padding', '10px');
-
-  await page.getByTestId('view-rows').click();
-  const row = page.getByTestId('entity-row-light.light_1');
-  await expect(row).toBeVisible();
-  await expect(row).toHaveAttribute('data-tone', 'active');
-  await expect(row).toContainText('客厅主灯');
-  await expect(page.getByTestId('area-card-客厅')).toBeVisible();
-
-  await page.getByTestId('view-cards').click();
-  await expect(lightCard).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 });
 
 test('dashboard uses the shared tile card and toggles state', async ({ page }) => {

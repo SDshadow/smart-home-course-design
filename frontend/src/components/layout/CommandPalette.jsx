@@ -75,6 +75,7 @@ export default function CommandPalette() {
       label: entity.name,
       hint: entity.entityId,
       domain: entity.domain,
+      deviceId: entity.device?.id,
     }));
   }, [entities, query]);
 
@@ -102,7 +103,8 @@ export default function CommandPalette() {
     if (!item) return;
     close();
     if (item.kind === 'page') navigate(item.to);
-    else navigate(`/entities/${encodeURIComponent(item.id)}`);
+    else if (item.deviceId) navigate(`/devices/${item.deviceId}`);
+    else navigate('/devices');
   };
 
   const onInputKeyDown = (event) => {
@@ -142,8 +144,8 @@ export default function CommandPalette() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="搜索页面或实体，回车跳转…"
-            aria-label="搜索页面或实体"
+            placeholder="搜索页面、设备或实体，回车跳转…"
+            aria-label="搜索页面、设备或实体"
             data-testid="command-input"
           />
           <kbd>Esc</kbd>
@@ -151,7 +153,7 @@ export default function CommandPalette() {
 
         <div className="command-results" data-testid="command-results">
           {results.length === 0 && (
-            <div className="command-empty">{loading ? '加载中…' : '没有匹配的页面或实体'}</div>
+            <div className="command-empty">{loading ? '加载中…' : '没有匹配的页面、设备或实体'}</div>
           )}
           {results.map((item, index) => (
             <button

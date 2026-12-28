@@ -151,13 +151,7 @@ export default function DeviceDetail() {
               <dt>设备 ID</dt>
               <dd>{device.id}</dd>
               <dt>区域</dt>
-              <dd>
-                {device.area_id ? (
-                  <Link to="/entities">{device.area_name}</Link>
-                ) : (
-                  '未分配'
-                )}
-              </dd>
+              <dd>{device.area_name || '未分配'}</dd>
               <dt>平台</dt>
               <dd>{device.platform}</dd>
               <dt>型号</dt>
@@ -201,6 +195,10 @@ export default function DeviceDetail() {
             entity={moreInfo}
             onClose={() => setMoreInfo(null)}
             onUpdated={onUpdated}
+            onService={(detail) => {
+              setMoreInfo(null);
+              setServiceEntity(detail);
+            }}
           />
         )}
         {serviceEntity && (
