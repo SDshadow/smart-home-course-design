@@ -37,13 +37,14 @@
 |---|---|
 | 后端 pytest | **107 passed** |
 | 前端单元测试 | **30 passed** |
-| Playwright E2E（全量） | **44 passed** |
+| Playwright E2E（全量） | **45 passed** |
 | 前端 lint | 0 error（3 个既有 hook warning） |
 | 前端 build | 通过 |
 
 门禁 E2E 覆盖：
 
 - 可视化自动化编辑器（3）
+- 场景多动作创建（1）
 - 通知中心（1）
 - 审计日志（1）
 - Dashboard 布局与拖拽（2）

@@ -191,7 +191,7 @@ POST /api/devices/{id}/commands
 
 ### 4.5 场景执行
 
-场景由 `actions[]` 描述，`target` 支持 `{room, type}`、`{type}` 或 `{deviceId}`；`value: "auto"` 表示由温控模型计算。内置回家、离家、睡眠、观影、晨起 5 个场景；执行时逐条下发，通过 `scene.progress` 推送步骤、状态与解释；前端同时轮询 `/api/scenes/runs/{id}` 兜底，WS 断线也能看到最终结果。
+场景由 `actions[]` 描述，`target` 支持 `{room, type}`、`{type}` 或 `{deviceId}`；`value: "auto"` 表示由温控模型计算。内置回家、离家、睡眠、观影、晨起 5 个场景；执行时逐条下发，通过 `scene.progress` 推送步骤、状态与解释；前端同时轮询 `/api/scenes/runs/{id}` 兜底，WS 断线也能看到最终结果。智能联动「新增场景」支持配置一组动作：可添加/移除多行动作，每行选择房间、设备类型、能力（开关/温度/亮度/模式/开合度等）与目标值，保存时按顺序整组提交。
 
 ### 4.6 3D 渲染与 2D 平面编辑
 
@@ -766,6 +766,7 @@ npx playwright test tests/automation-editor.spec.ts
 - `tests/unit/haTokens.test.js`：实体状态 tone 映射、unknown/unavailable 区分与密度 tokens
 - `tests/unit/registry.test.js`：注册表实体与 HA 状态合并、缺省状态、区域分组
 - `tests/automation-editor.spec.ts`：模拟 API，验证可视化表单提交、必填校验与运行历史/重试展示
+- `tests/linkage-scenes.spec.ts`：模拟 API，验证新增场景支持添加/移除多行动作并按顺序整组提交
 - `tests/nl-safety.spec.ts`：模拟 API，验证危险指令确认面板、令牌随文本失效、确认后执行以及白名单拦截提示
 - `tests/notification-center.spec.ts`：模拟 API，验证通知持久化列表、未读角标、单条/全部已读
 - `tests/audit.spec.ts`：模拟 API，验证审计筛选条件、结果数量和详情展开
@@ -804,7 +805,7 @@ npx playwright test tests/automation-editor.spec.ts
 ## 9. 最终验收
 
 - 路线图 H1–H6、H7.1–H7.8 与 H8.1–H8.4 完成
-- 后端 107 passed；前端单元 30 passed；全量 E2E 44 passed
+- 后端 107 passed；前端单元 30 passed；全量 E2E 45 passed
 - 第 13 周检查二（可运行版本1）已通过：设备控制、状态同步、控制面板与 3D 全景；报告见 `docs/week13/`
 - Docker Compose 四服务健康，`/api/health` 无 degraded 原因
 - 完整记录见 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)

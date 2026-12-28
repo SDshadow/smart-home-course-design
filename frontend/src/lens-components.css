@@ -1065,6 +1065,102 @@ button.entity-chip-button {
   justify-content: flex-end;
 }
 
+/* ---------- multi-action scene creation form ---------- */
+.scene-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 #ffffff;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.scene-form-head,
+.scene-form-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scene-form-head label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 220px;
+  flex: 1 1 280px;
+  max-width: 380px;
+  font-size: 0.7rem;
+  color: var(--sh-muted);
+}
+
+.scene-form-foot {
+  align-items: center;
+}
+
+.scene-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scene-action-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.scene-action-index {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #1f7a4d;
+  background: rgba(82, 187, 131, 0.18);
+}
+
+.scene-action-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 130px;
+  min-width: 0;
+  font-size: 0.7rem;
+  color: var(--sh-muted);
+}
+
+.scene-action-row input,
+.scene-action-row select {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.scene-action-remove {
+  margin-bottom: 1px;
+  flex: 0 0 38px;
+}
+
+.scene-action-remove:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .editor-toolbar .sync-pill {
   flex: none;
 }
