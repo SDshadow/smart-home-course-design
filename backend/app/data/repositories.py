@@ -501,7 +501,7 @@ class SettingRepository:
             await self.session.flush()
 
 
-class AutomationRepository:
+class LegacyAutomationRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 

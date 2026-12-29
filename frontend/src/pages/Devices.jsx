@@ -14,6 +14,7 @@ import { DOMAIN_LABELS, formatEntityState } from '../constants/labels';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCatalogStore } from '../store/useCatalogStore';
 import { useDeviceStore } from '../store/useDeviceStore';
+import { historyCapability } from '../utils/deviceHistory';
 import { can } from '../utils/permissions';
 
 const STATE_LABELS = {
@@ -24,14 +25,6 @@ const STATE_LABELS = {
   current_humidity: '当前湿度',
   power_w: '功率',
 };
-
-function historyCapability(device) {
-  if (device.typeKey === 'ac') return 'current_temp';
-  if (device.typeKey === 'dehumidifier') return 'current_humidity';
-  if (device.typeKey === 'light') return 'brightness';
-  if (device.typeKey === 'curtain') return 'opening';
-  return null;
-}
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);

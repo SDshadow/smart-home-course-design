@@ -12,7 +12,7 @@ from app.core.ws import manager
 from app.data.db import SessionLocal
 from app.data.models import utcnow
 from app.data.repositories import (
-    AutomationRepository,
+    LegacyAutomationRepository,
     DeviceRepository,
     EnvRepository,
     HomeRepository,
@@ -34,7 +34,7 @@ def _elapsed_since(value: datetime | None) -> float | None:
 class AutomationService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
-        self.rules = AutomationRepository(session)
+        self.rules = LegacyAutomationRepository(session)
         self.devices = DeviceRepository(session)
         self.rooms = RoomRepository(session)
         self.env = EnvRepository(session)

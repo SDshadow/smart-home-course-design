@@ -8,7 +8,7 @@ from app.api.schemas import RuleToggleRequest, SettingUpdateRequest
 from app.core.errors import NotFoundError
 from app.data.db import get_session
 from app.data.models import Home, User
-from app.data.repositories import AutomationRepository, SettingRepository
+from app.data.repositories import LegacyAutomationRepository, SettingRepository
 
 router = APIRouter(tags=["automation"])
 
@@ -18,7 +18,7 @@ async def list_rules(
     home: Home = Depends(get_current_home),
     session: AsyncSession = Depends(get_session),
 ) -> list[dict[str, Any]]:
-    rules = await AutomationRepository(session).list_all(home.id)
+    rules = await LegacyAutomationRepository(session).list_all(home.id)
     return [
         {
             "id": rule.id,
@@ -42,7 +42,7 @@ async def toggle_rule(
     user: User = Depends(require_permission("edit")),
     session: AsyncSession = Depends(get_session),
 ) -> dict[str, Any]:
-    rule = await AutomationRepository(session).get(rule_id)
+    rule = await LegacyAutomationRepository(session).get(rule_id)
     if rule is None:
         raise NotFoundError("规则不存在")
     rule.enabled = payload.enabled
